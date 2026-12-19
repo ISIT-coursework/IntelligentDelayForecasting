@@ -12,6 +12,7 @@ flowchart LR
   P --> G4[gen/openapi/idf.swagger.json]
   G1 & G2 & G3 --> APP[core]
   G4 -->|/swagger| UI[Swagger UI]
+  G4 -->|yarn api:generate| TS[core/typescript: клиент API веб-приложения]
 ```
 
 | Пакет | Содержание |

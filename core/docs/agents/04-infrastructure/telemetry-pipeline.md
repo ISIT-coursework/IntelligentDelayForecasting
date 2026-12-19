@@ -273,6 +273,7 @@ Grafana (provisioning в `core/deploy/grafana/`): источники `ClickHouse
 | seaweedfs | 1 | 512 МБ | 0,5 | grafana | 1 | 256 МБ | 0,5 |
 | qdrant | 1 | 768 МБ | 1 | telemetry-console | 1 | 128 МБ | 0,25 |
 | prediction | 1 | 768 МБ | 1 | cadvisor | 1 | 128 МБ | 0,25 |
+| web | 1 | 64 МБ | 0,25 | | | | |
 
 **Итого ≈ 13,4 ГБ** памяти. Запас ≈ 2,5 ГБ: ОС, страничный кеш, третий экземпляр `core-api` или шлюза.
 `postgres.max_conns` = 20 на экземпляр core → 60 соединений при 3 экземплярах; `max_connections` PostgreSQL = 100.
