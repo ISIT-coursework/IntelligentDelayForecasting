@@ -1,0 +1,113 @@
+syntax = "proto3";
+
+package idf.forecast.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "idf/access/v1/access.proto";
+import "idf/common/v1/common.proto";
+import "idf/forecast/v1/forecast.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+// Прогнозы по посещениям и общая оценка рейса.
+service ForecastService {
+  // Прогнозы всех посещений текущего плана и общая оценка рейса.
+  rpc GetTripForecast(GetTripForecastRequest) returns (GetTripForecastResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/trips/{trip_id}/forecast"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Прогнозы"
+      summary: "Прогноз по рейсу"
+      operation_id: "GetTripForecast"
+    };
+  }
+
+  // История принятых и отклонённых прогнозов посещения.
+  rpc ListVisitPredictions(ListVisitPredictionsRequest) returns (ListVisitPredictionsResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/trips/{trip_id}/visits/{visit_id}/predictions"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Прогнозы"
+      summary: "История прогнозов посещения"
+      operation_id: "ListVisitPredictions"
+    };
+  }
+
+  // Создаёт снимок рейса (reason = MANUAL) и ставит запросы прогноза
+  // по всем применимым посещениям. Асинхронно: результат появится в
+  // GetTripForecast. Повтор в пределах forecast.manual_refresh_cooldown
+  // (по умолчанию 60 с) возвращает уже созданный снимок.
+  rpc RefreshTripForecast(RefreshTripForecastRequest) returns (RefreshTripForecastResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_DISPATCHER]
+    };
+    option (google.api.http) = {
+      post: "/v1/trips/{trip_id}/forecast/refresh"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Прогнозы"
+      summary: "Обновить прогноз рейса"
+      operation_id: "RefreshTripForecast"
+    };
+  }
+}
+
+message GetTripForecastRequest {
+  string trip_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+}
+
+message GetTripForecastResponse {
+  // В порядке sequence посещений текущего плана.
+  repeated VisitForecast visits = 1;
+  TripAssessment assessment = 2;
+}
+
+message ListVisitPredictionsRequest {
+  string trip_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  string visit_id = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  idf.common.v1.PageRequest page = 3;
+}
+
+message ListVisitPredictionsResponse {
+  // От новых к старым по accepted_at.
+  repeated Prediction predictions = 1;
+  idf.common.v1.PageResponse page = 2;
+}
+
+message RefreshTripForecastRequest {
+  string trip_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+}
+
+message RefreshTripForecastResponse {
+  // Снимок, по которому запрошен прогноз.
+  string snapshot_id = 1;
+  // Число посещений, для которых поставлен запрос.
+  int32 requested_visits = 2;
+}

@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package idf.events.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Топик idf.trip.events.v1, ключ — trip_id. Производитель — core (модуль trip).
+
+// Принята новая версия плана рейса.
+message TripPlanAccepted {
+  string trip_id = 1;
+  string external_trip_id = 2;
+  string desk_id = 3;
+  int64 plan_version = 4;
+  int64 previous_plan_version = 5;
+  int64 external_revision = 6;
+  // Посещения, добавленные/исключённые/изменённые по сравнению с предыдущей версией.
+  repeated string added_visit_ids = 7;
+  repeated string removed_visit_ids = 8;
+  repeated string changed_visit_ids = 9;
+  google.protobuf.Timestamp received_at = 10;
+}
+
+// Создан снимок рейса. Потребитель — модуль forecast (ставит запросы прогноза).
+message TripSnapshotCreated {
+  string snapshot_id = 1;
+  string trip_id = 2;
+  int64 plan_version = 3;
+  google.protobuf.Timestamp as_of = 4;
+  // SnapshotReason без префикса в нижнем регистре: plan_changed, position_updated,
+  // visit_fact, manual, scheduled.
+  string reason = 5;
+  // Посещения в состоянии PENDING на as_of — кандидаты на прогноз.
+  repeated string pending_visit_ids = 6;
+}
+
+// Зафиксирован факт по посещению.
+message VisitFactRecorded {
+  string trip_id = 1;
+  string visit_id = 2;
+  string fact_id = 3;
+  // VisitFactType без префикса в нижнем регистре: arrived, unloading_started,
+  // departed, skipped, cancelled.
+  string fact_type = 4;
+  google.protobuf.Timestamp occurred_at = 5;
+  // Новый статус посещения после факта (pending, arrived, completed, skipped, cancelled).
+  string visit_status = 6;
+}

@@ -1,0 +1,124 @@
+syntax = "proto3";
+
+package idf.forecast.v1;
+
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+
+// Статус принятого результата модели.
+enum PredictionStatus {
+  PREDICTION_STATUS_UNSPECIFIED = 0;
+  // Актуальный прогноз для посещения.
+  PREDICTION_STATUS_CURRENT = 1;
+  // Заменён прогнозом по более новому снимку.
+  PREDICTION_STATUS_SUPERSEDED = 2;
+  // Отклонён: относится к снимку старее текущего прогноза (поздний результат).
+  PREDICTION_STATUS_REJECTED_STALE = 3;
+  // Отклонён: значение вне [0; 1], неизвестный объект или версия (IM-08).
+  PREDICTION_STATUS_REJECTED_INVALID = 4;
+}
+
+// Доступность прогноза для посещения (R-05, U-09).
+enum ForecastAvailability {
+  FORECAST_AVAILABILITY_UNSPECIFIED = 0;
+  // Есть актуальный прогноз.
+  FORECAST_AVAILABILITY_AVAILABLE = 1;
+  // Запрос отправлен, результата ещё нет.
+  FORECAST_AVAILABILITY_PENDING = 2;
+  // Сервис прогноза недоступен или вернул ошибку.
+  FORECAST_AVAILABILITY_UNAVAILABLE = 3;
+  // Прогноз неприменим: посещение завершено/отменено, нет телеметрии,
+  // плановое время уже прошло (gps_time >= planned_eta) и т.п.
+  FORECAST_AVAILABILITY_NOT_APPLICABLE = 4;
+}
+
+// Статус общей оценки рейса (FR-04).
+enum TripAssessmentStatus {
+  TRIP_ASSESSMENT_STATUS_UNSPECIFIED = 0;
+  // Оценка рассчитана выбранным методом.
+  TRIP_ASSESSMENT_STATUS_AVAILABLE = 1;
+  // Метод общей оценки не выбран (forecast.trip_assessment.method = none).
+  // Возвращается явно вместо суммы вероятностей.
+  TRIP_ASSESSMENT_STATUS_METHOD_NOT_DEFINED = 2;
+  // Недостаточно прогнозов по посещениям.
+  TRIP_ASSESSMENT_STATUS_INSUFFICIENT_DATA = 3;
+}
+
+// Определение целевого события прогноза.
+message EventDefinition {
+  // Стабильный код события, например "visit_arrival_after_planned_eta".
+  string code = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Текст для пользователя: что именно означает вероятность.
+  string description = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Принятый результат модели по посещению (FR-03, S-04).
+message Prediction {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string trip_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string visit_id = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string snapshot_id = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int64 plan_version = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Идентификатор запроса прогноза (request_id события VisitPredictionRequested).
+  string request_id = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  PredictionStatus status = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+  EventDefinition event = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Вероятность события в [0; 1]. Не является ETA и не переводится в минуты.
+  double delay_probability = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Порог сигнала, действовавший при приёме (forecast.risk_threshold), включительно.
+  double risk_threshold = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // delay_probability >= risk_threshold. Подсказка, а не нарушение регламента.
+  bool above_threshold = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Версия модели (model_version сервиса прогноза) и SHA-256 файла модели.
+  string model_version = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string model_sha256 = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Версия преобразования снимка в признаки на стороне core (S-04).
+  string feature_set_version = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Момент расчёта моделью и момент приёма core.
+  google.protobuf.Timestamp produced_at = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp accepted_at = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Прогнозное состояние посещения.
+message VisitForecast {
+  string visit_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  ForecastAvailability availability = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Машинная причина недоступности/неприменимости, например
+  // prediction_service_unavailable, visit_completed, no_telemetry.
+  string reason_code = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Текст причины для пользователя (U-09).
+  string reason_message = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Актуальный прогноз (status = CURRENT), если есть. При PENDING/UNAVAILABLE
+  // здесь может быть предыдущий прогноз — сравнивайте snapshot_id.
+  Prediction prediction = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Общая оценка рейса (FR-04).
+message TripAssessment {
+  string trip_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  TripAssessmentStatus status = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Событие, к которому относится value (отличается от события по точке).
+  EventDefinition event = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Метод получения: "none" | "max_visit_probability".
+  string method = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Значение оценки; заполнено только при status = AVAILABLE.
+  double value = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Охват: число посещений с актуальным прогнозом / число ожидаемых посещений.
+  int32 covered_visits = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 pending_visits = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+}

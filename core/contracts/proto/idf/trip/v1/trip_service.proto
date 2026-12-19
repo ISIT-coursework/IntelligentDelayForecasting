@@ -1,0 +1,247 @@
+syntax = "proto3";
+
+package idf.trip.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "idf/access/v1/access.proto";
+import "idf/common/v1/common.proto";
+import "idf/trip/v1/trip.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+// Чтение рейсов, версий плана, телеметрии и снимков.
+//
+// Область доступа: диспетчер — рейсы своих участков; аналитик — все рейсы.
+// Рейс вне области доступа возвращается как trip_not_found (404),
+// а не 403, чтобы не раскрывать его существование (FR-15).
+service TripService {
+  rpc ListTrips(ListTripsRequest) returns (ListTripsResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/trips"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Рейсы"
+      summary: "Список рейсов"
+      operation_id: "ListTrips"
+    };
+  }
+
+  // Рейс с посещениями текущей версии плана и последней телеметрией.
+  rpc GetTrip(GetTripRequest) returns (GetTripResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/trips/{trip_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Рейсы"
+      summary: "Карточка рейса"
+      operation_id: "GetTrip"
+    };
+  }
+
+  rpc ListPlanVersions(ListPlanVersionsRequest) returns (ListPlanVersionsResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/trips/{trip_id}/plan-versions"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Рейсы"
+      summary: "История версий плана"
+      operation_id: "ListPlanVersions"
+    };
+  }
+
+  rpc GetPlanVersion(GetPlanVersionRequest) returns (GetPlanVersionResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/trips/{trip_id}/plan-versions/{version}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Рейсы"
+      summary: "Версия плана"
+      operation_id: "GetPlanVersion"
+    };
+  }
+
+  rpc ListPositions(ListPositionsRequest) returns (ListPositionsResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/trips/{trip_id}/positions"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Рейсы"
+      summary: "Телеметрия рейса"
+      operation_id: "ListPositions"
+    };
+  }
+
+  rpc GetSnapshot(GetSnapshotRequest) returns (GetSnapshotResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/snapshots/{snapshot_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Рейсы"
+      summary: "Снимок рейса"
+      operation_id: "GetSnapshot"
+    };
+  }
+
+  // Справочник получателей (создаётся из планов ТМС); для фильтров и регламентов.
+  rpc ListRecipients(ListRecipientsRequest) returns (ListRecipientsResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/recipients"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Рейсы"
+      summary: "Справочник получателей"
+      operation_id: "ListRecipients"
+    };
+  }
+}
+
+message ListTripsRequest {
+  idf.common.v1.PageRequest page = 1;
+
+  // Фильтр по статусам (любой из). Пусто — все.
+  repeated TripStatus statuses = 2 [(validate.rules).repeated = {
+    max_items: 4
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+
+  // Фильтр по участку (должен быть доступен пользователю).
+  string desk_id = 3 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+
+  // Рейсы, у которых есть посещение этого получателя.
+  string recipient_id = 4 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+
+  // Поиск по префиксу external_trip_id.
+  string external_trip_id_prefix = 5 [(validate.rules).string.max_len = 100];
+}
+
+message ListTripsResponse {
+  repeated Trip trips = 1;
+  idf.common.v1.PageResponse page = 2;
+}
+
+message GetTripRequest {
+  string trip_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+}
+
+message GetTripResponse {
+  Trip trip = 1;
+  // Посещения текущей версии плана в порядке sequence.
+  repeated Visit visits = 2;
+  // Последняя отметка телеметрии.
+  Position last_position = 3;
+}
+
+message ListPlanVersionsRequest {
+  string trip_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  idf.common.v1.PageRequest page = 2;
+}
+
+message ListPlanVersionsResponse {
+  // От новых к старым; visits в элементах списка не заполняются.
+  repeated PlanVersion plan_versions = 1;
+  idf.common.v1.PageResponse page = 2;
+}
+
+message GetPlanVersionRequest {
+  string trip_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  int64 version = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).int64.gte = 1
+  ];
+}
+
+message GetPlanVersionResponse {
+  PlanVersion plan_version = 1;
+}
+
+message ListPositionsRequest {
+  string trip_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  idf.common.v1.PageRequest page = 2;
+}
+
+message ListPositionsResponse {
+  // От новых к старым по observed_at.
+  repeated Position positions = 1;
+  idf.common.v1.PageResponse page = 2;
+}
+
+message GetSnapshotRequest {
+  string snapshot_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+}
+
+message GetSnapshotResponse {
+  TripSnapshot snapshot = 1;
+}
+
+message ListRecipientsRequest {
+  idf.common.v1.PageRequest page = 1;
+  // Поиск по подстроке кода или названия, без учёта регистра.
+  string query = 2 [(validate.rules).string.max_len = 200];
+}
+
+message ListRecipientsResponse {
+  repeated idf.common.v1.RecipientRef recipients = 1;
+  idf.common.v1.PageResponse page = 2;
+}

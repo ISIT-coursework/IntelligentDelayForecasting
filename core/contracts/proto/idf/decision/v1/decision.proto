@@ -1,0 +1,241 @@
+syntax = "proto3";
+
+package idf.decision.v1;
+
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "idf/common/v1/common.proto";
+import "validate/validate.proto";
+
+// Вид решения диспетчера.
+enum DecisionKind {
+  DECISION_KIND_UNSPECIFIED = 0;
+  // Принять к сведению / действий в ТМС не требуется. Операция не создаётся.
+  DECISION_KIND_NO_ACTION = 1;
+  // Запрос изменения плана в ТМС (FR-10).
+  DECISION_KIND_PLAN_CHANGE = 2;
+  // Запрос переноса приёмки (FR-11).
+  DECISION_KIND_RECEPTION_RESCHEDULE = 3;
+}
+
+// Отношение решения к рекомендации.
+enum RecommendationOutcome {
+  RECOMMENDATION_OUTCOME_UNSPECIFIED = 0;
+  // Решение принято без рекомендации.
+  RECOMMENDATION_OUTCOME_NONE = 1;
+  // Рекомендация принята как есть.
+  RECOMMENDATION_OUTCOME_ACCEPTED = 2;
+  // Рекомендация принята с изменением параметров.
+  RECOMMENDATION_OUTCOME_MODIFIED = 3;
+  // Рекомендация отклонена.
+  RECOMMENDATION_OUTCOME_REJECTED = 4;
+}
+
+// Состояние внешней операции ТМС (FR-12).
+//
+//   PREPARED --send--> SENDING --+--> ACCEPTED --> PENDING --> CONFIRMED
+//      ^  |                      |       |            |
+//      |  +--> FAILED            |       +------------+--> REJECTED
+//      |                         +--> CONFIRMED | REJECTED | PENDING
+//      |                         +--> UNKNOWN (тайм-аут/обрыв после отправки)
+//      +---- UNKNOWN --reconcile--(ТМС: запрос не найден)--+
+//
+// Полная таблица переходов: core/docs/agents/03-domain/decision.md.
+// Терминальные: CONFIRMED, REJECTED, FAILED.
+enum OperationState {
+  OPERATION_STATE_UNSPECIFIED = 0;
+  // Подготовлена и зафиксирована вместе с решением; ещё не отправлялась.
+  OPERATION_STATE_PREPARED = 1;
+  // Отправка начата (сохранено ДО сетевого вызова). После рестарта
+  // SENDING трактуется как UNKNOWN и требует сверки (R-08).
+  OPERATION_STATE_SENDING = 2;
+  // ТМС технически приняла запрос (например HTTP 202). Не исполнение.
+  OPERATION_STATE_ACCEPTED = 3;
+  // ТМС сообщила, что запрос в обработке/ожидает согласования.
+  OPERATION_STATE_PENDING = 4;
+  // Связанное подтверждение исполнения получено (для переноса — со слотом).
+  OPERATION_STATE_CONFIRMED = 5;
+  // ТМС отказала в исполнении.
+  OPERATION_STATE_REJECTED = 6;
+  // Исход неизвестен: повтор изменяющего запроса запрещён до сверки.
+  OPERATION_STATE_UNKNOWN = 7;
+  // Не отправлена и гарантированно не доставлена (исчерпаны попытки
+  // до установления соединения или ТМС отклонила формат до приёма).
+  OPERATION_STATE_FAILED = 8;
+}
+
+// Вид операции ТМС.
+enum OperationKind {
+  OPERATION_KIND_UNSPECIFIED = 0;
+  OPERATION_KIND_PLAN_CHANGE = 1;
+  OPERATION_KIND_RECEPTION_RESCHEDULE = 2;
+}
+
+// Источник перехода состояния операции.
+enum TransitionSource {
+  TRANSITION_SOURCE_UNSPECIFIED = 0;
+  // Синхронный ответ ТМС на отправку.
+  TRANSITION_SOURCE_SUBMIT_RESPONSE = 1;
+  // Входящее уведомление ТМС (PublishOperationUpdates).
+  TRANSITION_SOURCE_TMS_CALLBACK = 2;
+  // Сверка по запросу статуса.
+  TRANSITION_SOURCE_RECONCILIATION = 3;
+  // Внутренний переход (рестарт, исчерпание попыток).
+  TRANSITION_SOURCE_SYSTEM = 4;
+}
+
+// Изменение одного посещения в запросе изменения плана.
+message VisitPlanChange {
+  string visit_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+
+  oneof change {
+    option (validate.required) = true;
+    // Новое плановое время прибытия.
+    google.protobuf.Timestamp new_planned_arrival = 2;
+    // Новый порядковый номер (>= 1) в рейсе.
+    int32 new_sequence = 3 [(validate.rules).int32.gte = 1];
+    // Исключить посещение из рейса.
+    bool cancel = 4 [(validate.rules).bool.const = true];
+  }
+}
+
+// Параметры запроса изменения плана (FR-10).
+message PlanChangeParameters {
+  repeated VisitPlanChange changes = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).repeated = {
+      min_items: 1
+      max_items: 50
+    }
+  ];
+}
+
+// Параметры запроса переноса приёмки (FR-11).
+//
+// Предложенный интервал хранится в решении и операции; подтверждённый
+// слот — только в Visit.slot после подтверждения ТМС (IF-07).
+message RescheduleParameters {
+  // Предлагаемый интервал приёмки: start < end, start > now.
+  idf.common.v1.TimeWindow proposed_window = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).message.required = true
+  ];
+
+  // Код причины из справочника, например "delay_risk", "vehicle_breakdown".
+  string reason_code = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 100
+      pattern: "^[a-z][a-z0-9_]*$"
+    }
+  ];
+
+  // Комментарий для получателя (передаётся в ТМС).
+  string comment = 3 [(validate.rules).string.max_len = 2000];
+}
+
+// Решение диспетчера (FR-09). Неизменяемо.
+message Decision {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string situation_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string trip_id = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string visit_id = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Версия плана, относительно которой принято решение.
+  int64 plan_version = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  DecisionKind kind = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  string recommendation_id = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+  RecommendationOutcome recommendation_outcome = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  oneof parameters {
+    PlanChangeParameters plan_change = 9;
+    RescheduleParameters reschedule = 10;
+  }
+
+  // Обоснование диспетчера.
+  string rationale = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Ссылки рекомендации, выбранные диспетчером как основание (Citation.citation_id).
+  repeated string basis_citation_ids = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  idf.common.v1.Actor decided_by = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp decided_at = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Ключ идемпотентности команды (из запроса).
+  string idempotency_key = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Созданная операция ТМС; пусто для NO_ACTION.
+  string operation_id = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Переход состояния операции (журнал, FR-12/FR-13).
+message OperationTransition {
+  OperationState from = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  OperationState to = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  TransitionSource source = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Машинный код причины, например tms_timeout, tms_rejected, restart_recovery.
+  string reason_code = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string message = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp at = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Внешняя операция ТМС.
+message TmsOperation {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string decision_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string situation_id = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string trip_id = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string visit_id = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  OperationKind kind = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  OperationState state = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Локальный идентификатор запроса, передаётся в ТМС (IF-04, IF-05).
+  string request_id = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Внешний ключ идемпотентности (Idempotency-Key для ТМС), постоянен
+  // для всех попыток отправки этой операции.
+  string external_idempotency_key = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Идентификатор операции в ТМС, если ТМС его вернула.
+  string external_operation_id = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Число фактических попыток отправки изменяющего запроса.
+  int32 submit_attempts = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 reconcile_attempts = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Для подтверждённого переноса — слот из подтверждения ТМС.
+  string confirmed_slot_id = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+  idf.common.v1.TimeWindow confirmed_window = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Текст причины отказа или ошибки последнего шага (без секретов).
+  string last_error = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Когда фоновая сверка/отправка выполнит следующий шаг.
+  google.protobuf.Timestamp next_attempt_at = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  repeated OperationTransition transitions = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  google.protobuf.Timestamp created_at = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp updated_at = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp completed_at = 20 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Запись журнала аудита.
+message AuditEntry {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Например decision.recorded, tms_operation.state_changed.
+  string action = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string object_type = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string object_id = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  idf.common.v1.Actor actor = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp at = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Краткое описание изменения.
+  string summary = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+}

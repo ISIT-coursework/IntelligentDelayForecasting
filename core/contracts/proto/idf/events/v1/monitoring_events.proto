@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package idf.events.v1;
+
+import "google/protobuf/timestamp.proto";
+import "idf/monitoring/v1/situation.proto";
+
+// Топик idf.monitoring.events.v1, ключ — situation_id.
+// Производитель — core (модуль monitoring). Потребитель — notification.
+
+message SituationOpened {
+  string situation_id = 1;
+  string trip_id = 2;
+  string visit_id = 3;
+  string desk_id = 4;
+  idf.monitoring.v1.PriorityLevel priority_level = 5;
+  int32 priority_score = 6;
+  repeated string reason_codes = 7;
+  google.protobuf.Timestamp opened_at = 8;
+}
+
+message SituationPriorityChanged {
+  string situation_id = 1;
+  string desk_id = 2;
+  idf.monitoring.v1.PriorityLevel previous_level = 3;
+  idf.monitoring.v1.PriorityLevel level = 4;
+  int32 priority_score = 5;
+  repeated string reason_codes = 6;
+  google.protobuf.Timestamp changed_at = 7;
+}
+
+message SituationClosed {
+  string situation_id = 1;
+  string desk_id = 2;
+  // decision_without_operation | operation_completed | visit_completed |
+  // visit_cancelled | trip_cancelled | risk_resolved
+  string close_reason = 3;
+  google.protobuf.Timestamp closed_at = 4;
+}

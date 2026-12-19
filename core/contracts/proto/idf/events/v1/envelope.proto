@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package idf.events.v1;
+
+import "google/protobuf/any.proto";
+import "google/protobuf/timestamp.proto";
+
+// Конверт события Kafka.
+//
+// Кодирование значения сообщения Kafka — protojson (UTF-8 JSON, имена полей
+// snake_case, enum — строками). payload — google.protobuf.Any, в JSON:
+//   "payload": {"@type": "type.googleapis.com/idf.events.v1.VisitPredictionRequested", ...поля...}
+//
+// Заголовки Kafka дублируют часть полей для маршрутизации без разбора тела:
+//   x-event-id, x-event-type, x-correlation-id, content-type=application/json.
+// Ключ сообщения Kafka задан для каждого топика в
+// core/docs/agents/02-contracts/events.md (определяет порядок).
+message EventEnvelope {
+  // UUID события; ключ идемпотентности потребителя (inbox).
+  string event_id = 1;
+
+  // Полное имя типа payload, например "idf.events.v1.VisitPredictionRequested".
+  string event_type = 2;
+
+  // Тип и идентификатор агрегата-источника: trip, trip_snapshot, visit,
+  // regulation_version, decision, tms_operation, situation.
+  string aggregate_type = 3;
+  string aggregate_id = 4;
+
+  // Версия агрегата после изменения, если агрегат версионируется.
+  int64 aggregate_version = 5;
+
+  // Момент бизнес-события (UTC).
+  google.protobuf.Timestamp occurred_at = 6;
+
+  // Сквозной идентификатор цепочки (S-03): situation_id, если известен,
+  // иначе идентификатор исходной команды или входящего события.
+  string correlation_id = 7;
+
+  // event_id события-причины (пусто для событий из пользовательских команд).
+  string causation_id = 8;
+
+  // Компонент-производитель: "core", "prediction", "indexing".
+  string producer = 9;
+
+  google.protobuf.Any payload = 10;
+}

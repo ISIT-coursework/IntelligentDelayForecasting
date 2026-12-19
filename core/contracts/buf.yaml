@@ -1,0 +1,31 @@
+version: v2
+
+# Единый Buf workspace контрактов core.
+# proto/            — собственные контракты (API, события, опции доступа);
+# vendor/           — зафиксированные сторонние proto (см. vendor/manifest.yaml).
+modules:
+  - path: proto
+  - path: vendor/envoyproxy/protoc-gen-validate
+    lint:
+      use:
+        - MINIMAL
+  - path: vendor/googleapis/googleapis
+    lint:
+      use:
+        - MINIMAL
+  - path: vendor/grpc-ecosystem/grpc-gateway
+    lint:
+      use:
+        - MINIMAL
+      except:
+        - PACKAGE_DIRECTORY_MATCH
+
+lint:
+  use:
+    - STANDARD
+  rpc_allow_google_protobuf_empty_requests: false
+  rpc_allow_google_protobuf_empty_responses: false
+
+breaking:
+  use:
+    - FILE

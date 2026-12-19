@@ -1,0 +1,212 @@
+openapi: 3.0.3
+info:
+  title: КГП → ТМС — исходящие операции (контракт стенда ТМС)
+  version: 1.0.0
+  description: |
+    Версионируемая спецификация обмена core с ТМС/симулятором ТМС (IF-01) в части,
+    которую ВЫЗЫВАЕТ core. Входящие сообщения ТМС → core описаны в proto:
+    core/contracts/proto/idf/integration/v1/*.proto (TmsIntegrationService).
+
+    Правила:
+    - Кодировка UTF-8, формат JSON (IF-09). Время — ISO 8601 со смещением.
+    - Каждый изменяющий запрос несёт `request_id` в теле и заголовок
+      `Idempotency-Key`; оба постоянны для всех попыток одной операции (IF-04).
+    - Классы ошибок (IF-10): `invalid_input` (400/422), `operation_refused`
+      (409 — запрос принят к рассмотрению невозможно / отказ), `temporarily_unavailable` (503).
+    - Ответ 2xx на отправку — технический приём; исполнение подтверждается только
+      статусом `confirmed` (синхронно, через GET статуса или обратным уведомлением).
+    - Тайм-аут / обрыв соединения после отправки — исход НЕИЗВЕСТЕН; повтор
+      изменяющего запроса только после `GET /v1/operations/by-request/{request_id}` → 404.
+servers:
+  - url: http://tms-simulator:8090
+    description: Симулятор ТМС на стенде (PH-04)
+security:
+  - ApiKey: []
+paths:
+  /v1/plan-change-requests:
+    post:
+      operationId: submitPlanChange
+      summary: Запрос изменения плана рейса (FR-10)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanChangeRequest'
+      responses:
+        '200':
+          description: Запрос обработан синхронно (confirmed или rejected)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OperationStatus'}
+        '202':
+          description: Технический приём; итог позже
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OperationStatus'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '409': {$ref: '#/components/responses/Refused'}
+        '422': {$ref: '#/components/responses/InvalidInput'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/reception-reschedule-requests:
+    post:
+      operationId: submitReceptionReschedule
+      summary: Запрос переноса приёмки у получателя (FR-11)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RescheduleRequest'
+      responses:
+        '200':
+          description: Запрос обработан синхронно
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OperationStatus'}
+        '202':
+          description: Технический приём; итог позже
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OperationStatus'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '409': {$ref: '#/components/responses/Refused'}
+        '422': {$ref: '#/components/responses/InvalidInput'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/operations/by-request/{request_id}:
+    get:
+      operationId: getOperationByRequest
+      summary: Статус операции по request_id (сверка, IF-05)
+      parameters:
+        - name: request_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Запрос известен ТМС
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OperationStatus'}
+        '404':
+          description: |
+            Запрос с таким request_id ТМС НЕ получала. Единственный ответ,
+            после которого core может повторно отправить изменяющий запрос.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: '`Bearer <ключ>`; ключ передаётся только через переменную окружения (IM-03).'
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: {type: string, format: uuid}
+      description: Внешний ключ идемпотентности операции (TmsOperation.external_idempotency_key).
+    RequestId:
+      name: X-Request-ID
+      in: header
+      required: true
+      schema: {type: string, format: uuid}
+      description: Совпадает с request_id в теле.
+  responses:
+    InvalidInput:
+      description: invalid_input — запрос не прошёл проверку ТМС; не исполнен
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Refused:
+      description: operation_refused — ТМС отказала (например устаревшая ревизия плана)
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Unavailable:
+      description: temporarily_unavailable — ТМС недоступна; запрос НЕ принят
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+  schemas:
+    Window:
+      type: object
+      required: [start, end]
+      properties:
+        start: {type: string, example: '2026-08-22T14:00:00+03:00'}
+        end: {type: string, example: '2026-08-22T16:00:00+03:00'}
+    VisitChange:
+      type: object
+      required: [external_visit_id]
+      description: Ровно одно из new_planned_arrival / new_sequence / cancel.
+      properties:
+        external_visit_id: {type: string}
+        new_planned_arrival: {type: string}
+        new_sequence: {type: integer, minimum: 1}
+        cancel: {type: boolean}
+    PlanChangeRequest:
+      type: object
+      required: [request_id, external_trip_id, base_revision, changes]
+      properties:
+        request_id: {type: string, format: uuid}
+        external_trip_id: {type: string}
+        base_revision:
+          type: integer
+          format: int64
+          description: Ревизия ТМС, на которой основан запрос; при расхождении — 409 revision_conflict.
+        changes:
+          type: array
+          minItems: 1
+          items: {$ref: '#/components/schemas/VisitChange'}
+        comment: {type: string}
+    RescheduleRequest:
+      type: object
+      required: [request_id, external_trip_id, external_visit_id, recipient_code, reception_point_code, proposed_window, reason_code]
+      properties:
+        request_id: {type: string, format: uuid}
+        external_trip_id: {type: string}
+        external_visit_id: {type: string}
+        recipient_code: {type: string}
+        reception_point_code: {type: string}
+        proposed_window: {$ref: '#/components/schemas/Window'}
+        reason_code: {type: string}
+        comment: {type: string}
+    OperationStatus:
+      type: object
+      required: [request_id, status]
+      properties:
+        request_id: {type: string, format: uuid}
+        external_operation_id: {type: string}
+        status:
+          type: string
+          enum: [accepted, in_progress, confirmed, rejected]
+        slot:
+          type: object
+          description: Обязателен для confirmed переноса приёмки (IF-07).
+          required: [external_slot_id, window]
+          properties:
+            external_slot_id: {type: string}
+            window: {$ref: '#/components/schemas/Window'}
+        reason_code: {type: string}
+        reason_message: {type: string}
+        updated_at: {type: string}
+    Error:
+      type: object
+      required: [error_class, code, message]
+      properties:
+        error_class:
+          type: string
+          enum: [invalid_input, operation_refused, temporarily_unavailable]
+        code: {type: string, example: revision_conflict}
+        message: {type: string}
+        request_id: {type: string}

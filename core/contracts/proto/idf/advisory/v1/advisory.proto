@@ -1,0 +1,112 @@
+syntax = "proto3";
+
+package idf.advisory.v1;
+
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "idf/common/v1/common.proto";
+
+// Итоговый статус ответа по регламентам (FR-07, FR-08, R-06).
+enum AnswerStatus {
+  ANSWER_STATUS_UNSPECIFIED = 0;
+  // Ответ сформирован и все ссылки указывают на разрешённые версии.
+  ANSWER_STATUS_GROUNDED = 1;
+  // Недостаточно сведений ситуации; см. missing_information.
+  ANSWER_STATUS_INSUFFICIENT_CONTEXT = 2;
+  // Положения противоречат друг другу; показаны обе стороны,
+  // создаётся проблема регламентов для аналитика.
+  ANSWER_STATUS_CONFLICTING_SOURCES = 3;
+  // В разрешённых версиях нет подходящих положений.
+  ANSWER_STATUS_NO_SOURCES = 4;
+  // Генерация недоступна; возвращены только найденные фрагменты
+  // (без текста ответа). Не является подтверждённой рекомендацией.
+  ANSWER_STATUS_SEARCH_ONLY = 5;
+  // Поиск недоступен: подтверждённых оснований нет (R-06).
+  ANSWER_STATUS_UNAVAILABLE = 6;
+}
+
+// Вид предлагаемого действия.
+enum ActionKind {
+  ACTION_KIND_UNSPECIFIED = 0;
+  // Изменить план рейса в ТМС (FR-10).
+  ACTION_KIND_PLAN_CHANGE = 1;
+  // Запросить перенос приёмки (FR-11).
+  ACTION_KIND_RECEPTION_RESCHEDULE = 2;
+  // Уведомить получателя по процедуре регламента (выполняется вне системы).
+  ACTION_KIND_NOTIFY_RECIPIENT = 3;
+  // Действий не требуется, наблюдать.
+  ACTION_KIND_NO_ACTION = 4;
+  // Иное действие, описанное текстом.
+  ACTION_KIND_OTHER = 5;
+}
+
+// Подтверждающий фрагмент регламента.
+message Citation {
+  // Идентификатор ссылки внутри ответа, например "S1".
+  string citation_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string document_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string version_id = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string version_label = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string document_title = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Путь разделов, например ["4. Опоздание", "4.2 Перенос визита"].
+  repeated string section_path = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string section_id = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Текст фрагмента, сохранённый на момент ответа (P-07, FR-13).
+  string text = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Предлагаемое действие.
+message ProposedAction {
+  ActionKind kind = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string description = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Условие применимости из регламента.
+  string condition = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Ссылки на Citation.citation_id.
+  repeated string citation_ids = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Рекомендация по ситуации (FR-08).
+//
+// Неизменяема после создания. Повторный запрос создаёт новую рекомендацию.
+message Recommendation {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string situation_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string trip_id = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string visit_id = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Снимок и прогноз, на которых основан контекст запроса.
+  string snapshot_id = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string prediction_id = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int64 plan_version = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Вопрос, переданный RAG (сформирован по шаблону или задан диспетчером).
+  string question = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  AnswerStatus status = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Текст ответа. Пусто для SEARCH_ONLY, NO_SOURCES, UNAVAILABLE.
+  string answer = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  repeated ProposedAction actions = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+  repeated Citation citations = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Недостающие сведения (например подтверждённое время прибытия).
+  repeated string missing_information = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+  repeated string warnings = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Ссылки, отброшенные core как не входящие в разрешённые версии.
+  int32 discarded_citations = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Идентификатор запроса RAG и модель генерации — для трассировки.
+  string rag_request_id = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string generator_model = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  idf.common.v1.Actor requested_by = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp created_at = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Найденный фрагмент (режим поиска без генерации).
+message SearchHit {
+  int32 rank = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  Citation citation = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}

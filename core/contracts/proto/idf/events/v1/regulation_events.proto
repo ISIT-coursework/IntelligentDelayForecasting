@@ -1,0 +1,91 @@
+syntax = "proto3";
+
+package idf.events.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/type/date.proto";
+
+// ---------------------------------------------------------------------------
+// ВНЕШНИЙ КОНТРАКТ с сервисом индексации.
+//
+// Топик idf.regulation.index-requests.v1, ключ — version_id.
+//   Производитель — core (outbox модуля regulation). Потребитель — indexing.
+// Топик idf.regulation.index-results.v1, ключ — version_id.
+//   Производитель — indexing. Потребитель — core.
+// Топик idf.regulation.events.v1, ключ — document_id.
+//   Производитель — core. Потребитель — indexing (статус в payload векторов).
+// ---------------------------------------------------------------------------
+
+// Задание индексации версии регламента.
+message RegulationIndexRequested {
+  // UUID задания; результат обязан вернуть его без изменений.
+  string job_id = 1;
+  int32 attempt = 2;
+  string document_id = 3;
+  string version_id = 4;
+  string version_label = 5;
+  string document_title = 6;
+  string document_type = 7;
+  // Код получателя (receiver_id корпуса RAG) — обязательная метка фрагментов (IM-06).
+  string recipient_code = 8;
+  google.type.Date effective_from = 9;
+  google.type.Date effective_to = 10;
+  // Расположение оригинала в S3: бакет и ключ объекта.
+  string object_bucket = 11;
+  string object_key = 12;
+  // pdf | docx | xml | markdown
+  string format = 13;
+  string media_type = 14;
+  string sha256 = 15;
+  int64 size_bytes = 16;
+  google.protobuf.Timestamp requested_at = 17;
+}
+
+enum IndexOutcome {
+  INDEX_OUTCOME_UNSPECIFIED = 0;
+  INDEX_OUTCOME_SUCCEEDED = 1;
+  // Ошибка, повтор которой бессмыслен без новой версии (нет текстового слоя,
+  // повреждённый файл, неподдерживаемый формат).
+  INDEX_OUTCOME_FAILED_PERMANENT = 2;
+  // Временная ошибка (хранилище, векторный индекс недоступны).
+  INDEX_OUTCOME_FAILED_TRANSIENT = 3;
+}
+
+// Результат индексации версии.
+message RegulationIndexCompleted {
+  string job_id = 1;
+  int32 attempt = 2;
+  string version_id = 3;
+  IndexOutcome outcome = 4;
+  int32 chunk_count = 5;
+  int32 page_count = 6;
+  string index_name = 7;
+  // Контрольная сумма прочитанного оригинала; должна совпасть с запросом.
+  string sha256 = 8;
+  // no_text_layer | unsupported_format | corrupted_file | checksum_mismatch |
+  // storage_unavailable | vector_store_unavailable | internal
+  string error_code = 9;
+  string error_message = 10;
+  google.protobuf.Timestamp completed_at = 11;
+}
+
+// Версия опубликована: фрагменты могут использоваться в периоде действия.
+message RegulationVersionPublished {
+  string document_id = 1;
+  string version_id = 2;
+  string recipient_code = 3;
+  google.type.Date effective_from = 4;
+  google.type.Date effective_to = 5;
+  // Версия, у которой закрыт период действия при публикации (если есть).
+  string closed_version_id = 6;
+  google.type.Date closed_version_effective_to = 7;
+  google.protobuf.Timestamp published_at = 8;
+}
+
+// Версия снята с действия: фрагменты не должны использоваться в новых запросах.
+message RegulationVersionWithdrawn {
+  string document_id = 1;
+  string version_id = 2;
+  string recipient_code = 3;
+  google.protobuf.Timestamp withdrawn_at = 4;
+}

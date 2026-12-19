@@ -1,0 +1,199 @@
+syntax = "proto3";
+
+package idf.analytics.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "google/type/date.proto";
+import "idf/access/v1/access.proto";
+import "idf/common/v1/common.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+// Аналитика по аналитической копии ClickHouse (FR-14).
+//
+// Источник — таблицы PostgreSQL, реплицированные PeerDB. Каждый ответ
+// содержит replica.data_as_of — момент, по который копия гарантированно
+// содержит изменения (P-10: p95 <= 5 с).
+service AnalyticsService {
+  // Сводка задержек, прогнозов, решений и операций за период.
+  rpc GetDelayOverview(GetDelayOverviewRequest) returns (GetDelayOverviewResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_ANALYST]
+    };
+    option (google.api.http) = {get: "/v1/analytics/delay-overview"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Аналитика"
+      summary: "Сводка за период"
+      operation_id: "GetDelayOverview"
+    };
+  }
+
+  // Качество прогнозов по версиям модели на посещениях с известным фактом.
+  rpc GetPredictionQuality(GetPredictionQualityRequest) returns (GetPredictionQualityResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_ANALYST]
+    };
+    option (google.api.http) = {get: "/v1/analytics/prediction-quality"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Аналитика"
+      summary: "Качество прогнозов"
+      operation_id: "GetPredictionQuality"
+    };
+  }
+
+  // Построчная выборка посещений за период (для выгрузки и подготовки обучения).
+  rpc ListVisitRecords(ListVisitRecordsRequest) returns (ListVisitRecordsResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_ANALYST]
+    };
+    option (google.api.http) = {get: "/v1/analytics/visit-records"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Аналитика"
+      summary: "Выборка посещений"
+      operation_id: "ListVisitRecords"
+    };
+  }
+}
+
+// Актуальность аналитической копии.
+message ReplicaFreshness {
+  // Момент, до которого изменения источника гарантированно реплицированы.
+  google.protobuf.Timestamp data_as_of = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Отставание от текущего момента, секунды.
+  int64 lag_seconds = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Период [from, to] по дате планового прибытия (UTC), включительно.
+message Period {
+  google.type.Date from = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).message.required = true
+  ];
+  google.type.Date to = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).message.required = true
+  ];
+}
+
+message GetDelayOverviewRequest {
+  // Длина периода — не более analytics.max_period_days (по умолчанию 366).
+  Period period = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).message.required = true
+  ];
+  string recipient_id = 2 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+  string desk_id = 3 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+}
+
+message DelayOverview {
+  int64 trips = 1;
+  int64 visits = 2;
+  // Посещения с фактом прибытия.
+  int64 visits_with_arrival_fact = 3;
+  // Из них прибытие позже planned_arrival (событие visit_arrival_after_planned_eta).
+  int64 delayed_visits = 4;
+  // delayed_visits / visits_with_arrival_fact; 0 при отсутствии фактов.
+  double delay_rate = 5;
+  int64 predictions = 6;
+  int64 predictions_above_threshold = 7;
+  double mean_delay_probability = 8;
+  int64 recommendations = 9;
+  int64 decisions = 10;
+  // Ключ — DecisionKind без префикса в нижнем регистре: no_action, plan_change, reception_reschedule.
+  map<string, int64> decisions_by_kind = 11;
+  // Ключ — OperationState без префикса в нижнем регистре: confirmed, rejected, unknown, ...
+  map<string, int64> operations_by_state = 12;
+}
+
+message GetDelayOverviewResponse {
+  DelayOverview overview = 1;
+  ReplicaFreshness replica = 2;
+}
+
+message GetPredictionQualityRequest {
+  Period period = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).message.required = true
+  ];
+  // Пусто — все версии модели за период.
+  string model_version = 2 [(validate.rules).string.max_len = 100];
+  // Порог для матрицы ошибок; 0 — forecast.risk_threshold.
+  double threshold = 3 [(validate.rules).double = {
+    gte: 0
+    lte: 1
+  }];
+}
+
+message CalibrationBin {
+  double lower = 1;
+  double upper = 2;
+  int64 count = 3;
+  double mean_predicted = 4;
+  double observed_rate = 5;
+}
+
+message ModelQuality {
+  string model_version = 1;
+  // Число пар (последний прогноз до прибытия, факт).
+  int64 samples = 2;
+  int64 positives = 3;
+  double brier_score = 4;
+  int64 true_positives = 5;
+  int64 false_positives = 6;
+  int64 true_negatives = 7;
+  int64 false_negatives = 8;
+  repeated CalibrationBin calibration = 9;
+}
+
+message GetPredictionQualityResponse {
+  double threshold = 1;
+  repeated ModelQuality models = 2;
+  ReplicaFreshness replica = 3;
+}
+
+message ListVisitRecordsRequest {
+  Period period = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).message.required = true
+  ];
+  idf.common.v1.PageRequest page = 2;
+  string recipient_id = 3 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+}
+
+// Одна строка выборки (денормализованное посещение).
+message VisitRecord {
+  string trip_id = 1;
+  string external_trip_id = 2;
+  string visit_id = 3;
+  int32 sequence = 4;
+  string recipient_code = 5;
+  google.protobuf.Timestamp planned_arrival = 6;
+  google.protobuf.Timestamp actual_arrival = 7;
+  // Опоздание относительно плана; не заполнено без факта прибытия.
+  optional bool delayed = 8;
+  // Последний принятый прогноз до фактического прибытия.
+  optional double last_delay_probability = 9;
+  string last_model_version = 10;
+  int32 decisions = 11;
+  string last_operation_state = 12;
+}
+
+message ListVisitRecordsResponse {
+  repeated VisitRecord records = 1;
+  idf.common.v1.PageResponse page = 2;
+  ReplicaFreshness replica = 3;
+}

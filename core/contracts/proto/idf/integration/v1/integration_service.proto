@@ -1,0 +1,86 @@
+syntax = "proto3";
+
+package idf.integration.v1;
+
+import "google/api/annotations.proto";
+import "idf/access/v1/access.proto";
+import "idf/integration/v1/telematics.proto";
+import "idf/integration/v1/tms.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+// Входящий обмен с ТМС (или симулятором ТМС).
+//
+// Аутентификация — API-ключ интеграционного клиента с ролью TMS_INTEGRATION.
+// Ответ 200 означает, что пакет разобран; результат по каждому элементу —
+// в outcomes. Ошибка структуры всего пакета — 400 validation_failed (IF-06).
+service TmsIntegrationService {
+  // Полные планы рейсов. Новая ревизия создаёт новую версию плана.
+  rpc PublishTripPlans(PublishTripPlansRequest) returns (PublishTripPlansResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_TMS_INTEGRATION]
+    };
+    option (google.api.http) = {
+      post: "/v1/integrations/tms/trip-plans"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Интеграция ТМС"
+      summary: "Передать планы рейсов"
+      operation_id: "PublishTripPlans"
+    };
+  }
+
+  // Факты по посещениям: прибытие, начало разгрузки, убытие, пропуск, отмена.
+  rpc PublishVisitEvents(PublishVisitEventsRequest) returns (PublishVisitEventsResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_TMS_INTEGRATION]
+    };
+    option (google.api.http) = {
+      post: "/v1/integrations/tms/visit-events"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Интеграция ТМС"
+      summary: "Передать факты по посещениям"
+      operation_id: "PublishVisitEvents"
+    };
+  }
+
+  // Обратные уведомления о статусе операций, отправленных core.
+  rpc PublishOperationUpdates(PublishOperationUpdatesRequest) returns (PublishOperationUpdatesResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_TMS_INTEGRATION]
+    };
+    option (google.api.http) = {
+      post: "/v1/integrations/tms/operation-updates"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Интеграция ТМС"
+      summary: "Передать статусы операций"
+      operation_id: "PublishOperationUpdates"
+    };
+  }
+}
+
+// Входящие координаты от мониторинга транспорта.
+service TelematicsIntegrationService {
+  rpc PublishPositions(PublishPositionsRequest) returns (PublishPositionsResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_TELEMATICS_INTEGRATION]
+    };
+    option (google.api.http) = {
+      post: "/v1/integrations/telematics/positions"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Интеграция телематики"
+      summary: "Передать координаты"
+      operation_id: "PublishPositions"
+    };
+  }
+}

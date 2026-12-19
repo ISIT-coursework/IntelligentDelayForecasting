@@ -1,0 +1,218 @@
+syntax = "proto3";
+
+package idf.trip.v1;
+
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "idf/common/v1/common.proto";
+
+// Состояние рейса по данным ТМС.
+enum TripStatus {
+  TRIP_STATUS_UNSPECIFIED = 0;
+  // План получен, движение не началось.
+  TRIP_STATUS_PLANNED = 1;
+  // Рейс выполняется (есть отметка начала или телеметрия после trip_start).
+  TRIP_STATUS_IN_PROGRESS = 2;
+  // Все посещения завершены, пропущены или отменены.
+  TRIP_STATUS_COMPLETED = 3;
+  // Рейс отменён в ТМС.
+  TRIP_STATUS_CANCELLED = 4;
+}
+
+// Состояние посещения точки.
+enum VisitStatus {
+  VISIT_STATUS_UNSPECIFIED = 0;
+  // Ожидается прибытие.
+  VISIT_STATUS_PENDING = 1;
+  // Зафиксировано прибытие.
+  VISIT_STATUS_ARRIVED = 2;
+  // Разгрузка завершена / убытие.
+  VISIT_STATUS_COMPLETED = 3;
+  // Посещение пропущено.
+  VISIT_STATUS_SKIPPED = 4;
+  // Посещение отменено (в том числе исключено новой версией плана).
+  VISIT_STATUS_CANCELLED = 5;
+}
+
+// Статус слота приёмки.
+enum SlotStatus {
+  SLOT_STATUS_UNSPECIFIED = 0;
+  // Слот не назначен.
+  SLOT_STATUS_NONE = 1;
+  // Слот подтверждён связанным ответом ТМС (IF-07).
+  SLOT_STATUS_CONFIRMED = 2;
+}
+
+// Причина создания снимка.
+enum SnapshotReason {
+  SNAPSHOT_REASON_UNSPECIFIED = 0;
+  // Принята новая версия плана.
+  SNAPSHOT_REASON_PLAN_CHANGED = 1;
+  // Получена новая телеметрия (с учётом минимального интервала).
+  SNAPSHOT_REASON_POSITION_UPDATED = 2;
+  // Зафиксирован факт по посещению.
+  SNAPSHOT_REASON_VISIT_FACT = 3;
+  // Ручной запрос прогноза диспетчером.
+  SNAPSHOT_REASON_MANUAL = 4;
+  // Плановое обновление по расписанию.
+  SNAPSHOT_REASON_SCHEDULED = 5;
+}
+
+// Тип факта по посещению.
+enum VisitFactType {
+  VISIT_FACT_TYPE_UNSPECIFIED = 0;
+  VISIT_FACT_TYPE_ARRIVED = 1;
+  VISIT_FACT_TYPE_UNLOADING_STARTED = 2;
+  VISIT_FACT_TYPE_DEPARTED = 3;
+  VISIT_FACT_TYPE_SKIPPED = 4;
+  VISIT_FACT_TYPE_CANCELLED = 5;
+}
+
+// Место (точка маршрута).
+message Location {
+  // Код или название места во внешней системе (Origin_Location / Destination_Location).
+  string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  idf.common.v1.GeoPoint point = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Часовой пояс IANA места.
+  string time_zone = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Подтверждённый слот приёмки. Отличается от предложенного интервала
+// в решении диспетчера: появляется только из подтверждения ТМС.
+message ConfirmedSlot {
+  SlotStatus status = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Идентификатор слота в ТМС.
+  string external_slot_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  idf.common.v1.TimeWindow window = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp confirmed_at = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Операция ТМС, подтверждение которой установило слот (если есть).
+  string tms_operation_id = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Факт по посещению из ТМС.
+message VisitFact {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  VisitFactType type = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  idf.common.v1.SourceTime occurred_at = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp received_at = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Посещение точки в рамках рейса (FR-02).
+//
+// Идентичность посещения стабильна между версиями плана: ключ —
+// (trip_id, external_visit_id). Два посещения одного адреса — два разных
+// посещения с разными id.
+message Visit {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string trip_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string external_visit_id = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Порядковый номер в текущей версии плана, начиная с 1.
+  int32 sequence = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  idf.common.v1.RecipientRef recipient = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+  Location location = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Плановое время прибытия (Planned_ETA) в текущей версии плана.
+  idf.common.v1.SourceTime planned_arrival = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Окно приёмки получателя, если известно.
+  idf.common.v1.TimeWindow reception_window = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  ConfirmedSlot slot = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+  VisitStatus status = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Факты в хронологическом порядке.
+  repeated VisitFact facts = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Рейс (агрегат Trip).
+message Trip {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Идентификатор рейса в ТМС (BookingID).
+  string external_trip_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  string desk_id = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  TripStatus status = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Грузоотправитель / заказчик перевозки (customerNameCode) и поставщик (supplierNameCode).
+  string customer_name = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string supplier_name = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Провайдер GPS (GpsProvider).
+  string gps_provider = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  Location origin = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Плановая дистанция рейса, км.
+  double distance_km = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  idf.common.v1.SourceTime trip_start = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Номер текущей (последней принятой) версии плана.
+  int64 current_plan_version = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Актуальность данных рейса (план, факты, телеметрия) — R-07.
+  idf.common.v1.DataFreshness freshness = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  google.protobuf.Timestamp created_at = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp updated_at = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Версия плана рейса — неизменяемая копия плана, полученная из ТМС (FR-01).
+message PlanVersion {
+  string trip_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Локальный номер версии: 1, 2, 3... Монотонно растёт внутри рейса.
+  int64 version = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Ревизия записи в ТМС (монотонна внутри рейса во внешней системе).
+  int64 external_revision = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Источник: "tms" | "tms-simulator" | "import:<файл>".
+  string source = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Идентификатор входящего события, создавшего версию.
+  string source_event_id = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  google.protobuf.Timestamp received_at = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // SHA-256 канонического содержимого плана (для обнаружения повторов).
+  string content_sha256 = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Посещения в порядке sequence на момент этой версии.
+  repeated Visit visits = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Отметка телеметрии.
+message Position {
+  idf.common.v1.GeoPoint point = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  idf.common.v1.SourceTime observed_at = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp received_at = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string provider = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Снимок рейса — неизменяемое состояние входных данных на момент as_of,
+// по которому строится прогноз (S-03, FR-13).
+message TripSnapshot {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string trip_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int64 plan_version = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Граница данных: в снимок входят только сведения, полученные до as_of.
+  google.protobuf.Timestamp as_of = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  SnapshotReason reason = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Последняя отметка телеметрии на as_of (может отсутствовать).
+  Position position = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Посещения с фактами на as_of.
+  repeated Visit visits = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // SHA-256 канонического содержимого снимка.
+  string content_sha256 = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  google.protobuf.Timestamp created_at = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+}

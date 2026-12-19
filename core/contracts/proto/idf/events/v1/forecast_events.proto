@@ -1,0 +1,116 @@
+syntax = "proto3";
+
+package idf.events.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// ---------------------------------------------------------------------------
+// ВНЕШНИЙ КОНТРАКТ с сервисом прогноза.
+//
+// Топик idf.forecast.prediction-requests.v1, ключ — visit_id.
+//   Производитель — core (outbox модуля forecast).
+//   Потребитель   — в режиме forecast.mode=http_bridge: мост внутри core,
+//                   вызывающий POST /v1/predict; в режиме kafka: сервис prediction.
+// Топик idf.forecast.prediction-results.v1, ключ — visit_id.
+//   Производитель — мост core либо сервис prediction.
+//   Потребитель   — core (приём прогноза с проверками снимка и версии).
+// ---------------------------------------------------------------------------
+
+// Признаки одного посещения. Поля 1:1 совпадают со схемой Visit
+// сервиса прогноза (ml-rag/TruckDelayPrediction/openapi.json), чтобы мост
+// передавал их без преобразования. Время — ISO 8601 со смещением.
+message VisitFeatures {
+  string trip_id = 1;
+  string visit_id = 2;
+  string recipient_id = 3;
+  string customer_name = 4;
+  string supplier_name = 5;
+  string gps_provider = 6;
+  string origin_location = 7;
+  string destination_location = 8;
+  double distance_km = 9;
+  string trip_start = 10;
+  string planned_eta = 11;
+  string gps_time = 12;
+  double current_lat = 13;
+  double current_lon = 14;
+  double destination_lat = 15;
+  double destination_lon = 16;
+}
+
+// Запрос прогноза по одному посещению.
+message VisitPredictionRequested {
+  // UUID запроса; результат обязан вернуть его без изменений.
+  string request_id = 1;
+  string snapshot_id = 2;
+  string trip_id = 3;
+  string visit_id = 4;
+  int64 plan_version = 5;
+  // Версия преобразования снимка в признаки в core (S-04), например "visit-features/v1".
+  string feature_set_version = 6;
+  // Признаки модели. В поле trip_id/visit_id — ВНЕШНИЕ идентификаторы
+  // (external_trip_id / external_visit_id), как ожидает модель.
+  VisitFeatures features = 7;
+  google.protobuf.Timestamp requested_at = 8;
+  // После этого момента результат бессмыслен и может не вычисляться.
+  google.protobuf.Timestamp expires_at = 9;
+}
+
+// Исход расчёта.
+enum PredictionOutcome {
+  PREDICTION_OUTCOME_UNSPECIFIED = 0;
+  PREDICTION_OUTCOME_SUCCEEDED = 1;
+  // Модель отклонила вход (HTTP 422): например gps_time >= planned_eta.
+  PREDICTION_OUTCOME_INVALID_INPUT = 2;
+  // Временный сбой (HTTP 5xx, тайм-аут).
+  PREDICTION_OUTCOME_FAILED = 3;
+}
+
+// Результат расчёта по одному посещению.
+message VisitPredictionProduced {
+  string request_id = 1;
+  string snapshot_id = 2;
+  string trip_id = 3;
+  string visit_id = 4;
+  PredictionOutcome outcome = 5;
+  // Заполнены при SUCCEEDED.
+  double delay_probability = 6;
+  string model_version = 7;
+  string model_sha256 = 8;
+  // Код события модели; для v2 — "visit_arrival_after_planned_eta".
+  string event_code = 9;
+  // Заполнены при INVALID_INPUT/FAILED (без секретов и стеков).
+  string error_code = 10;
+  string error_message = 11;
+  google.protobuf.Timestamp produced_at = 12;
+}
+
+// ---------------------------------------------------------------------------
+// Внутренние события модуля forecast.
+// Топик idf.forecast.events.v1, ключ — trip_id. Потребитель — monitoring.
+// ---------------------------------------------------------------------------
+
+// Прогноз принят как актуальный для посещения.
+message VisitPredictionAccepted {
+  string prediction_id = 1;
+  string trip_id = 2;
+  string visit_id = 3;
+  string snapshot_id = 4;
+  double delay_probability = 5;
+  bool above_threshold = 6;
+  string model_version = 7;
+  google.protobuf.Timestamp accepted_at = 8;
+}
+
+// Прогноз по посещению недоступен (ошибка сервиса, отклонённый результат,
+// истёкший запрос). Ситуация получает причину prediction_unavailable.
+message VisitPredictionUnavailable {
+  string trip_id = 1;
+  string visit_id = 2;
+  string snapshot_id = 3;
+  string request_id = 4;
+  // prediction_service_unavailable | prediction_rejected_invalid |
+  // prediction_request_expired | prediction_input_invalid
+  string reason_code = 5;
+  google.protobuf.Timestamp detected_at = 6;
+}

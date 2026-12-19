@@ -1,0 +1,204 @@
+syntax = "proto3";
+
+package idf.advisory.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "google/type/date.proto";
+import "idf/access/v1/access.proto";
+import "idf/advisory/v1/advisory.proto";
+import "idf/common/v1/common.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+// Рекомендации по ситуациям и вопросы к регламентам.
+//
+// Компонент рекомендаций не имеет доступа к изменению плана или слота в ТМС
+// (IM-07): он только читает контекст и вызывает RAG.
+service AdvisoryService {
+  // Синхронно формирует рекомендацию по ситуации (p95 <= 15 с, P-04).
+  // Всегда сохраняет результат, в том числе со статусом UNAVAILABLE.
+  rpc CreateRecommendation(CreateRecommendationRequest) returns (CreateRecommendationResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_DISPATCHER]
+    };
+    option (google.api.http) = {
+      post: "/v1/situations/{situation_id}/recommendations"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Рекомендации"
+      summary: "Сформировать рекомендацию"
+      operation_id: "CreateRecommendation"
+    };
+  }
+
+  rpc ListRecommendations(ListRecommendationsRequest) returns (ListRecommendationsResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/situations/{situation_id}/recommendations"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Рекомендации"
+      summary: "Рекомендации по ситуации"
+      operation_id: "ListRecommendations"
+    };
+  }
+
+  rpc GetRecommendation(GetRecommendationRequest) returns (GetRecommendationResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/recommendations/{recommendation_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Рекомендации"
+      summary: "Рекомендация"
+      operation_id: "GetRecommendation"
+    };
+  }
+
+  // Вопрос к опубликованным действующим регламентам получателя (FR-07).
+  rpc AskRegulations(AskRegulationsRequest) returns (AskRegulationsResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {
+      post: "/v1/regulation-answers"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Рекомендации"
+      summary: "Задать вопрос по регламентам"
+      operation_id: "AskRegulations"
+    };
+  }
+
+  // Поиск фрагментов без генерации (быстрый путь, работает без LLM).
+  rpc SearchRegulations(SearchRegulationsRequest) returns (SearchRegulationsResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {
+      post: "/v1/regulation-search"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Рекомендации"
+      summary: "Найти положения регламентов"
+      operation_id: "SearchRegulations"
+    };
+  }
+}
+
+message CreateRecommendationRequest {
+  string situation_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+
+  // Уточняющий вопрос диспетчера. Пусто — вопрос по шаблону
+  // advisory.default_question_template.
+  string question = 2 [(validate.rules).string.max_len = 2000];
+
+  // Подтверждённое ожидаемое время прибытия (например, сообщил водитель).
+  // Не выводится из вероятности; передаётся RAG как expected_arrival.
+  google.protobuf.Timestamp confirmed_expected_arrival = 3;
+}
+
+message CreateRecommendationResponse {
+  Recommendation recommendation = 1;
+}
+
+message ListRecommendationsRequest {
+  string situation_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  idf.common.v1.PageRequest page = 2;
+}
+
+message ListRecommendationsResponse {
+  // От новых к старым.
+  repeated Recommendation recommendations = 1;
+  idf.common.v1.PageResponse page = 2;
+}
+
+message GetRecommendationRequest {
+  string recommendation_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+}
+
+message GetRecommendationResponse {
+  Recommendation recommendation = 1;
+}
+
+message AskRegulationsRequest {
+  string question = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 3
+      max_len: 2000
+    }
+  ];
+  // Получатель обязателен: поиск ограничен его регламентами (IM-06).
+  string recipient_id = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  // Дата, на которую версии должны действовать. Пусто — сегодня (UTC).
+  google.type.Date as_of = 3;
+}
+
+message AskRegulationsResponse {
+  AnswerStatus status = 1;
+  string answer = 2;
+  repeated Citation citations = 3;
+  repeated string missing_information = 4;
+  repeated string warnings = 5;
+  string rag_request_id = 6;
+}
+
+message SearchRegulationsRequest {
+  string query = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 3
+      max_len: 2000
+    }
+  ];
+  string recipient_id = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  google.type.Date as_of = 3;
+  // Максимум фрагментов; 0 — 5.
+  int32 top_k = 4 [(validate.rules).int32 = {
+    gte: 0
+    lte: 20
+  }];
+}
+
+message SearchRegulationsResponse {
+  repeated SearchHit hits = 1;
+  string rag_request_id = 2;
+}

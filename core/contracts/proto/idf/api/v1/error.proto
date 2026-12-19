@@ -1,0 +1,94 @@
+syntax = "proto3";
+
+package idf.api.v1;
+
+import "google/api/field_behavior.proto";
+import "google/protobuf/struct.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+// Единый JSON-конверт ошибки HTTP API.
+//
+// Формируется обработчиком ошибок гейтвея из gRPC status:
+// - google.rpc.ErrorInfo.reason -> error.code (доменный код);
+// - google.rpc.BadRequest       -> error.details.fields (code = validation_failed);
+// - иначе код выводится из gRPC-кода (not_found, permission_denied, ...).
+// Каталог кодов: core/docs/agents/02-contracts/error-catalog.md.
+message ErrorResponse {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {
+      title: "ErrorResponse"
+      description: "Единый ответ API для транспортных, валидационных и доменных ошибок."
+    }
+  };
+
+  APIError error = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).message.required = true
+  ];
+
+  // Идентификатор запроса (заголовок X-Request-ID), для поиска в журналах.
+  string request_id = 2 [(validate.rules).string.max_len = 255];
+}
+
+message APIError {
+  // Стабильный snake_case код, например plan_version_conflict.
+  string code = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 100
+      pattern: "^[a-z][a-z0-9_]*$"
+    }
+  ];
+
+  // Человекочитаемое сообщение на русском языке. Не содержит секретов,
+  // SQL, стеков и внутренних адресов.
+  string message = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 2000
+    }
+  ];
+
+  ErrorDetails details = 3;
+}
+
+message ErrorDetails {
+  // Нарушения полей; заполняется для validation_failed.
+  repeated FieldViolation fields = 1 [(validate.rules).repeated.max_items = 1000];
+
+  // Безопасные для клиента метаданные доменной ошибки
+  // (например current_plan_version для plan_version_conflict).
+  google.protobuf.Struct metadata = 2;
+}
+
+message FieldViolation {
+  // Путь поля в нотации proto (snake_case), например parameters.proposed_window.start.
+  string field = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 1000
+    }
+  ];
+
+  // Машинный код нарушения: required, too_long, out_of_range, invalid_format, ...
+  string code = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 100
+      pattern: "^[a-z][a-z0-9_]*$"
+    }
+  ];
+
+  string message = 3 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 2000
+    }
+  ];
+}
