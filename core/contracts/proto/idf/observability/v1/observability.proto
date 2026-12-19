@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package idf.observability.v1;
+
+import "google/protobuf/descriptor.proto";
+import "google/protobuf/duration.proto";
+
+// Правило трассировки RPC.
+//
+// Опция НЕОБЯЗАТЕЛЬНА. Без неё действуют значения по умолчанию из конфигурации
+// core (tracing.default_slow_threshold, critical = false).
+//
+// Контракт рантайма (core/docs/agents/04-infrastructure/tracing.md):
+// - при старте процесс строит таблицу method -> TraceRule рефлексией, как для
+//   (idf.access.v1.access);
+// - интерсептор traceattrs ставит на серверный спан RPC атрибут
+//   idf.critical = critical;
+// - после обработки, если длительность RPC >= slow_threshold, ставит
+//   idf.slow = true.
+//
+// Атрибуты idf.critical и idf.slow — входные признаки классов P2 и P1
+// процессора приоритизации в OpenTelemetry Collector
+// (core/docs/agents/06-telemetry-module). Пороги здесь согласованы
+// с требованиями производительности ТЗ (P-01 — P-10).
+message TraceRule {
+  // Критическая бизнес-операция: решение, операция ТМС, публикация регламента,
+  // рекомендация. Трассировка такой операции сохраняется в первую очередь
+  // после ошибок и медленных запросов.
+  bool critical = 1;
+
+  // Порог медленного вызова. Ноль или отсутствие — tracing.default_slow_threshold.
+  google.protobuf.Duration slow_threshold = 2;
+}
+
+extend google.protobuf.MethodOptions {
+  // Номер из диапазона внутренних расширений (51001 занят idf.access.v1.access).
+  TraceRule trace = 51002;
+}

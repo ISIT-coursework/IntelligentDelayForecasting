@@ -19,7 +19,7 @@
 | 1.4 grpcserver: интерсепторы, реестр политик | `platform/grpcserver` | Тест: все RPC имеют правило; 401/403/400 по сценариям |
 | 1.5 gateway: mux, chi, swagger, health | `platform/gateway,health` | HTTP `GET /v1/auth/me` без токена → 401 JSON `ErrorResponse`; неизвестное поле → 400 |
 | 1.6 outbox, inbox, kafka (producer, consumer group, DLQ) | `platform/outbox,inbox,kafka` | Интеграционный тест с Kafka: событие из tx доставлено один раз в обработчик при повторной доставке |
-| 1.7 bootstrap, runner, graceful shutdown | `internal/bootstrap` | `core serve` стартует/останавливается ≤ shutdown.timeout; architecture_test зелёный |
+| 1.7 bootstrap, runner, graceful shutdown, роли `serve --role api\|worker\|all` | `internal/bootstrap` | `core serve` стартует/останавливается ≤ shutdown.timeout; роль `api` не запускает задач, `worker` — не регистрирует API; architecture_test зелёный |
 
 ## Этап 2. Identity
 
@@ -44,7 +44,7 @@ CLI `import trips`, `import demo`. Критерий: `make test-e2e-import` (P-0
 
 ## Этап 6. Decision + симулятор ТМС — набор S-02 «обмен с ТМС»
 
-Миграции; `RecordDecision`, `Dispatch`, `Reconcile`, `ApplyOperationUpdates`, `RecoverInFlight`, чтение,
+Миграции; `RecordDecision`, `Dispatch`, `Reconcile`, `ApplyOperationUpdates`, `ExpireSendingLeases`, чтение,
 `GetDecisionTrace` (без рекомендации); адаптер `tms` по `tms-outbound.openapi.yaml`. Для тестов — `httptest`-фейк ТМС
 с управляемыми сбоями (тайм-аут после приёма, 503, 404 на lookup). Критерий: `make test-e2e-tms`
 (R-02, R-03, R-04, R-08, IF-04, IF-05, IF-07). **Это завершает вертикальный сценарий ТЗ 3.2.6.**
@@ -71,8 +71,32 @@ P-04 на реальном RAG (локальный режим без LLM — `SE
 
 ## Этап 11. Эксплуатация
 
-deploy compose, бэкап/восстановление (R-09), readyz-диагностика (S-08), notification (опционально),
-`e2e/access` по матрице (IM-04), нагрузочные замеры P-01…P-10 (протокол).
+deploy compose (`core-api` ×2, `core-worker`, двухуровневый Collector), бэкап/восстановление (R-09),
+readyz-диагностика (S-08), notification (опционально), `e2e/access` по матрице (IM-04), `e2e/scale` (D-28),
+нагрузочные замеры P-01…P-10 (протокол).
+
+## Трассировка в core (сквозная, начиная с этапа 1)
+
+| Этап | Что добавляется | Критерий |
+| --- | --- | --- |
+| 1.1, 1.4–1.6 | `platform/tracing` (SDK, OTLP, otelslog), otelhttp + otelgrpc, `traceattrs` и реестр `(idf.observability.v1.trace)`, otelpgx, outbox/Kafka-заголовки и правило продолжения | Тесты [tracing.md](../04-infrastructure/tracing.md) §12 |
+| 4, 6 | Спаны моста ML, `tms.submit`/`tms.lookup`, корни повторов и сверки с link на `trace_parent` | `decision/trace_test`; в e2e/tms тайм-аут ТМС даёт ERROR-спан |
+| 8 | Спан `advisory.rag.answer`, проверка отсутствия текстов LLM в атрибутах | `tracing/redaction_test` |
+| 11 | Контур `otelcol` + ClickHouse `otel` + Grafana + Prometheus в compose; алерты | По `correlation_id` ситуации в Grafana видна цепочка e2e/tms |
+
+## Трек Т. Модуль приоритизации телеметрии (ВКР, параллельно этапам core)
+
+| Шаг | Содержание | Критерий |
+| --- | --- | --- |
+| Т0 | Контракты `idf/telemetry/v1`, модуль `core/telemetry`, генерация — ✅ | `make -C core proto-generate` |
+| Т1 | `rules`: YAML ↔ RuleSet, `Compile`, классификатор, коды нарушений | Таблица кодов [rules-and-config.md](../06-telemetry-module/rules-and-config.md) §3 покрыта тестами |
+| Т2 | `store`, `bucket`, `decisioncache`, `engine` | T-02…T-08, инварианты, свойство-тест |
+| Т3 | Фабрика с общим engine, метрики mdatagen, журнал решений, ocb `otelcol-idf`, конфигурация H1 | T-01, T-09, `otelcol-idf validate` |
+| Т4 | Консоль: SQLite, use case, gRPC + gateway, long polling; клиент управления в процессоре | T-10, тесты [control-plane.md](../06-telemetry-module/control-plane.md) §9 |
+| Т5 | SPA консоли | T-11 |
+| Т6 | Ground truth в core и Python, `telverify`, kustomize-стенд, прогоны С1–С4 | Протокол `run.json` на каждый прогон |
+
+Т1–Т3 не зависят от core. Т6 требует этапов 1, 4, 6 core (трассируемые сценарии КГП).
 
 ## Правила для агента-исполнителя
 

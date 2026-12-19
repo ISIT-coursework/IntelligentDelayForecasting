@@ -1,0 +1,297 @@
+syntax = "proto3";
+
+package idf.telemetry.v1;
+
+import "google/api/field_behavior.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "validate/validate.proto";
+
+// Модель правил процессора приоритизации и динамического вытеснения
+// (processor type "priority" в сборке otelcol-idf).
+//
+// Один и тот же RuleSet:
+// - хранится и версионируется консолью (TelemetryConsoleService);
+// - выдаётся экземплярам Collector (CollectorControlService);
+// - задаётся в YAML-конфигурации процессора как начальная/резервная версия
+//   (ключи YAML совпадают с именами полей proto, snake_case).
+//
+// Семантика каждого поля и проверки — core/docs/agents/06-telemetry-module/rules-and-config.md.
+// Проверку выполняет ОДНА функция rules.Compile из модуля core/telemetry,
+// её вызывают и консоль (до публикации), и процессор (до применения).
+
+// Класс приоритета группы (трассировка + связанные журналы). Меньший номер — выше приоритет.
+enum PriorityClass {
+  PRIORITY_CLASS_UNSPECIFIED = 0;
+
+  // Ошибка: спан со статусом ERROR или журнал ERROR/FATAL.
+  PRIORITY_CLASS_P0 = 1;
+
+  // Медленный запрос: длительность выше порога.
+  PRIORITY_CLASS_P1 = 2;
+
+  // Критическая операция по атрибуту (в КГП — idf.critical = true).
+  PRIORITY_CLASS_P2 = 3;
+
+  // Обычный запрос: базовая (фоновая) выборка.
+  PRIORITY_CLASS_P3 = 4;
+}
+
+// Поведение процессора при внутреннем сбое (паника, нарушение инварианта буфера).
+enum FailureMode {
+  FAILURE_MODE_UNSPECIFIED = 0;
+
+  // Передавать входящие данные дальше без буферизации и классификации.
+  // Объём ограничивает только memory_limiter перед процессором.
+  FAILURE_MODE_PASSTHROUGH = 1;
+
+  // Отклонять входящие данные ошибкой с возможностью повтора (retryable).
+  FAILURE_MODE_REJECT = 2;
+}
+
+enum AttributeOperator {
+  ATTRIBUTE_OPERATOR_UNSPECIFIED = 0;
+  ATTRIBUTE_OPERATOR_EQUALS = 1;
+  ATTRIBUTE_OPERATOR_NOT_EQUALS = 2;
+  // Атрибут присутствует (value игнорируется).
+  ATTRIBUTE_OPERATOR_EXISTS = 3;
+  // value — регулярное выражение RE2, сопоставляется со строковым представлением.
+  ATTRIBUTE_OPERATOR_MATCHES = 4;
+  // Числовые сравнения: value — десятичное число.
+  ATTRIBUTE_OPERATOR_GREATER_OR_EQUAL = 5;
+  ATTRIBUTE_OPERATOR_LESS_OR_EQUAL = 6;
+}
+
+// Условие по атрибуту спана/записи журнала. Ищется в атрибутах записи,
+// затем в атрибутах scope, затем в атрибутах resource.
+message AttributeCondition {
+  string key = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 256
+  }];
+  AttributeOperator operator = 2 [(validate.rules).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string value = 3 [(validate.rules).string.max_len = 1024];
+}
+
+// Условие длительности. Выполнено, если хотя бы один подходящий спан группы
+// имеет длительность >= threshold.
+message DurationCondition {
+  google.protobuf.Duration threshold = 1 [(validate.rules).duration = {
+    required: true
+    gt: {}
+  }];
+
+  // RE2 по имени спана; пусто — любой спан.
+  string span_name_pattern = 2 [(validate.rules).string.max_len = 512];
+
+  // Учитывать только корневые спаны (parent_span_id пуст).
+  bool root_only = 3;
+}
+
+// Правило классификации по спанам. Группа получает класс правила, если
+// условию удовлетворяет ХОТЯ БЫ ОДИН спан группы.
+message SpanRule {
+  // Уникальное в пределах RuleSet имя; попадает в метки метрик (rule).
+  string name = 1 [(validate.rules).string = {pattern: "^[a-z][a-z0-9_]{0,62}$"}];
+  PriorityClass class = 2 [(validate.rules).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  oneof condition {
+    option (validate.required) = true;
+    // Спан со статусом ERROR.
+    bool status_error = 3;
+    DurationCondition duration = 4;
+    AttributeCondition attribute = 5;
+    // Условие OTTL в контексте span, например:
+    // attributes["idf.critical"] == true and kind == SPAN_KIND_SERVER
+    string ottl = 6 [(validate.rules).string = {
+      min_len: 1
+      max_len: 2048
+    }];
+  }
+}
+
+// Правило классификации по записям журнала, связанным с группой по TraceID.
+message LogRule {
+  string name = 1 [(validate.rules).string = {pattern: "^[a-z][a-z0-9_]{0,62}$"}];
+  PriorityClass class = 2 [(validate.rules).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  oneof condition {
+    option (validate.required) = true;
+    // SeverityNumber записи >= значения (1..24; 13 = WARN, 17 = ERROR).
+    int32 min_severity_number = 3 [(validate.rules).int32 = {
+      gte: 1
+      lte: 24
+    }];
+    AttributeCondition attribute = 4;
+    // Условие OTTL в контексте log.
+    string ottl = 5 [(validate.rules).string = {
+      min_len: 1
+      max_len: 2048
+    }];
+  }
+}
+
+// Окно ожидания и кеш решений.
+message WindowSettings {
+  // Время накопления группы от первого полученного элемента до решения.
+  google.protobuf.Duration decision_wait = 1 [(validate.rules).duration = {
+    required: true
+    gte: {seconds: 1}
+    lte: {seconds: 300}
+  }];
+
+  // Срок хранения решения для поздних спанов и журналов.
+  google.protobuf.Duration decision_cache_ttl = 2 [(validate.rules).duration = {
+    required: true
+    gte: {seconds: 1}
+    lte: {seconds: 3600}
+  }];
+
+  // Предельное число записей кеша решений (LRU сверх предела).
+  int32 decision_cache_max_entries = 3 [(validate.rules).int32 = {
+    gte: 100
+    lte: 10000000
+  }];
+}
+
+// Буфер накопленных групп. Размеры — в байтах сериализованного OTLP (proto).
+message BufferSettings {
+  // Ёмкость буфера.
+  int64 max_bytes = 1 [(validate.rules).int64 = {
+    gte: 1048576
+    lte: 17179869184
+  }];
+
+  // Предельный размер одной группы; больше — отказ group_too_large.
+  int64 max_group_bytes = 2 [(validate.rules).int64 = {gte: 1024}];
+
+  // Порог заполнения (доля 0..1), при котором прекращается приём новых групп P3.
+  double shed_high_watermark = 3 [(validate.rules).double = {
+    gt: 0
+    lte: 1
+  }];
+
+  // Порог возврата к штатному режиму; строго меньше shed_high_watermark.
+  double shed_low_watermark = 4 [(validate.rules).double = {
+    gt: 0
+    lt: 1
+  }];
+}
+
+// Бюджет класса на выходе процессора (token bucket в байтах).
+message ClassBudget {
+  PriorityClass class = 1 [(validate.rules).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+
+  // Скорость пополнения разрешений.
+  int64 bytes_per_second = 2 [(validate.rules).int64.gte = 0];
+
+  // Вместимость накопителя (кратковременный всплеск). Должна быть
+  // >= buffer.max_group_bytes, иначе крупная группа никогда не будет отправлена.
+  int64 burst_bytes = 3 [(validate.rules).int64.gte = 0];
+
+  // Гарантированная доля обслуживания класса (0..1). Используется для P3
+  // и очереди самостоятельных журналов: класс получает очередь отправки
+  // не реже, чем в min_share доле циклов, даже при наличии старших классов.
+  double min_share = 4 [(validate.rules).double = {
+    gte: 0
+    lte: 1
+  }];
+}
+
+// Бюджет выходного потока процессора.
+message OutputBudget {
+  // Общий предел; сумма bytes_per_second классов не может его превышать.
+  int64 total_bytes_per_second = 1 [(validate.rules).int64.gt = 0];
+
+  // Ровно по одному бюджету на каждый класс P0..P3.
+  repeated ClassBudget classes = 2 [(validate.rules).repeated = {
+    min_items: 4
+    max_items: 4
+  }];
+}
+
+// Журналы без TraceID (самостоятельные записи).
+message StandaloneLogPolicy {
+  // Записи с SeverityNumber >= порога защищаются от фонового отсева и
+  // обслуживаются отдельной очередью внутри бюджета класса queue_class.
+  int32 min_severity_number = 1 [(validate.rules).int32 = {
+    gte: 1
+    lte: 24
+  }];
+  PriorityClass queue_class = 2 [(validate.rules).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Доля бюджета queue_class, доступная самостоятельным журналам (0..1].
+  double max_share_of_class = 3 [(validate.rules).double = {
+    gt: 0
+    lte: 1
+  }];
+}
+
+// Полный набор правил процессора.
+message RuleSet {
+  string description = 1 [(validate.rules).string.max_len = 2000];
+  WindowSettings window = 2 [(validate.rules).message.required = true];
+  BufferSettings buffer = 3 [(validate.rules).message.required = true];
+  OutputBudget budget = 4 [(validate.rules).message.required = true];
+
+  // Порядок не важен: при совпадении нескольких правил действует высший класс.
+  repeated SpanRule span_rules = 5 [(validate.rules).repeated.max_items = 200];
+  repeated LogRule log_rules = 6 [(validate.rules).repeated.max_items = 200];
+
+  StandaloneLogPolicy standalone_logs = 7 [(validate.rules).message.required = true];
+  FailureMode failure_mode = 8 [(validate.rules).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+enum RuleSetStatus {
+  RULE_SET_STATUS_UNSPECIFIED = 0;
+  // Черновик: редактируется, не выдаётся экземплярам.
+  RULE_SET_STATUS_DRAFT = 1;
+  // Активная версия: ровно одна в каждый момент.
+  RULE_SET_STATUS_ACTIVE = 2;
+  // Ранее активная версия; неизменяема, может быть восстановлена.
+  RULE_SET_STATUS_SUPERSEDED = 3;
+}
+
+// Версия набора правил в консоли.
+message RuleSetVersion {
+  // Монотонный номер версии (1, 2, …); назначается консолью.
+  int64 version = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  RuleSetStatus status = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  RuleSet rule_set = 3;
+  // Комментарий оператора к изменению.
+  string comment = 4;
+  // Версия, из которой создан черновик или восстановлена версия (0 — с нуля).
+  int64 based_on_version = 5;
+  // SHA-256 канонической сериализации rule_set (hex); экземпляры сообщают его в отчётах.
+  string checksum = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string created_by = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp created_at = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string published_by = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp published_at = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Нарушение, найденное проверкой набора правил.
+message RuleViolation {
+  // Путь поля в нотации protojson, например "span_rules[2].ottl" или "budget.classes".
+  string field = 1;
+  // Стабильный код: ottl_syntax, watermark_order, budget_exceeds_total,
+  // burst_below_max_group, duplicate_rule_name, missing_class_budget, …
+  // Полный перечень — rules-and-config.md.
+  string code = 2;
+  string message = 3;
+}

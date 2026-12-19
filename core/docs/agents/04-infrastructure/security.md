@@ -48,6 +48,12 @@
 - Ответы LLM и тексты регламентов — данные, не команды: не исполняются, не интерпретируются как инструкции;
   в UI выводятся как текст.
 
+## Телеметрия
+
+- Запрещённые атрибуты и поля журналов — [tracing.md](tracing.md) §6; вторая линия — `attributes/redact` в Collector.
+- Хранилище `otel` читает только `grafana_reader`; Grafana и консоль правил доступны только из `ops_allowed_cidrs`.
+- Токены консоли и пароль `otel_writer` — только env (`TELCON_AUTH__*`, `OTEL_CLICKHOUSE_PASSWORD`).
+
 ## Сеть (стенд H1)
 
 Наружу публикуется только reverse proxy (HTTPS 443) → `core:8080`. `grpc.addr` — loopback/внутренняя сеть,

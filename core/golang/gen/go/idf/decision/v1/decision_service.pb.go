@@ -11,6 +11,7 @@ import (
 	v11 "github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/advisory/v1"
 	v1 "github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/common/v1"
 	v12 "github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/forecast/v1"
+	_ "github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/observability/v1"
 	v13 "github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/trip/v1"
 	_ "github.com/envoyproxy/protoc-gen-validate/validate"
 	_ "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
@@ -897,7 +898,7 @@ var File_idf_decision_v1_decision_service_proto protoreflect.FileDescriptor
 
 const file_idf_decision_v1_decision_service_proto_rawDesc = "" +
 	"\n" +
-	"&idf/decision/v1/decision_service.proto\x12\x0fidf.decision.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1aidf/access/v1/access.proto\x1a\x1eidf/advisory/v1/advisory.proto\x1a\x1aidf/common/v1/common.proto\x1a\x1eidf/decision/v1/decision.proto\x1a\x1eidf/forecast/v1/forecast.proto\x1a\x16idf/trip/v1/trip.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\x9f\x05\n" +
+	"&idf/decision/v1/decision_service.proto\x12\x0fidf.decision.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1aidf/access/v1/access.proto\x1a\x1eidf/advisory/v1/advisory.proto\x1a\x1aidf/common/v1/common.proto\x1a\x1eidf/decision/v1/decision.proto\x1a\x1eidf/forecast/v1/forecast.proto\x1a(idf/observability/v1/observability.proto\x1a\x16idf/trip/v1/trip.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\x9f\x05\n" +
 	"\x15RecordDecisionRequest\x12.\n" +
 	"\fsituation_id\x18\x01 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vsituationId\x124\n" +
 	"\x0fidempotency_key\x18\x02 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x0eidempotencyKey\x12-\n" +
@@ -964,10 +965,10 @@ const file_idf_decision_v1_decision_service_proto_rawDesc = "" +
 	"prediction\x125\n" +
 	"\bsnapshot\x18\x05 \x01(\v2\x19.idf.trip.v1.TripSnapshotR\bsnapshot\x12;\n" +
 	"\fplan_version\x18\x06 \x01(\v2\x18.idf.trip.v1.PlanVersionR\vplanVersion\x121\n" +
-	"\x05audit\x18\a \x03(\v2\x1b.idf.decision.v1.AuditEntryR\x05audit2\x94\f\n" +
-	"\x0fDecisionService\x12\xed\x01\n" +
-	"\x0eRecordDecision\x12&.idf.decision.v1.RecordDecisionRequest\x1a'.idf.decision.v1.RecordDecisionResponse\"\x89\x01\x92AK\n" +
-	"\x0eРешения\x12)Зафиксировать решение*\x0eRecordDecision\xca\xf3\x18\x05\b\x02\x12\x01\x01\x82\xd3\xe4\x93\x02,:\x01*\"'/v1/situations/{situation_id}/decisions\x12\xb7\x01\n" +
+	"\x05audit\x18\a \x03(\v2\x1b.idf.decision.v1.AuditEntryR\x05audit2\xa8\f\n" +
+	"\x0fDecisionService\x12\xf7\x01\n" +
+	"\x0eRecordDecision\x12&.idf.decision.v1.RecordDecisionRequest\x1a'.idf.decision.v1.RecordDecisionResponse\"\x93\x01\x92AK\n" +
+	"\x0eРешения\x12)Зафиксировать решение*\x0eRecordDecision\xca\xf3\x18\x05\b\x02\x12\x01\x01\xd2\xf3\x18\x06\b\x01\x12\x02\b\x02\x82\xd3\xe4\x93\x02,:\x01*\"'/v1/situations/{situation_id}/decisions\x12\xb7\x01\n" +
 	"\vGetDecision\x12#.idf.decision.v1.GetDecisionRequest\x1a$.idf.decision.v1.GetDecisionResponse\"]\x92A-\n" +
 	"\x0eРешения\x12\x0eРешение*\vGetDecision\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\x82\xd3\xe4\x93\x02\x1d\x12\x1b/v1/decisions/{decision_id}\x12\xbe\x01\n" +
 	"\rListDecisions\x12%.idf.decision.v1.ListDecisionsRequest\x1a&.idf.decision.v1.ListDecisionsResponse\"^\x92A<\n" +
@@ -975,9 +976,10 @@ const file_idf_decision_v1_decision_service_proto_rawDesc = "" +
 	"\fGetOperation\x12$.idf.decision.v1.GetOperationRequest\x1a%.idf.decision.v1.GetOperationResponse\"p\x92A:\n" +
 	"\x0eРешения\x12\x17Операция ТМС*\x0fGetTmsOperation\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\x82\xd3\xe4\x93\x02#\x12!/v1/tms-operations/{operation_id}\x12\xd3\x01\n" +
 	"\x0eListOperations\x12&.idf.decision.v1.ListOperationsRequest\x1a'.idf.decision.v1.ListOperationsResponse\"p\x92AI\n" +
-	"\x0eРешения\x12$Список операций ТМС*\x11ListTmsOperations\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/tms-operations\x12\x84\x02\n" +
-	"\x12ReconcileOperation\x12*.idf.decision.v1.ReconcileOperationRequest\x1a+.idf.decision.v1.ReconcileOperationResponse\"\x94\x01\x92AR\n" +
-	"\x0eРешения\x12)Сверить операцию с ТМС*\x15ReconcileTmsOperation\xca\xf3\x18\x05\b\x02\x12\x01\x01\x82\xd3\xe4\x93\x020:\x01*\"+/v1/tms-operations/{operation_id}/reconcile\x12\xe8\x01\n" +
+	"\x0eРешения\x12$Список операций ТМС*\x11ListTmsOperations\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/tms-operations\x12\x8e\x02\n" +
+	"\x12ReconcileOperation\x12*.idf.decision.v1.ReconcileOperationRequest\x1a+.idf.decision.v1.ReconcileOperationResponse\"\x9e\x01\x92AR\n" +
+	"\x0eРешения\x12)Сверить операцию с ТМС*\x15ReconcileTmsOperation\xca\xf3\x18\x05\b\x02\x12\x01\x01\xd2\xf3\x18\x06\b\x01\x12\x02\b\n" +
+	"\x82\xd3\xe4\x93\x020:\x01*\"+/v1/tms-operations/{operation_id}/reconcile\x12\xe8\x01\n" +
 	"\x10GetDecisionTrace\x12(.idf.decision.v1.GetDecisionTraceRequest\x1a).idf.decision.v1.GetDecisionTraceResponse\"\x7f\x92AI\n" +
 	"\x0eРешения\x12%Трассировка решения*\x10GetDecisionTrace\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\x82\xd3\xe4\x93\x02#\x12!/v1/decisions/{decision_id}/traceB\xef\x01\n" +
 	"\x13com.idf.decision.v1B\x14DecisionServiceProtoP\x01Zdgithub.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/decision/v1;decisionv1\xa2\x02\x03IDX\xaa\x02\x0fIdf.Decision.V1\xca\x02\x0fIdf\\Decision\\V1\xe2\x02\x1bIdf\\Decision\\V1\\GPBMetadata\xea\x02\x11Idf::Decision::V1b\x06proto3"

@@ -5,6 +5,10 @@ version: v2
 # или `buf generate` из каталога core/contracts.
 inputs:
   - directory: proto
+    # Контракты консоли телеметрии генерируются в отдельный Go-модуль
+    # core/telemetry шаблоном buf.gen.telemetry.yaml.
+    exclude_paths:
+      - proto/idf/telemetry
 
 managed:
   enabled: true

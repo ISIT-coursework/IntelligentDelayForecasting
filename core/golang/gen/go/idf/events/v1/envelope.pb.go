@@ -34,6 +34,8 @@ const (
 //
 //	x-event-id, x-event-type, x-correlation-id, content-type=application/json.
 //
+// Контекст трассировки передаётся заголовками W3C traceparent и tracestate
+// (core/docs/agents/04-infrastructure/tracing.md); в теле конверта его нет.
 // Ключ сообщения Kafka задан для каждого топика в
 // core/docs/agents/02-contracts/events.md (определяет порядок).
 type EventEnvelope struct {

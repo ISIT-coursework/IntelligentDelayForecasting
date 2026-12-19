@@ -31,7 +31,7 @@ plan_version, kind, recommendation_id, outcome, parameters, rationale, basis_cit
 | SENDING | ответ: Rejected | REJECTED | SUBMIT_RESPONSE |
 | SENDING | NotDelivered | PREPARED (next_attempt_at = backoff) | SUBMIT_RESPONSE |
 | SENDING | Unknown (тайм-аут, обрыв, 5xx≠503, мусор) | UNKNOWN | SUBMIT_RESPONSE |
-| SENDING | рестарт процесса | UNKNOWN (`restart_recovery`) | SYSTEM |
+| SENDING | истекла аренда (`sending_deadline < now`): рестарт или зависание экземпляра | UNKNOWN (`sending_lease_expired`) | SYSTEM |
 | ACCEPTED | callback/сверка: in_progress | PENDING | TMS_CALLBACK / RECONCILIATION |
 | ACCEPTED, PENDING | callback/сверка: confirmed | CONFIRMED | TMS_CALLBACK / RECONCILIATION |
 | ACCEPTED, PENDING | callback/сверка: rejected | REJECTED | TMS_CALLBACK / RECONCILIATION |
@@ -88,7 +88,10 @@ plan_version, kind, recommendation_id, outcome, parameters, rationale, basis_cit
 Используется inline и фоновым `tms_dispatcher`.
 
 1. Транзакция A: `SELECT … FOR UPDATE SKIP LOCKED`; не PREPARED → выход. attempts ≥ max → FAILED (`delivery_failed`).
-   Иначе → SENDING, `submit_attempts += 1`, transition, outbox. Коммит.
+   Иначе → SENDING, `submit_attempts += 1`, `sending_owner = instance_id`,
+   `sending_deadline = now + tms.request_timeout + tms.sending_lease_margin`, transition, outbox. Коммит.
+   Тайм-аут сетевого вызова (≤ `request_timeout`, inline — ≤ `submit_inline_timeout`) всегда меньше аренды,
+   поэтому живой экземпляр успевает записать исход до её истечения.
 2. Сетевой вызов `TmsGateway.Submit*` с `request_payload`, `Idempotency-Key`, `request_id` (вне транзакции).
 3. Транзакция B: `FOR UPDATE`; если состояние уже не SENDING (пришёл callback быстрее ответа) — применить
    правило «регресс игнорируется»; иначе переход по `SubmitOutcome` (таблица выше и маппинг в
@@ -121,9 +124,16 @@ plan_version, kind, recommendation_id, outcome, parameters, rationale, basis_cit
 
 ## Восстановление после рестарта (R-08)
 
-`RecoverInFlight` при старте `serve` (до запуска воркеров): все операции `SENDING` → `UNKNOWN`
-(reason `restart_recovery`, `next_attempt_at = now`). Операции `PREPARED`, `ACCEPTED`, `PENDING`, `UNKNOWN`
+`ExpireSendingLeases` — шаг каждой итерации `tms_reconciler`: операции `SENDING` с `sending_deadline < now`
+(`FOR UPDATE SKIP LOCKED`) → `UNKNOWN` (reason `sending_lease_expired`, `next_attempt_at = now`) — затем
+обычная сверка. Это работает при любом числе экземпляров: рестарт одного не трогает отправки, которые
+сейчас выполняют другие. После рестарта операция попадает в сверку не позже чем через
+`request_timeout + sending_lease_margin + 5 с` (≈ 20 с). Операции `PREPARED`, `ACCEPTED`, `PENDING`, `UNKNOWN`
 подхватываются воркерами по `next_attempt_at` — данные в PostgreSQL, ничего не теряется.
+
+Если ответ ТМС пришёл, а состояние уже не SENDING (аренда истекла из-за паузы процесса), Транзакция B применяет
+правило «регресс игнорируется» и пишет `Warn` + метрику `idf_tms_late_submit_response_total`; итог
+определяет сверка.
 
 ## Чтение
 
@@ -137,6 +147,7 @@ plan_version, kind, recommendation_id, outcome, parameters, rationale, basis_cit
 
 Три повтора с одним ключом → 1 решение и 1 вызов `Submit` (R-03); ключ с другим содержимым → 409; версия плана
 устарела → 409 без записи; тайм-аут отправки → UNKNOWN, `Submit` больше не вызывается до сверки (R-02);
-сверка 404 → PREPARED → повторная отправка с ТЕМ ЖЕ request_id и ключом; рестарт с SENDING → UNKNOWN (R-08);
+сверка 404 → PREPARED → повторная отправка с ТЕМ ЖЕ request_id и ключом; рестарт с SENDING → UNKNOWN по истечении аренды (R-08); два экземпляра: рестарт одного не переводит в UNKNOWN
+отправку, выполняемую другим;
 callback до ответа на отправку; повтор callback → DUPLICATE (R-04); `confirmed` переноса без slot не подтверждает;
 аналитик получает 403 на RecordDecision (FR-15); полная таблица переходов (разрешённые и запрещённые).

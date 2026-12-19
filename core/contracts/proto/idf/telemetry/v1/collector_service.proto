@@ -1,0 +1,95 @@
+syntax = "proto3";
+
+package idf.telemetry.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "idf/telemetry/v1/access.proto";
+import "idf/telemetry/v1/console_service.proto";
+import "idf/telemetry/v1/ruleset.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+// Управляющий API для экземпляров OpenTelemetry Collector (процессор "priority").
+//
+// Процессор вызывает его по gRPC (порт консоли control_grpc_addr) с токеном
+// роли COLLECTOR. Недоступность консоли не влияет на приём телеметрии:
+// процессор продолжает работать на последней применённой версии
+// (кеш на диске) или на версии из YAML (НФТ «Надёжность»).
+service CollectorControlService {
+  // Получить активную версию правил. Если known_version и known_checksum
+  // совпадают с активной, сервер ждёт изменения не дольше wait и отвечает
+  // not_modified = true (long polling).
+  rpc GetActiveRuleSet(GetActiveRuleSetRequest) returns (GetActiveRuleSetResponse) {
+    option (idf.telemetry.v1.access) = {
+      roles: [CONSOLE_ROLE_COLLECTOR]
+    };
+    option (google.api.http) = {
+      post: "/v1/collector/active-ruleset"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Collector"
+      summary: "Активные правила для экземпляра"
+      operation_id: "GetActiveRuleSet"
+    };
+  }
+
+  // Отчёт экземпляра о применённой версии и состоянии. Вызывается после
+  // каждой попытки применения и периодически (report_interval).
+  rpc ReportInstanceStatus(ReportInstanceStatusRequest) returns (ReportInstanceStatusResponse) {
+    option (idf.telemetry.v1.access) = {
+      roles: [CONSOLE_ROLE_COLLECTOR]
+    };
+    option (google.api.http) = {
+      post: "/v1/collector/instances/{instance_id}/status"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Collector"
+      summary: "Отчёт экземпляра"
+      operation_id: "ReportInstanceStatus"
+    };
+  }
+}
+
+message GetActiveRuleSetRequest {
+  string instance_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 256
+  }];
+  int64 known_version = 2 [(validate.rules).int64.gte = 0];
+  string known_checksum = 3 [(validate.rules).string.max_len = 64];
+  // Максимальное ожидание изменения; 0 — ответить сразу.
+  google.protobuf.Duration wait = 4 [(validate.rules).duration.lte = {seconds: 30}];
+}
+
+message GetActiveRuleSetResponse {
+  // true — активная версия не изменилась, active не заполнен.
+  bool not_modified = 1;
+  // Пусто, если активной версии нет (процессор остаётся на YAML-версии).
+  RuleSetVersion active = 2;
+}
+
+message ReportInstanceStatusRequest {
+  string instance_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 256
+  }];
+  string build_version = 2 [(validate.rules).string.max_len = 128];
+  // Версия, действующая для новых групп (0 — версия из YAML).
+  int64 applied_version = 3 [(validate.rules).int64.gte = 0];
+  string applied_checksum = 4 [(validate.rules).string.max_len = 64];
+  google.protobuf.Timestamp applied_at = 5;
+  // Версия, которую экземпляр отклонил, и причина (пусто — ошибок нет).
+  int64 rejected_version = 6 [(validate.rules).int64.gte = 0];
+  string apply_error = 7 [(validate.rules).string.max_len = 4000];
+  ProcessorMode mode = 8 [(validate.rules).enum.defined_only = true];
+  int64 buffer_used_bytes = 9 [(validate.rules).int64.gte = 0];
+  int64 buffer_capacity_bytes = 10 [(validate.rules).int64.gte = 0];
+}
+
+message ReportInstanceStatusResponse {
+  google.protobuf.Timestamp server_time = 1;
+}

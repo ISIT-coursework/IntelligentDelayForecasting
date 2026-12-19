@@ -33,6 +33,13 @@ gRPC-клиент (внутр.) ───────┘ (grpc.addr = 127.0.0.1:
 | 7 | `access` | Проверка роли по `AccessRule` метода |
 | 8 | `validation` | `req.(interface{ ValidateAll() error })` → при ошибке `InvalidArgument` + `errdetails.BadRequest` |
 | 9 | `errors` | Ошибка обработчика `*apperr.Error` → `status` с `errdetails.ErrorInfo{Reason: code, Domain: "idf"}` + `BadRequest` для полей; прочие ошибки → `Internal` (причина в лог) |
+| 10 | `traceattrs` | Ставит на серверный спан `idf.principal.role`, `idf.request_id`, `idf.critical` (из реестра `(idf.observability.v1.trace)`); после обработки — `idf.slow` по порогу и `idf.error.code`. Стоит последним, чтобы видеть итоговый код |
+
+Серверный спан создаёт `grpc.StatsHandler(otelgrpc.NewServerHandler())` (не интерсептор) — он охватывает всю
+цепочку. Статус спана — по таблице [tracing.md](../04-infrastructure/tracing.md) §7.
+
+Реестр правил трассировки строится при старте так же, как реестр доступа (`proto.GetExtension(md.Options(),
+observabilityv1.E_Trace)`); отсутствие опции допустимо (значения по умолчанию из `tracing`).
 
 ### Аутентификация
 
@@ -92,6 +99,8 @@ runtime.NewServeMux(
     runtime.WithErrorHandler(errorHandler),       // ErrorResponse, см. error-catalog.md
     runtime.WithRoutingErrorHandler(routingErrorHandler), // 404 route_not_found, 405 method_not_allowed
     runtime.WithForwardResponseOption(setStatusFromMetadata), // 201 для Create*, см. ниже
+    runtime.WithMetadata(traceMetadata),          // traceparent текущего HTTP-спана -> gRPC metadata;
+                                                  // переименовывает HTTP-спан в "{METHOD} {runtime.HTTPPathPattern}"
 )
 ```
 
@@ -102,7 +111,8 @@ runtime.NewServeMux(
 
 ### chi-роутер
 
-Middleware (по порядку): `RealIP` (только из `trusted_proxies`), `RequestID` (заголовок `X-Request-ID`),
+Middleware (по порядку): `otelhttp` (публичная точка: внешний `traceparent` → link, кроме `tracing.trusted_parent_cidrs`;
+служебные маршруты не трассируются), `RealIP` (только из `trusted_proxies`), `RequestID` (заголовок `X-Request-ID`),
 `Recoverer`, `CORS`, `BodyLimit(http.body_limit_bytes)` → 413 `payload_too_large`, security headers
 (`X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`).
 

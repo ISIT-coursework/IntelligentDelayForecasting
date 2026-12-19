@@ -1,0 +1,1370 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Консоль правил телеметрии",
+    "description": "Управление правилами процессора приоритизации и динамического вытеснения в OpenTelemetry Collector. Генерируется из core/contracts/proto/idf/telemetry.",
+    "version": "1.0.0"
+  },
+  "tags": [
+    {
+      "name": "Правила",
+      "description": "Версии правил: черновики, проверка, публикация, сравнение, откат."
+    },
+    {
+      "name": "Экземпляры",
+      "description": "Экземпляры Collector и применённые версии."
+    },
+    {
+      "name": "Показатели",
+      "description": "Панель контроля процессора."
+    },
+    {
+      "name": "Collector",
+      "description": "Управляющий API для экземпляров Collector."
+    }
+  ],
+  "schemes": [
+    "http",
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/v1/collector-instances": {
+      "get": {
+        "summary": "Экземпляры Collector",
+        "operationId": "ListCollectorInstances",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListCollectorInstancesResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "tags": [
+          "Экземпляры"
+        ]
+      }
+    },
+    "/v1/collector/active-ruleset": {
+      "post": {
+        "summary": "Активные правила для экземпляра",
+        "operationId": "GetActiveRuleSet",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetActiveRuleSetResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1GetActiveRuleSetRequest"
+            }
+          }
+        ],
+        "tags": [
+          "Collector"
+        ]
+      }
+    },
+    "/v1/collector/instances/{instance_id}/status": {
+      "post": {
+        "summary": "Отчёт экземпляра",
+        "operationId": "ReportInstanceStatus",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ReportInstanceStatusResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "instance_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CollectorControlServiceReportInstanceStatusBody"
+            }
+          }
+        ],
+        "tags": [
+          "Collector"
+        ]
+      }
+    },
+    "/v1/processor-overview": {
+      "get": {
+        "summary": "Показатели процессора",
+        "operationId": "GetProcessorOverview",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetProcessorOverviewResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "range",
+            "description": "Интервал до текущего момента; по умолчанию 1 ч.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "step",
+            "description": "Шаг ряда; по умолчанию range / 120.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "instance_id",
+            "description": "Пусто — все экземпляры.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Показатели"
+        ]
+      }
+    },
+    "/v1/ruleset-validations": {
+      "post": {
+        "summary": "Проверить правила",
+        "operationId": "ValidateRuleSet",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ValidateRuleSetResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1ValidateRuleSetRequest"
+            }
+          }
+        ],
+        "tags": [
+          "Правила"
+        ]
+      }
+    },
+    "/v1/rulesets": {
+      "get": {
+        "summary": "История версий правил",
+        "operationId": "ListRuleSetVersions",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListRuleSetVersionsResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "statuses",
+            "description": "Пусто — все статусы.\n\n - RULE_SET_STATUS_DRAFT: Черновик: редактируется, не выдаётся экземплярам.\n - RULE_SET_STATUS_ACTIVE: Активная версия: ровно одна в каждый момент.\n - RULE_SET_STATUS_SUPERSEDED: Ранее активная версия; неизменяема, может быть восстановлена.",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "RULE_SET_STATUS_DRAFT",
+                "RULE_SET_STATUS_ACTIVE",
+                "RULE_SET_STATUS_SUPERSEDED"
+              ]
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Правила"
+        ]
+      },
+      "post": {
+        "summary": "Создать черновик правил",
+        "operationId": "CreateRuleSetDraft",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateRuleSetDraftResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateRuleSetDraftRequest"
+            }
+          }
+        ],
+        "tags": [
+          "Правила"
+        ]
+      }
+    },
+    "/v1/rulesets/{base_version}/diff/{target_version}": {
+      "get": {
+        "summary": "Сравнить версии правил",
+        "operationId": "DiffRuleSetVersions",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DiffRuleSetVersionsResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "base_version",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          },
+          {
+            "name": "target_version",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          }
+        ],
+        "tags": [
+          "Правила"
+        ]
+      }
+    },
+    "/v1/rulesets/{source_version}/restore": {
+      "post": {
+        "summary": "Вернуть прежнюю версию правил",
+        "operationId": "RestoreRuleSetVersion",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RestoreRuleSetVersionResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_version",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/TelemetryConsoleServiceRestoreRuleSetVersionBody"
+            }
+          }
+        ],
+        "tags": [
+          "Правила"
+        ]
+      }
+    },
+    "/v1/rulesets/{version}": {
+      "get": {
+        "summary": "Версия правил",
+        "operationId": "GetRuleSetVersion",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetRuleSetVersionResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          }
+        ],
+        "tags": [
+          "Правила"
+        ]
+      },
+      "put": {
+        "summary": "Изменить черновик правил",
+        "operationId": "UpdateRuleSetDraft",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateRuleSetDraftResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/TelemetryConsoleServiceUpdateRuleSetDraftBody"
+            }
+          }
+        ],
+        "tags": [
+          "Правила"
+        ]
+      }
+    },
+    "/v1/rulesets/{version}/publish": {
+      "post": {
+        "summary": "Опубликовать правила",
+        "operationId": "PublishRuleSetVersion",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PublishRuleSetVersionResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/TelemetryConsoleServicePublishRuleSetVersionBody"
+            }
+          }
+        ],
+        "tags": [
+          "Правила"
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "CollectorControlServiceReportInstanceStatusBody": {
+      "type": "object",
+      "properties": {
+        "build_version": {
+          "type": "string"
+        },
+        "applied_version": {
+          "type": "string",
+          "format": "int64",
+          "description": "Версия, действующая для новых групп (0 — версия из YAML)."
+        },
+        "applied_checksum": {
+          "type": "string"
+        },
+        "applied_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "rejected_version": {
+          "type": "string",
+          "format": "int64",
+          "description": "Версия, которую экземпляр отклонил, и причина (пусто — ошибок нет)."
+        },
+        "apply_error": {
+          "type": "string"
+        },
+        "mode": {
+          "$ref": "#/definitions/v1ProcessorMode"
+        },
+        "buffer_used_bytes": {
+          "type": "string",
+          "format": "int64"
+        },
+        "buffer_capacity_bytes": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
+    },
+    "TelemetryConsoleServicePublishRuleSetVersionBody": {
+      "type": "object",
+      "properties": {
+        "expected_active_version": {
+          "type": "string",
+          "format": "int64",
+          "description": "Текущая активная версия по мнению оператора; 0 — активной версии ещё нет."
+        }
+      }
+    },
+    "TelemetryConsoleServiceRestoreRuleSetVersionBody": {
+      "type": "object",
+      "properties": {
+        "expected_active_version": {
+          "type": "string",
+          "format": "int64"
+        },
+        "comment": {
+          "type": "string"
+        }
+      }
+    },
+    "TelemetryConsoleServiceUpdateRuleSetDraftBody": {
+      "type": "object",
+      "properties": {
+        "rule_set": {
+          "$ref": "#/definitions/v1RuleSet"
+        },
+        "comment": {
+          "type": "string"
+        }
+      }
+    },
+    "protobufAny": {
+      "type": "object",
+      "properties": {
+        "@type": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": {}
+    },
+    "rpcStatus": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/protobufAny"
+          }
+        }
+      }
+    },
+    "v1AttributeCondition": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "operator": {
+          "$ref": "#/definitions/v1AttributeOperator"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "description": "Условие по атрибуту спана/записи журнала. Ищется в атрибутах записи,\nзатем в атрибутах scope, затем в атрибутах resource."
+    },
+    "v1AttributeOperator": {
+      "type": "string",
+      "enum": [
+        "ATTRIBUTE_OPERATOR_EQUALS",
+        "ATTRIBUTE_OPERATOR_NOT_EQUALS",
+        "ATTRIBUTE_OPERATOR_EXISTS",
+        "ATTRIBUTE_OPERATOR_MATCHES",
+        "ATTRIBUTE_OPERATOR_GREATER_OR_EQUAL",
+        "ATTRIBUTE_OPERATOR_LESS_OR_EQUAL"
+      ],
+      "description": " - ATTRIBUTE_OPERATOR_EXISTS: Атрибут присутствует (value игнорируется).\n - ATTRIBUTE_OPERATOR_MATCHES: value — регулярное выражение RE2, сопоставляется со строковым представлением.\n - ATTRIBUTE_OPERATOR_GREATER_OR_EQUAL: Числовые сравнения: value — десятичное число."
+    },
+    "v1BufferSettings": {
+      "type": "object",
+      "properties": {
+        "max_bytes": {
+          "type": "string",
+          "format": "int64",
+          "description": "Ёмкость буфера."
+        },
+        "max_group_bytes": {
+          "type": "string",
+          "format": "int64",
+          "description": "Предельный размер одной группы; больше — отказ group_too_large."
+        },
+        "shed_high_watermark": {
+          "type": "number",
+          "format": "double",
+          "description": "Порог заполнения (доля 0..1), при котором прекращается приём новых групп P3."
+        },
+        "shed_low_watermark": {
+          "type": "number",
+          "format": "double",
+          "description": "Порог возврата к штатному режиму; строго меньше shed_high_watermark."
+        }
+      },
+      "description": "Буфер накопленных групп. Размеры — в байтах сериализованного OTLP (proto)."
+    },
+    "v1ClassBudget": {
+      "type": "object",
+      "properties": {
+        "class": {
+          "$ref": "#/definitions/v1PriorityClass"
+        },
+        "bytes_per_second": {
+          "type": "string",
+          "format": "int64",
+          "description": "Скорость пополнения разрешений."
+        },
+        "burst_bytes": {
+          "type": "string",
+          "format": "int64",
+          "description": "Вместимость накопителя (кратковременный всплеск). Должна быть\n\u003e= buffer.max_group_bytes, иначе крупная группа никогда не будет отправлена."
+        },
+        "min_share": {
+          "type": "number",
+          "format": "double",
+          "description": "Гарантированная доля обслуживания класса (0..1). Используется для P3\nи очереди самостоятельных журналов: класс получает очередь отправки\nне реже, чем в min_share доле циклов, даже при наличии старших классов."
+        }
+      },
+      "description": "Бюджет класса на выходе процессора (token bucket в байтах)."
+    },
+    "v1CollectorInstance": {
+      "type": "object",
+      "properties": {
+        "instance_id": {
+          "type": "string",
+          "description": "Идентификатор экземпляра: service.instance.id Collector (имя пода / контейнера)."
+        },
+        "build_version": {
+          "type": "string",
+          "description": "Версия сборки otelcol-idf."
+        },
+        "applied_version": {
+          "type": "string",
+          "format": "int64",
+          "description": "Версия правил, действующая для новых групп."
+        },
+        "applied_checksum": {
+          "type": "string"
+        },
+        "applied_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Момент перехода экземпляра на applied_version."
+        },
+        "apply_error": {
+          "type": "string",
+          "description": "Последняя ошибка применения (версия отклонена экземпляром), иначе пусто."
+        },
+        "mode": {
+          "$ref": "#/definitions/v1ProcessorMode"
+        },
+        "buffer_used_bytes": {
+          "type": "string",
+          "format": "int64"
+        },
+        "buffer_capacity_bytes": {
+          "type": "string",
+          "format": "int64"
+        },
+        "last_seen_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "stale": {
+          "type": "boolean",
+          "description": "Нет отчёта дольше 3 интервалов опроса."
+        }
+      }
+    },
+    "v1CreateRuleSetDraftRequest": {
+      "type": "object",
+      "properties": {
+        "rule_set": {
+          "$ref": "#/definitions/v1RuleSet"
+        },
+        "comment": {
+          "type": "string"
+        },
+        "based_on_version": {
+          "type": "string",
+          "format": "int64",
+          "description": "0 — с нуля."
+        }
+      }
+    },
+    "v1CreateRuleSetDraftResponse": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "$ref": "#/definitions/v1RuleSetVersion"
+        },
+        "violations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1RuleViolation"
+          },
+          "description": "Результат проверки сохранённого черновика (информативно)."
+        }
+      }
+    },
+    "v1DiffRuleSetVersionsResponse": {
+      "type": "object",
+      "properties": {
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1FieldChange"
+          }
+        }
+      }
+    },
+    "v1DurationCondition": {
+      "type": "object",
+      "properties": {
+        "threshold": {
+          "type": "string"
+        },
+        "span_name_pattern": {
+          "type": "string",
+          "description": "RE2 по имени спана; пусто — любой спан."
+        },
+        "root_only": {
+          "type": "boolean",
+          "description": "Учитывать только корневые спаны (parent_span_id пуст)."
+        }
+      },
+      "description": "Условие длительности. Выполнено, если хотя бы один подходящий спан группы\nимеет длительность \u003e= threshold."
+    },
+    "v1ErrorBody": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Стабильный snake_case код, например ruleset_invalid."
+        },
+        "message": {
+          "type": "string"
+        },
+        "violations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1RuleViolation"
+          },
+          "description": "Нарушения правил для кода ruleset_invalid."
+        }
+      }
+    },
+    "v1ErrorResponse": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "$ref": "#/definitions/v1ErrorBody"
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "description": "Единый ответ консоли об ошибке. Модель кодов — как в core\n(core/docs/agents/02-contracts/error-catalog.md), перечень —\ncore/docs/agents/06-telemetry-module/control-plane.md."
+    },
+    "v1FailureMode": {
+      "type": "string",
+      "enum": [
+        "FAILURE_MODE_PASSTHROUGH",
+        "FAILURE_MODE_REJECT"
+      ],
+      "description": "Поведение процессора при внутреннем сбое (паника, нарушение инварианта буфера).\n\n - FAILURE_MODE_PASSTHROUGH: Передавать входящие данные дальше без буферизации и классификации.\nОбъём ограничивает только memory_limiter перед процессором.\n - FAILURE_MODE_REJECT: Отклонять входящие данные ошибкой с возможностью повтора (retryable)."
+    },
+    "v1FieldChange": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "base_value": {
+          "type": "string"
+        },
+        "target_value": {
+          "type": "string"
+        }
+      },
+      "description": "Изменение одного поля. Значения — JSON (protojson) фрагменты; пустая строка\nозначает отсутствие поля в соответствующей версии."
+    },
+    "v1GetActiveRuleSetRequest": {
+      "type": "object",
+      "properties": {
+        "instance_id": {
+          "type": "string"
+        },
+        "known_version": {
+          "type": "string",
+          "format": "int64"
+        },
+        "known_checksum": {
+          "type": "string"
+        },
+        "wait": {
+          "type": "string",
+          "description": "Максимальное ожидание изменения; 0 — ответить сразу."
+        }
+      }
+    },
+    "v1GetActiveRuleSetResponse": {
+      "type": "object",
+      "properties": {
+        "not_modified": {
+          "type": "boolean",
+          "description": "true — активная версия не изменилась, active не заполнен."
+        },
+        "active": {
+          "$ref": "#/definitions/v1RuleSetVersion",
+          "description": "Пусто, если активной версии нет (процессор остаётся на YAML-версии)."
+        }
+      }
+    },
+    "v1GetProcessorOverviewResponse": {
+      "type": "object",
+      "properties": {
+        "series": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Series"
+          }
+        },
+        "rule_set_changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1RuleSetChangeMarker"
+          }
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      }
+    },
+    "v1GetRuleSetVersionResponse": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "$ref": "#/definitions/v1RuleSetVersion"
+        }
+      }
+    },
+    "v1ListCollectorInstancesResponse": {
+      "type": "object",
+      "properties": {
+        "instances": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1CollectorInstance"
+          }
+        },
+        "active_version": {
+          "type": "string",
+          "format": "int64",
+          "description": "Текущая активная версия (0 — нет)."
+        }
+      }
+    },
+    "v1ListRuleSetVersionsResponse": {
+      "type": "object",
+      "properties": {
+        "versions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1RuleSetVersion"
+          }
+        },
+        "next_page_token": {
+          "type": "string"
+        }
+      }
+    },
+    "v1LogRule": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "class": {
+          "$ref": "#/definitions/v1PriorityClass"
+        },
+        "min_severity_number": {
+          "type": "integer",
+          "format": "int32",
+          "description": "SeverityNumber записи \u003e= значения (1..24; 13 = WARN, 17 = ERROR)."
+        },
+        "attribute": {
+          "$ref": "#/definitions/v1AttributeCondition"
+        },
+        "ottl": {
+          "type": "string",
+          "description": "Условие OTTL в контексте log."
+        }
+      },
+      "description": "Правило классификации по записям журнала, связанным с группой по TraceID."
+    },
+    "v1OutputBudget": {
+      "type": "object",
+      "properties": {
+        "total_bytes_per_second": {
+          "type": "string",
+          "format": "int64",
+          "description": "Общий предел; сумма bytes_per_second классов не может его превышать."
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ClassBudget"
+          },
+          "description": "Ровно по одному бюджету на каждый класс P0..P3."
+        }
+      },
+      "description": "Бюджет выходного потока процессора."
+    },
+    "v1PriorityClass": {
+      "type": "string",
+      "enum": [
+        "PRIORITY_CLASS_P0",
+        "PRIORITY_CLASS_P1",
+        "PRIORITY_CLASS_P2",
+        "PRIORITY_CLASS_P3"
+      ],
+      "description": "Класс приоритета группы (трассировка + связанные журналы). Меньший номер — выше приоритет.\n\n - PRIORITY_CLASS_P0: Ошибка: спан со статусом ERROR или журнал ERROR/FATAL.\n - PRIORITY_CLASS_P1: Медленный запрос: длительность выше порога.\n - PRIORITY_CLASS_P2: Критическая операция по атрибуту (в КГП — idf.critical = true).\n - PRIORITY_CLASS_P3: Обычный запрос: базовая (фоновая) выборка."
+    },
+    "v1ProcessorMode": {
+      "type": "string",
+      "enum": [
+        "PROCESSOR_MODE_NORMAL",
+        "PROCESSOR_MODE_SHEDDING",
+        "PROCESSOR_MODE_FAILURE"
+      ],
+      "description": "Режим работы экземпляра процессора.\n\n - PROCESSOR_MODE_NORMAL: Штатный приём всех классов.\n - PROCESSOR_MODE_SHEDDING: Заполнение выше shed_high_watermark: новые группы P3 не принимаются.\n - PROCESSOR_MODE_FAILURE: Внутренний сбой: действует failure_mode."
+    },
+    "v1PublishRuleSetVersionResponse": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "$ref": "#/definitions/v1RuleSetVersion"
+        }
+      }
+    },
+    "v1ReportInstanceStatusResponse": {
+      "type": "object",
+      "properties": {
+        "server_time": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "v1RestoreRuleSetVersionResponse": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "$ref": "#/definitions/v1RuleSetVersion"
+        }
+      }
+    },
+    "v1RuleSet": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "window": {
+          "$ref": "#/definitions/v1WindowSettings"
+        },
+        "buffer": {
+          "$ref": "#/definitions/v1BufferSettings"
+        },
+        "budget": {
+          "$ref": "#/definitions/v1OutputBudget"
+        },
+        "span_rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1SpanRule"
+          },
+          "description": "Порядок не важен: при совпадении нескольких правил действует высший класс."
+        },
+        "log_rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1LogRule"
+          }
+        },
+        "standalone_logs": {
+          "$ref": "#/definitions/v1StandaloneLogPolicy"
+        },
+        "failure_mode": {
+          "$ref": "#/definitions/v1FailureMode"
+        }
+      },
+      "description": "Полный набор правил процессора."
+    },
+    "v1RuleSetChangeMarker": {
+      "type": "object",
+      "properties": {
+        "instance_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string",
+          "format": "int64"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "description": "Момент смены версии правил экземпляром — отметка на графиках."
+    },
+    "v1RuleSetStatus": {
+      "type": "string",
+      "enum": [
+        "RULE_SET_STATUS_DRAFT",
+        "RULE_SET_STATUS_ACTIVE",
+        "RULE_SET_STATUS_SUPERSEDED"
+      ],
+      "description": " - RULE_SET_STATUS_DRAFT: Черновик: редактируется, не выдаётся экземплярам.\n - RULE_SET_STATUS_ACTIVE: Активная версия: ровно одна в каждый момент.\n - RULE_SET_STATUS_SUPERSEDED: Ранее активная версия; неизменяема, может быть восстановлена."
+    },
+    "v1RuleSetVersion": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string",
+          "format": "int64",
+          "description": "Монотонный номер версии (1, 2, …); назначается консолью.",
+          "readOnly": true
+        },
+        "status": {
+          "$ref": "#/definitions/v1RuleSetStatus",
+          "readOnly": true
+        },
+        "rule_set": {
+          "$ref": "#/definitions/v1RuleSet"
+        },
+        "comment": {
+          "type": "string",
+          "description": "Комментарий оператора к изменению."
+        },
+        "based_on_version": {
+          "type": "string",
+          "format": "int64",
+          "description": "Версия, из которой создан черновик или восстановлена версия (0 — с нуля)."
+        },
+        "checksum": {
+          "type": "string",
+          "description": "SHA-256 канонической сериализации rule_set (hex); экземпляры сообщают его в отчётах.",
+          "readOnly": true
+        },
+        "created_by": {
+          "type": "string",
+          "readOnly": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "published_by": {
+          "type": "string",
+          "readOnly": true
+        },
+        "published_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "description": "Версия набора правил в консоли."
+    },
+    "v1RuleViolation": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string",
+          "description": "Путь поля в нотации protojson, например \"span_rules[2].ottl\" или \"budget.classes\"."
+        },
+        "code": {
+          "type": "string",
+          "description": "Стабильный код: ottl_syntax, watermark_order, budget_exceeds_total,\nburst_below_max_group, duplicate_rule_name, missing_class_budget, …\nПолный перечень — rules-and-config.md."
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "description": "Нарушение, найденное проверкой набора правил."
+    },
+    "v1Series": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Логическое имя ряда: buffer_fill_ratio, exporter_queue_fill_ratio,\ngroups_received_rate, groups_exported_rate, groups_evicted_rate,\ngroups_rejected_rate, late_items_rate, cpu_cores, rss_bytes."
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Метки ряда: class, reason, instance_id (без TraceID)."
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1SeriesPoint"
+          }
+        }
+      }
+    },
+    "v1SeriesPoint": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        }
+      }
+    },
+    "v1SpanRule": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Уникальное в пределах RuleSet имя; попадает в метки метрик (rule)."
+        },
+        "class": {
+          "$ref": "#/definitions/v1PriorityClass"
+        },
+        "status_error": {
+          "type": "boolean",
+          "description": "Спан со статусом ERROR."
+        },
+        "duration": {
+          "$ref": "#/definitions/v1DurationCondition"
+        },
+        "attribute": {
+          "$ref": "#/definitions/v1AttributeCondition"
+        },
+        "ottl": {
+          "type": "string",
+          "title": "Условие OTTL в контексте span, например:\nattributes[\"idf.critical\"] == true and kind == SPAN_KIND_SERVER"
+        }
+      },
+      "description": "Правило классификации по спанам. Группа получает класс правила, если\nусловию удовлетворяет ХОТЯ БЫ ОДИН спан группы."
+    },
+    "v1StandaloneLogPolicy": {
+      "type": "object",
+      "properties": {
+        "min_severity_number": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Записи с SeverityNumber \u003e= порога защищаются от фонового отсева и\nобслуживаются отдельной очередью внутри бюджета класса queue_class."
+        },
+        "queue_class": {
+          "$ref": "#/definitions/v1PriorityClass"
+        },
+        "max_share_of_class": {
+          "type": "number",
+          "format": "double",
+          "description": "Доля бюджета queue_class, доступная самостоятельным журналам (0..1]."
+        }
+      },
+      "description": "Журналы без TraceID (самостоятельные записи)."
+    },
+    "v1UpdateRuleSetDraftResponse": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "$ref": "#/definitions/v1RuleSetVersion"
+        },
+        "violations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1RuleViolation"
+          }
+        }
+      }
+    },
+    "v1ValidateRuleSetRequest": {
+      "type": "object",
+      "properties": {
+        "rule_set": {
+          "$ref": "#/definitions/v1RuleSet"
+        }
+      }
+    },
+    "v1ValidateRuleSetResponse": {
+      "type": "object",
+      "properties": {
+        "valid": {
+          "type": "boolean"
+        },
+        "violations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1RuleViolation"
+          }
+        }
+      }
+    },
+    "v1WindowSettings": {
+      "type": "object",
+      "properties": {
+        "decision_wait": {
+          "type": "string",
+          "description": "Время накопления группы от первого полученного элемента до решения."
+        },
+        "decision_cache_ttl": {
+          "type": "string",
+          "description": "Срок хранения решения для поздних спанов и журналов."
+        },
+        "decision_cache_max_entries": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Предельное число записей кеша решений (LRU сверх предела)."
+        }
+      },
+      "description": "Окно ожидания и кеш решений."
+    }
+  },
+  "securityDefinitions": {
+    "BearerAuth": {
+      "type": "apiKey",
+      "description": "Токен роли консоли: `Bearer \u003ctoken\u003e`.",
+      "name": "Authorization",
+      "in": "header"
+    }
+  },
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ]
+}

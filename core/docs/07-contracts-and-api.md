@@ -29,6 +29,8 @@ flowchart LR
 | `idf/analytics/v1` | Отчёты |
 | `idf/integration/v1` | Входящий API для ТМС и телематики |
 | `idf/events/v1` | Конверт и содержимое всех событий Kafka |
+| `idf/observability/v1` | Опция трассировки RPC: критичность и порог «медленно» |
+| `idf/telemetry/v1` | API консоли правил телеметрии; генерируется в отдельный модуль `core/telemetry` |
 
 Исходящий обмен с ТМС описан отдельно в OpenAPI 3: [`contracts/external/tms-outbound.openapi.yaml`](../contracts/external/tms-outbound.openapi.yaml).
 

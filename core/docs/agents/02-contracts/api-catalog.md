@@ -72,3 +72,21 @@ A = ANALYST, TMS = TMS_INTEGRATION, TEL = TELEMATICS_INTEGRATION.
 | ListOperations | `updated_at DESC` |
 | ListVisitRecords | `planned_arrival ASC, visit_id ASC` |
 | ListRecipients | `code ASC` |
+
+## Признаки трассировки
+
+RPC, размеченные `(idf.observability.v1.trace)` ([tracing.md](../04-infrastructure/tracing.md), D-24). Остальные:
+`critical=false`, `slow_threshold = tracing.default_slow_threshold` (2 с, P-01/P-02/P-05/P-07).
+
+| RPC | critical | slow_threshold | Основание |
+| --- | --- | --- | --- |
+| DecisionService.RecordDecision | да | 2 с | FR-09, P-05 |
+| DecisionService.ReconcileOperation | да | 10 с | FR-12, вызов ТМС |
+| AdvisoryService.CreateRecommendation | да | 15 с | FR-08, P-04 |
+| AdvisoryService.AskRegulations | — | 15 с | P-04 |
+| AdvisoryService.SearchRegulations | — | 3 с | `advisory.search_timeout` |
+| RegulationService.UploadVersion | да | 10 с | FR-06, файл до 10 МБ |
+| RegulationService.PublishVersion, WithdrawVersion | да | 2 с | FR-06, R-10 |
+| TmsIntegrationService.PublishOperationUpdates | да | 2 с | FR-12, IF-07 |
+| TmsIntegrationService.PublishTripPlans | — | 30 с | P-08 (пакет) |
+| AnalyticsService.* | — | 5 с | P-10 |

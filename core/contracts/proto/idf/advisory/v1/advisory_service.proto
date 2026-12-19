@@ -9,6 +9,7 @@ import "google/type/date.proto";
 import "idf/access/v1/access.proto";
 import "idf/advisory/v1/advisory.proto";
 import "idf/common/v1/common.proto";
+import "idf/observability/v1/observability.proto";
 import "protoc-gen-openapiv2/options/annotations.proto";
 import "validate/validate.proto";
 
@@ -20,6 +21,10 @@ service AdvisoryService {
   // Синхронно формирует рекомендацию по ситуации (p95 <= 15 с, P-04).
   // Всегда сохраняет результат, в том числе со статусом UNAVAILABLE.
   rpc CreateRecommendation(CreateRecommendationRequest) returns (CreateRecommendationResponse) {
+    option (idf.observability.v1.trace) = {
+      critical: true
+      slow_threshold: {seconds: 15}
+    };
     option (idf.access.v1.access) = {
       authentication: AUTHENTICATION_REQUIRED
       roles: [ROLE_DISPATCHER]
@@ -69,6 +74,9 @@ service AdvisoryService {
 
   // Вопрос к опубликованным действующим регламентам получателя (FR-07).
   rpc AskRegulations(AskRegulationsRequest) returns (AskRegulationsResponse) {
+    option (idf.observability.v1.trace) = {
+      slow_threshold: {seconds: 15}
+    };
     option (idf.access.v1.access) = {
       authentication: AUTHENTICATION_REQUIRED
       roles: [
@@ -89,6 +97,9 @@ service AdvisoryService {
 
   // Поиск фрагментов без генерации (быстрый путь, работает без LLM).
   rpc SearchRegulations(SearchRegulationsRequest) returns (SearchRegulationsResponse) {
+    option (idf.observability.v1.trace) = {
+      slow_threshold: {seconds: 3}
+    };
     option (idf.access.v1.access) = {
       authentication: AUTHENTICATION_REQUIRED
       roles: [

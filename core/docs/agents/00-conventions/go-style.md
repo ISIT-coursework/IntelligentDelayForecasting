@@ -81,6 +81,9 @@ func (e *Error) Wrap(cause error) *Error           // копия с причин
   `request_id`, `rpc`, `principal_id`, а use case добавляет `situation_id` как `correlation_id` (S-03).
 - Уровни: `Debug` — детали; `Info` — смена состояния бизнес-объекта; `Warn` — ожидаемые сбои внешних систем;
   `Error` — нарушение инварианта или неожиданная ошибка.
+- Только методы с контекстом (`InfoContext(ctx, …)` и т. п., `sloglint context: all`): из ctx берутся `trace_id`
+  и `span_id`; запись уходит и в stdout, и в OTLP ([tracing.md](../04-infrastructure/tracing.md) §8).
+- `Error` — только сбой, требующий разбора: такие записи и спаны попадают в класс P0 отбора телеметрии.
 - ЗАПРЕЩЕНО логировать: пароли, токены, API-ключи, заголовок `Authorization`, содержимое регламентов,
   тексты ответов LLM целиком, координаты вне контекста отладки (IM-10).
 

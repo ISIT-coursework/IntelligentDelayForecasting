@@ -4,7 +4,7 @@
 
 | Подкоманда | Назначение |
 | --- | --- |
-| `core serve` | Основной режим: gRPC + HTTP-гейтвей + фоновые задачи (набор задаётся `workers.enabled`) |
+| `core serve [--role api\|worker\|all]` | Основной режим. `api` — gRPC + HTTP-гейтвей, без фоновых задач; `worker` — фоновые задачи и потребители Kafka, из HTTP только служебные маршруты; `all` (по умолчанию, локальная разработка) — всё |
 | `core migrate up \| down 1 \| status` | Миграции goose из встроенных SQL. `serve` миграции НЕ применяет |
 | `core admin create-desk --code --name` | Создать участок |
 | `core admin create-user --login --name --role dispatcher\|analyst [--desk CODE ...] [--tz Europe/Moscow]` | Пароль читается из stdin (без эха); печатает id |
@@ -16,8 +16,17 @@
 | `core import demo` | Загрузка синтетического набора: участки, пользователи demo, получатели, рейсы, регламенты (S-07) |
 | `core version` | Версия, git-коммит, время сборки (S-01; задаются `-ldflags`) |
 
-Один образ, разные роли процессов: на стенде H1 запускается один `core serve` со всеми воркерами.
-Для масштабирования МОЖНО запустить `core serve` с `http.enabled=false` и подмножеством воркеров.
+Один образ, разные роли процессов (D-28). На стенде H1: `core-api` × 2 за proxy и `core-worker` × 1.
+Масштабирование — увеличением числа экземпляров роли, без изменения кода:
+
+| Роль | Состояние в памяти | Предел масштабирования | Координация |
+| --- | --- | --- | --- |
+| `api` | Нет (сеансы, лимиты входа, идемпотентность — в PostgreSQL) | Пул соединений PostgreSQL (`postgres.max_conns` × N ≤ `max_connections` − резерв) | Inline-отправка в ТМС — `SKIP LOCKED` + lease |
+| `worker` | Нет | Потребители: число партиций топика (6); `outbox_relay` — один активный (advisory lock), остальные ждут | `SKIP LOCKED`, advisory locks, consumer groups |
+
+`--role worker` переопределяет `workers.enabled` значением по умолчанию (все задачи), если список не задан явно;
+`--role api` принудительно очищает `workers.enabled`. Экземпляр получает `service.instance.id` = hostname
+(метрики, трассировки, `decision_operations.sending_owner`).
 
 ## Порядок запуска `serve`
 
@@ -29,10 +38,10 @@
 5. gRPC-сервер: регистрация сервисов → построение реестра политик доступа (fail fast) → старт на `grpc.addr`
    и на in-process `bufconn`.
 6. HTTP: grpc-gateway через клиентское соединение к `bufconn` + служебные маршруты; старт на `http.addr`.
-7. Восстановление (R-08): `decision` переводит операции `SENDING` → `UNKNOWN` (source=SYSTEM,
-   reason=`restart_recovery`) и планирует сверку.
-8. Фоновые задачи и consumers ([background-jobs.md](../04-infrastructure/background-jobs.md)).
-9. `readyz` начинает отвечать 200.
+7. Фоновые задачи и consumers (роль `worker`/`all`, [background-jobs.md](../04-infrastructure/background-jobs.md)).
+   Отдельного шага восстановления при старте нет: зависшие `SENDING` переводит в `UNKNOWN` задача
+   `tms_reconciler` по истечении аренды (R-08, [decision.md](../03-domain/decision.md#восстановление-после-рестарта-r-08)).
+8. `readyz` начинает отвечать 200.
 
 ## Остановка
 
@@ -119,7 +128,8 @@ identity:
   session_ttl: 12h
   session_idle_timeout: 2h
   password_min_length: 10
-  login_rate_limit: {attempts: 10, window: 10m}
+  login_rate_limit: {attempts: 10, window: 10m}   # счётчик в PostgreSQL, общий для всех экземпляров
+  auth_cache_ttl: 0s           # >0 — кеш проверки токена в памяти; отзыв на других экземплярах запаздывает до TTL
 
 trip:
   freshness_stale_after: 15m    # R-07
@@ -180,6 +190,7 @@ decision:
     base_url: "http://tms-simulator:8090"
     api_key: ""                 # 🔒
     request_timeout: 10s
+    sending_lease_margin: 5s    # sending_deadline = начало отправки + request_timeout + margin
     max_submit_attempts: 3      # только для гарантированно не доставленных
     reconcile_backoff: [10s, 30s, 1m, 5m, 15m]
     reconcile_max_attempts: 20
@@ -204,9 +215,22 @@ logger:
   level: info
   format: json
 
-tracing:
-  enabled: false
-  endpoint: "otel-collector:4317"
+tracing:                        # tracing.md
+  enabled: true                 # false — noop, журналы только в stdout
+  endpoint: "otelcol-agent:4317" # OTLP gRPC, агент Collector (telemetry-pipeline.md)
+  insecure: true                # внутренняя сеть стенда
+  sampler:
+    type: parentbased_always_on # parentbased_always_on | parentbased_traceidratio (эксперимент П2)
+    ratio: 1.0
+  batch: {max_queue: 8192, max_export_batch: 512, timeout: 1s}
+  logs_enabled: true            # журналы через OTLP (дополнительно к stdout)
+  trusted_parent_cidrs: []      # источники, чей traceparent принимается как родитель
+  continue_within: 10s          # правило продолжения асинхронной трассировки
+  max_trace_duration: 20s       # длиннее — новая трассировка со ссылкой
+  default_slow_threshold: 2s    # для RPC без (idf.observability.v1.trace).slow_threshold (P-01)
+  ground_truth:
+    enabled: false              # только стенд эксперимента ВКР
+    path: /var/lib/idf/ground-truth/core.jsonl
 ```
 
 Правила валидации конфигурации при старте: пороги в [0;1]; `close_threshold < open_threshold`;
