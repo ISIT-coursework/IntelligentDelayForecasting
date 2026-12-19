@@ -43,3 +43,4 @@
 - Метрики Prometheus: запросы API, обращения к внешним системам, отставание outbox и Kafka-потребителей,
   состояния операций ТМС.
 - `/healthz` — процесс жив, `/readyz` — состояние каждой зависимости (PostgreSQL, Kafka, S3, ML, RAG, ТМС, ClickHouse).
+- Распределённая трассировка на OpenTelemetry и отбор значимых данных в Collector — [09-observability.md](09-observability.md).

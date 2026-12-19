@@ -9,6 +9,7 @@ package analyticsv1
 import (
 	_ "github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/access/v1"
 	v1 "github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/common/v1"
+	_ "github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/observability/v1"
 	_ "github.com/envoyproxy/protoc-gen-validate/validate"
 	_ "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
@@ -952,7 +953,7 @@ var File_idf_analytics_v1_analytics_service_proto protoreflect.FileDescriptor
 
 const file_idf_analytics_v1_analytics_service_proto_rawDesc = "" +
 	"\n" +
-	"(idf/analytics/v1/analytics_service.proto\x12\x10idf.analytics.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16google/type/date.proto\x1a\x1aidf/access/v1/access.proto\x1a\x1aidf/common/v1/common.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"w\n" +
+	"(idf/analytics/v1/analytics_service.proto\x12\x10idf.analytics.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16google/type/date.proto\x1a\x1aidf/access/v1/access.proto\x1a\x1aidf/common/v1/common.proto\x1a(idf/observability/v1/observability.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"w\n" +
 	"\x10ReplicaFreshness\x12=\n" +
 	"\n" +
 	"data_as_of\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\bdataAsOf\x12$\n" +
@@ -1038,14 +1039,14 @@ const file_idf_analytics_v1_analytics_service_proto_rawDesc = "" +
 	"\x18ListVisitRecordsResponse\x127\n" +
 	"\arecords\x18\x01 \x03(\v2\x1d.idf.analytics.v1.VisitRecordR\arecords\x12/\n" +
 	"\x04page\x18\x02 \x01(\v2\x1b.idf.common.v1.PageResponseR\x04page\x12<\n" +
-	"\areplica\x18\x03 \x01(\v2\".idf.analytics.v1.ReplicaFreshnessR\areplica2\xda\x05\n" +
-	"\x10AnalyticsService\x12\xe1\x01\n" +
-	"\x10GetDelayOverview\x12).idf.analytics.v1.GetDelayOverviewRequest\x1a*.idf.analytics.v1.GetDelayOverviewResponse\"v\x92AF\n" +
-	"\x12Аналитика\x12\x1eСводка за период*\x10GetDelayOverview\xca\xf3\x18\x05\b\x02\x12\x01\x02\x82\xd3\xe4\x93\x02\x1e\x12\x1c/v1/analytics/delay-overview\x12\xfb\x01\n" +
-	"\x14GetPredictionQuality\x12-.idf.analytics.v1.GetPredictionQualityRequest\x1a..idf.analytics.v1.GetPredictionQualityResponse\"\x83\x01\x92AO\n" +
-	"\x12Аналитика\x12#Качество прогнозов*\x14GetPredictionQuality\xca\xf3\x18\x05\b\x02\x12\x01\x02\x82\xd3\xe4\x93\x02\"\x12 /v1/analytics/prediction-quality\x12\xe3\x01\n" +
-	"\x10ListVisitRecords\x12).idf.analytics.v1.ListVisitRecordsRequest\x1a*.idf.analytics.v1.ListVisitRecordsResponse\"x\x92AI\n" +
-	"\x12Аналитика\x12!Выборка посещений*\x10ListVisitRecords\xca\xf3\x18\x05\b\x02\x12\x01\x02\x82\xd3\xe4\x93\x02\x1d\x12\x1b/v1/analytics/visit-recordsB\xf7\x01\n" +
+	"\areplica\x18\x03 \x01(\v2\".idf.analytics.v1.ReplicaFreshnessR\areplica2\xf3\x05\n" +
+	"\x10AnalyticsService\x12\xe9\x01\n" +
+	"\x10GetDelayOverview\x12).idf.analytics.v1.GetDelayOverviewRequest\x1a*.idf.analytics.v1.GetDelayOverviewResponse\"~\x92AF\n" +
+	"\x12Аналитика\x12\x1eСводка за период*\x10GetDelayOverview\xca\xf3\x18\x05\b\x02\x12\x01\x02\xd2\xf3\x18\x04\x12\x02\b\x05\x82\xd3\xe4\x93\x02\x1e\x12\x1c/v1/analytics/delay-overview\x12\x83\x02\n" +
+	"\x14GetPredictionQuality\x12-.idf.analytics.v1.GetPredictionQualityRequest\x1a..idf.analytics.v1.GetPredictionQualityResponse\"\x8b\x01\x92AO\n" +
+	"\x12Аналитика\x12#Качество прогнозов*\x14GetPredictionQuality\xca\xf3\x18\x05\b\x02\x12\x01\x02\xd2\xf3\x18\x04\x12\x02\b\x05\x82\xd3\xe4\x93\x02\"\x12 /v1/analytics/prediction-quality\x12\xec\x01\n" +
+	"\x10ListVisitRecords\x12).idf.analytics.v1.ListVisitRecordsRequest\x1a*.idf.analytics.v1.ListVisitRecordsResponse\"\x80\x01\x92AI\n" +
+	"\x12Аналитика\x12!Выборка посещений*\x10ListVisitRecords\xca\xf3\x18\x05\b\x02\x12\x01\x02\xd2\xf3\x18\x04\x12\x02\b\x05\x82\xd3\xe4\x93\x02\x1d\x12\x1b/v1/analytics/visit-recordsB\xf7\x01\n" +
 	"\x14com.idf.analytics.v1B\x15AnalyticsServiceProtoP\x01Zfgithub.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/analytics/v1;analyticsv1\xa2\x02\x03IAX\xaa\x02\x10Idf.Analytics.V1\xca\x02\x10Idf\\Analytics\\V1\xe2\x02\x1cIdf\\Analytics\\V1\\GPBMetadata\xea\x02\x12Idf::Analytics::V1b\x06proto3"
 
 var (

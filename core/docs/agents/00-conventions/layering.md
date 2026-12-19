@@ -82,37 +82,8 @@ internal/modules/<m>/
 
 ## Принудительная проверка (golangci-lint depguard)
 
-`core/golang/.golangci.yml` ДОЛЖЕН содержать правила (фрагмент):
-
-```yaml
-linters:
-  enable: [depguard]
-  settings:
-    depguard:
-      rules:
-        domain:
-          files: ["**/internal/modules/*/domain/**"]
-          allow:
-            - $gostd
-            - github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/internal/platform/apperr
-            - github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/internal/platform/xid
-        app:
-          files: ["**/internal/modules/*/app/**"]
-          deny:
-            - pkg: github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen
-              desc: "app не знает о proto"
-            - pkg: github.com/jackc/pgx
-              desc: "SQL только в adapters/postgres"
-            - pkg: github.com/twmb/franz-go
-              desc: "Kafka только в transport/kafka и platform"
-            - pkg: net/http
-              desc: "HTTP только в adapters"
-        advisory-no-tms:
-          files: ["**/internal/modules/advisory/**"]
-          deny:
-            - pkg: github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/internal/modules/decision
-              desc: "IM-07: рекомендации не имеют доступа к операциям ТМС"
-```
+Правила заданы в [`core/.golangci.yml`](../../../.golangci.yml) (общий для `core/golang` и `core/telemetry`),
+таблица правил — [linting.md](linting.md) §2. Нарушение границы слоя — ошибка `make -C core go-lint` и CI.
 
 Правило «только `<m>/facade` из чужого модуля» проверяется тестом архитектуры
 `internal/bootstrap/architecture_test.go` (обход импортов через `go/packages`).

@@ -18,7 +18,7 @@ enum строками) конверта `EventEnvelope` с `payload` типа `g
 | `idf.monitoring.events.v1` | `situation_id` | core/monitoring | `core.notification.monitoring-events` | `SituationOpened`, `SituationPriorityChanged`, `SituationClosed` | нет |
 | `<topic>.dlq` | исходный | платформа | — (разбор вручную) | исходное сообщение + заголовки ошибки | нет |
 
-Параметры топиков на стенде: 3 партиции, RF=1 (один брокер), `retention.ms` = 7 дней, `cleanup.policy=delete`.
+Параметры топиков на стенде: 6 партиций (предел параллелизма потребителей роли `worker`), RF=1 (один брокер), `retention.ms` = 7 дней, `cleanup.policy=delete`.
 Топики создаются скриптом `deploy/kafka/create-topics.sh`; `auto.create.topics.enable=false`.
 
 ## Конверт
@@ -44,7 +44,10 @@ enum строками) конверта `EventEnvelope` с `payload` типа `g
 }
 ```
 
-Заголовки Kafka: `x-event-id`, `x-event-type`, `x-correlation-id`, `content-type: application/json`.
+Заголовки Kafka: `x-event-id`, `x-event-type`, `x-correlation-id`, `content-type: application/json`,
+`traceparent` и `tracestate` (W3C Trace Context контекста, в котором событие записано в outbox; отсутствуют,
+если трассировка выключена). Потребители продолжают трассировку по правилу продолжения
+([tracing.md](../04-infrastructure/tracing.md) §4); Python-сервисы обязаны поступать так же.
 
 ## Гарантии
 

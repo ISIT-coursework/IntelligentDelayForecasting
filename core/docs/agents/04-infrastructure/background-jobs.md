@@ -6,13 +6,19 @@
 параллельно в нескольких процессах, берут advisory lock PostgreSQL (`pg_try_advisory_lock(hashtext(job))`)
 либо используют `FOR UPDATE SKIP LOCKED`.
 
+## Трассировка задач
+
+Итерация задачи создаёт корневой спан `job {name}` **только если пачка непуста** (пустые опросы не трассируются);
+каждый объект — дочерний `job {name} item` с идентификаторами. `tms_dispatcher` и `tms_reconciler`: корень на
+операцию с link на `decision_operations.trace_parent`, `idf.critical=true`. Правила — [tracing.md](tracing.md) §4.
+
 ## Периодические задачи
 
 | Имя (`workers.enabled`) | Модуль | Период | Конкурентность | Действие |
 | --- | --- | --- | --- | --- |
 | `outbox_relay` | platform | 200 мс | advisory lock | Публикация outbox → Kafka |
 | `tms_dispatcher` | decision | 1 с | `SKIP LOCKED` | `Dispatch` для `prepared` с `next_attempt_at ≤ now` (по 20) |
-| `tms_reconciler` | decision | 5 с | `SKIP LOCKED` | `Reconcile` для `unknown/accepted/pending` с `next_attempt_at ≤ now` (по 20) |
+| `tms_reconciler` | decision | 5 с | `SKIP LOCKED` | `ExpireSendingLeases`, затем `Reconcile` для `unknown/accepted/pending` с `next_attempt_at ≤ now` (по 20) |
 | `snapshot_scheduler` | trip | 1 мин | advisory lock | Снимки `SCHEDULED` |
 | `prediction_expiry` | forecast | 30 с | `SKIP LOCKED` | Истечение запросов прогноза |
 | `situation_rescorer` | monitoring | `monitoring.rescore_interval` | advisory lock | Пересчёт открытых ситуаций и устаревших рейсов |
@@ -41,10 +47,22 @@
 
 ## Старт и восстановление
 
-Перед запуском задач: `decision.RecoverInFlight` (SENDING → UNKNOWN). Потребители начинают с
-закоммиченного офсета; новая группа — с `earliest` (дедупликация inbox защищает от повторов).
+Отдельного восстановления при старте нет. Зависшие `SENDING` переводит в `UNKNOWN` `tms_reconciler`
+(`ExpireSendingLeases`, [decision.md](../03-domain/decision.md#восстановление-после-рестарта-r-08)). Потребители
+начинают с закоммиченного офсета; новая группа — с `earliest` (дедупликация inbox защищает от повторов).
 
-## Нагрузка на стенде (PH-01)
+## Масштабирование (D-28)
 
-Суммарный пул соединений PostgreSQL — `postgres.max_conns = 20`. Параллелизм внутри задач ограничен:
-dispatcher/reconciler — 4 одновременных сетевых вызова; мост прогноза — `forecast.bridge.concurrency` (4).
+Все задачи и потребители работают в экземплярах роли `worker`, их может быть несколько:
+
+- задачи с advisory lock выполняет один экземпляр, остальные ждут и подхватывают при его падении (≤ 5 с);
+- задачи с `SKIP LOCKED` делят пачки между экземплярами;
+- потребители Kafka делят партиции в consumer group — предел параллелизма = 6 партиций топика;
+- `outbox_relay` — один активный: порядок публикации важнее пропускной способности (≈ тысячи событий/с).
+
+## Нагрузка на стенде (D-27)
+
+Пул соединений PostgreSQL — `postgres.max_conns = 20` **на экземпляр**; сумма по всем экземплярам core
+≤ `max_connections` (100) − 20 (резерв: PeerDB, миграции, администрирование). Параллелизм внутри задач — на
+экземпляр `worker`: dispatcher/reconciler — 4 одновременных сетевых вызова; мост прогноза —
+`forecast.bridge.concurrency` (4). Общий параллелизм растёт с числом экземпляров `worker`.

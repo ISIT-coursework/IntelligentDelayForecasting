@@ -8,6 +8,7 @@ package integrationv1
 
 import (
 	_ "github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/access/v1"
+	_ "github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/observability/v1"
 	_ "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -27,14 +28,14 @@ var File_idf_integration_v1_integration_service_proto protoreflect.FileDescripto
 
 const file_idf_integration_v1_integration_service_proto_rawDesc = "" +
 	"\n" +
-	",idf/integration/v1/integration_service.proto\x12\x12idf.integration.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1aidf/access/v1/access.proto\x1a#idf/integration/v1/telematics.proto\x1a\x1cidf/integration/v1/tms.proto\x1a.protoc-gen-openapiv2/options/annotations.proto2\xdf\x06\n" +
-	"\x15TmsIntegrationService\x12\xff\x01\n" +
-	"\x10PublishTripPlans\x12+.idf.integration.v1.PublishTripPlansRequest\x1a,.idf.integration.v1.PublishTripPlansResponse\"\x8f\x01\x92AY\n" +
-	"\x1bИнтеграция ТМС\x12(Передать планы рейсов*\x10PublishTripPlans\xca\xf3\x18\x05\b\x02\x12\x01\x03\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/integrations/tms/trip-plans\x12\x96\x02\n" +
+	",idf/integration/v1/integration_service.proto\x12\x12idf.integration.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1aidf/access/v1/access.proto\x1a#idf/integration/v1/telematics.proto\x1a\x1cidf/integration/v1/tms.proto\x1a(idf/observability/v1/observability.proto\x1a.protoc-gen-openapiv2/options/annotations.proto2\xed\x06\n" +
+	"\x15TmsIntegrationService\x12\x87\x02\n" +
+	"\x10PublishTripPlans\x12+.idf.integration.v1.PublishTripPlansRequest\x1a,.idf.integration.v1.PublishTripPlansResponse\"\x97\x01\x92AY\n" +
+	"\x1bИнтеграция ТМС\x12(Передать планы рейсов*\x10PublishTripPlans\xca\xf3\x18\x05\b\x02\x12\x01\x03\xd2\xf3\x18\x04\x12\x02\b\x1e\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/integrations/tms/trip-plans\x12\x96\x02\n" +
 	"\x12PublishVisitEvents\x12-.idf.integration.v1.PublishVisitEventsRequest\x1a..idf.integration.v1.PublishVisitEventsResponse\"\xa0\x01\x92Ah\n" +
-	"\x1bИнтеграция ТМС\x125Передать факты по посещениям*\x12PublishVisitEvents\xca\xf3\x18\x05\b\x02\x12\x01\x03\x82\xd3\xe4\x93\x02&:\x01*\"!/v1/integrations/tms/visit-events\x12\xaa\x02\n" +
-	"\x17PublishOperationUpdates\x122.idf.integration.v1.PublishOperationUpdatesRequest\x1a3.idf.integration.v1.PublishOperationUpdatesResponse\"\xa5\x01\x92Ah\n" +
-	"\x1bИнтеграция ТМС\x120Передать статусы операций*\x17PublishOperationUpdates\xca\xf3\x18\x05\b\x02\x12\x01\x03\x82\xd3\xe4\x93\x02+:\x01*\"&/v1/integrations/tms/operation-updates2\xb1\x02\n" +
+	"\x1bИнтеграция ТМС\x125Передать факты по посещениям*\x12PublishVisitEvents\xca\xf3\x18\x05\b\x02\x12\x01\x03\x82\xd3\xe4\x93\x02&:\x01*\"!/v1/integrations/tms/visit-events\x12\xb0\x02\n" +
+	"\x17PublishOperationUpdates\x122.idf.integration.v1.PublishOperationUpdatesRequest\x1a3.idf.integration.v1.PublishOperationUpdatesResponse\"\xab\x01\x92Ah\n" +
+	"\x1bИнтеграция ТМС\x120Передать статусы операций*\x17PublishOperationUpdates\xca\xf3\x18\x05\b\x02\x12\x01\x03\xd2\xf3\x18\x02\b\x01\x82\xd3\xe4\x93\x02+:\x01*\"&/v1/integrations/tms/operation-updates2\xb1\x02\n" +
 	"\x1cTelematicsIntegrationService\x12\x90\x02\n" +
 	"\x10PublishPositions\x12+.idf.integration.v1.PublishPositionsRequest\x1a,.idf.integration.v1.PublishPositionsResponse\"\xa0\x01\x92Ad\n" +
 	")Интеграция телематики\x12%Передать координаты*\x10PublishPositions\xca\xf3\x18\x05\b\x02\x12\x01\x04\x82\xd3\xe4\x93\x02*:\x01*\"%/v1/integrations/telematics/positionsB\x87\x02\n" +

@@ -1,0 +1,374 @@
+syntax = "proto3";
+
+package idf.telemetry.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "idf/telemetry/v1/access.proto";
+import "idf/telemetry/v1/ruleset.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+// API оператора консоли правил телеметрии (ФТ-10, ФТ-11 НИР).
+//
+// Жизненный цикл версии: DRAFT -> ACTIVE -> SUPERSEDED. Активная версия ровно
+// одна. Опубликованные версии неизменяемы; откат = новая версия-копия
+// (RestoreRuleSetVersion), история остаётся линейной.
+service TelemetryConsoleService {
+  // Создать черновик. Проверка не обязательна для сохранения, но черновик
+  // с нарушениями нельзя опубликовать.
+  rpc CreateRuleSetDraft(CreateRuleSetDraftRequest) returns (CreateRuleSetDraftResponse) {
+    option (idf.telemetry.v1.access) = {
+      roles: [CONSOLE_ROLE_OPERATOR]
+    };
+    option (google.api.http) = {
+      post: "/v1/rulesets"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Правила"
+      summary: "Создать черновик правил"
+      operation_id: "CreateRuleSetDraft"
+    };
+  }
+
+  // Изменить черновик. Версия не в DRAFT -> 409 version_not_draft.
+  rpc UpdateRuleSetDraft(UpdateRuleSetDraftRequest) returns (UpdateRuleSetDraftResponse) {
+    option (idf.telemetry.v1.access) = {
+      roles: [CONSOLE_ROLE_OPERATOR]
+    };
+    option (google.api.http) = {
+      put: "/v1/rulesets/{version}"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Правила"
+      summary: "Изменить черновик правил"
+      operation_id: "UpdateRuleSetDraft"
+    };
+  }
+
+  // Проверить набор правил без сохранения (синтаксис OTTL, порядок порогов,
+  // размеры групп, сумма бюджетов). Ответ 200 и при наличии нарушений.
+  rpc ValidateRuleSet(ValidateRuleSetRequest) returns (ValidateRuleSetResponse) {
+    option (idf.telemetry.v1.access) = {
+      roles: [CONSOLE_ROLE_OPERATOR]
+    };
+    option (google.api.http) = {
+      post: "/v1/ruleset-validations"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Правила"
+      summary: "Проверить правила"
+      operation_id: "ValidateRuleSet"
+    };
+  }
+
+  rpc GetRuleSetVersion(GetRuleSetVersionRequest) returns (GetRuleSetVersionResponse) {
+    option (idf.telemetry.v1.access) = {
+      roles: [
+        CONSOLE_ROLE_VIEWER,
+        CONSOLE_ROLE_OPERATOR
+      ]
+    };
+    option (google.api.http) = {get: "/v1/rulesets/{version}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Правила"
+      summary: "Версия правил"
+      operation_id: "GetRuleSetVersion"
+    };
+  }
+
+  // Версии по убыванию номера.
+  rpc ListRuleSetVersions(ListRuleSetVersionsRequest) returns (ListRuleSetVersionsResponse) {
+    option (idf.telemetry.v1.access) = {
+      roles: [
+        CONSOLE_ROLE_VIEWER,
+        CONSOLE_ROLE_OPERATOR
+      ]
+    };
+    option (google.api.http) = {get: "/v1/rulesets"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Правила"
+      summary: "История версий правил"
+      operation_id: "ListRuleSetVersions"
+    };
+  }
+
+  // Различия двух версий по полям.
+  rpc DiffRuleSetVersions(DiffRuleSetVersionsRequest) returns (DiffRuleSetVersionsResponse) {
+    option (idf.telemetry.v1.access) = {
+      roles: [
+        CONSOLE_ROLE_VIEWER,
+        CONSOLE_ROLE_OPERATOR
+      ]
+    };
+    option (google.api.http) = {get: "/v1/rulesets/{base_version}/diff/{target_version}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Правила"
+      summary: "Сравнить версии правил"
+      operation_id: "DiffRuleSetVersions"
+    };
+  }
+
+  // Опубликовать черновик: повторная проверка, DRAFT -> ACTIVE, прежняя
+  // ACTIVE -> SUPERSEDED. Оптимистическая блокировка по expected_active_version:
+  // не совпала -> 409 active_version_changed. Нарушения -> 400 ruleset_invalid
+  // со списком в details. Экземпляры получают версию при следующем опросе.
+  rpc PublishRuleSetVersion(PublishRuleSetVersionRequest) returns (PublishRuleSetVersionResponse) {
+    option (idf.telemetry.v1.access) = {
+      roles: [CONSOLE_ROLE_OPERATOR]
+    };
+    option (google.api.http) = {
+      post: "/v1/rulesets/{version}/publish"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Правила"
+      summary: "Опубликовать правила"
+      operation_id: "PublishRuleSetVersion"
+    };
+  }
+
+  // Вернуть прежнюю версию: создаётся новая версия с содержимым
+  // source_version (based_on_version = source_version), проверяется
+  // и публикуется атомарно. Источник должен быть SUPERSEDED.
+  rpc RestoreRuleSetVersion(RestoreRuleSetVersionRequest) returns (RestoreRuleSetVersionResponse) {
+    option (idf.telemetry.v1.access) = {
+      roles: [CONSOLE_ROLE_OPERATOR]
+    };
+    option (google.api.http) = {
+      post: "/v1/rulesets/{source_version}/restore"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Правила"
+      summary: "Вернуть прежнюю версию правил"
+      operation_id: "RestoreRuleSetVersion"
+    };
+  }
+
+  // Экземпляры Collector, отчитывавшиеся за последние 24 ч: применённая
+  // версия, время перехода, режим, заполнение буфера.
+  rpc ListCollectorInstances(ListCollectorInstancesRequest) returns (ListCollectorInstancesResponse) {
+    option (idf.telemetry.v1.access) = {
+      roles: [
+        CONSOLE_ROLE_VIEWER,
+        CONSOLE_ROLE_OPERATOR
+      ]
+    };
+    option (google.api.http) = {get: "/v1/collector-instances"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Экземпляры"
+      summary: "Экземпляры Collector"
+      operation_id: "ListCollectorInstances"
+    };
+  }
+
+  // Ряды показателей процессора для панели контроля (из Prometheus):
+  // заполнение буфера и очереди экспортёра, принятые/отправленные/вытесненные
+  // группы по классам, отказы по причинам, CPU и RSS, моменты смены версии правил.
+  rpc GetProcessorOverview(GetProcessorOverviewRequest) returns (GetProcessorOverviewResponse) {
+    option (idf.telemetry.v1.access) = {
+      roles: [
+        CONSOLE_ROLE_VIEWER,
+        CONSOLE_ROLE_OPERATOR
+      ]
+    };
+    option (google.api.http) = {get: "/v1/processor-overview"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Показатели"
+      summary: "Показатели процессора"
+      operation_id: "GetProcessorOverview"
+    };
+  }
+}
+
+message CreateRuleSetDraftRequest {
+  RuleSet rule_set = 1 [(validate.rules).message.required = true];
+  string comment = 2 [(validate.rules).string.max_len = 2000];
+  // 0 — с нуля.
+  int64 based_on_version = 3 [(validate.rules).int64.gte = 0];
+}
+
+message CreateRuleSetDraftResponse {
+  RuleSetVersion version = 1;
+  // Результат проверки сохранённого черновика (информативно).
+  repeated RuleViolation violations = 2;
+}
+
+message UpdateRuleSetDraftRequest {
+  int64 version = 1 [(validate.rules).int64.gt = 0];
+  RuleSet rule_set = 2 [(validate.rules).message.required = true];
+  string comment = 3 [(validate.rules).string.max_len = 2000];
+}
+
+message UpdateRuleSetDraftResponse {
+  RuleSetVersion version = 1;
+  repeated RuleViolation violations = 2;
+}
+
+message ValidateRuleSetRequest {
+  RuleSet rule_set = 1 [(validate.rules).message.required = true];
+}
+
+message ValidateRuleSetResponse {
+  bool valid = 1;
+  repeated RuleViolation violations = 2;
+}
+
+message GetRuleSetVersionRequest {
+  int64 version = 1 [(validate.rules).int64.gt = 0];
+}
+
+message GetRuleSetVersionResponse {
+  RuleSetVersion version = 1;
+}
+
+message ListRuleSetVersionsRequest {
+  // Пусто — все статусы.
+  repeated RuleSetStatus statuses = 1 [(validate.rules).repeated = {
+    max_items: 3
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+  int32 page_size = 2 [(validate.rules).int32 = {
+    gte: 0
+    lte: 200
+  }];
+  string page_token = 3 [(validate.rules).string.max_len = 512];
+}
+
+message ListRuleSetVersionsResponse {
+  repeated RuleSetVersion versions = 1;
+  string next_page_token = 2;
+}
+
+message DiffRuleSetVersionsRequest {
+  int64 base_version = 1 [(validate.rules).int64.gt = 0];
+  int64 target_version = 2 [(validate.rules).int64.gt = 0];
+}
+
+// Изменение одного поля. Значения — JSON (protojson) фрагменты; пустая строка
+// означает отсутствие поля в соответствующей версии.
+message FieldChange {
+  string field = 1;
+  string base_value = 2;
+  string target_value = 3;
+}
+
+message DiffRuleSetVersionsResponse {
+  repeated FieldChange changes = 1;
+}
+
+message PublishRuleSetVersionRequest {
+  int64 version = 1 [(validate.rules).int64.gt = 0];
+  // Текущая активная версия по мнению оператора; 0 — активной версии ещё нет.
+  int64 expected_active_version = 2 [(validate.rules).int64.gte = 0];
+}
+
+message PublishRuleSetVersionResponse {
+  RuleSetVersion version = 1;
+}
+
+message RestoreRuleSetVersionRequest {
+  int64 source_version = 1 [(validate.rules).int64.gt = 0];
+  int64 expected_active_version = 2 [(validate.rules).int64.gte = 0];
+  string comment = 3 [(validate.rules).string = {
+    min_len: 1
+    max_len: 2000
+  }];
+}
+
+message RestoreRuleSetVersionResponse {
+  RuleSetVersion version = 1;
+}
+
+// Режим работы экземпляра процессора.
+enum ProcessorMode {
+  PROCESSOR_MODE_UNSPECIFIED = 0;
+  // Штатный приём всех классов.
+  PROCESSOR_MODE_NORMAL = 1;
+  // Заполнение выше shed_high_watermark: новые группы P3 не принимаются.
+  PROCESSOR_MODE_SHEDDING = 2;
+  // Внутренний сбой: действует failure_mode.
+  PROCESSOR_MODE_FAILURE = 3;
+}
+
+message CollectorInstance {
+  // Идентификатор экземпляра: service.instance.id Collector (имя пода / контейнера).
+  string instance_id = 1;
+  // Версия сборки otelcol-idf.
+  string build_version = 2;
+  // Версия правил, действующая для новых групп.
+  int64 applied_version = 3;
+  string applied_checksum = 4;
+  // Момент перехода экземпляра на applied_version.
+  google.protobuf.Timestamp applied_at = 5;
+  // Последняя ошибка применения (версия отклонена экземпляром), иначе пусто.
+  string apply_error = 6;
+  ProcessorMode mode = 7;
+  int64 buffer_used_bytes = 8;
+  int64 buffer_capacity_bytes = 9;
+  google.protobuf.Timestamp last_seen_at = 10;
+  // Нет отчёта дольше 3 интервалов опроса.
+  bool stale = 11;
+}
+
+message ListCollectorInstancesRequest {}
+
+message ListCollectorInstancesResponse {
+  repeated CollectorInstance instances = 1;
+  // Текущая активная версия (0 — нет).
+  int64 active_version = 2;
+}
+
+message GetProcessorOverviewRequest {
+  // Интервал до текущего момента; по умолчанию 1 ч.
+  google.protobuf.Duration range = 1 [(validate.rules).duration = {
+    lte: {seconds: 604800}
+    gte: {seconds: 60}
+  }];
+  // Шаг ряда; по умолчанию range / 120.
+  google.protobuf.Duration step = 2 [(validate.rules).duration = {
+    lte: {seconds: 3600}
+    gte: {seconds: 5}
+  }];
+  // Пусто — все экземпляры.
+  string instance_id = 3 [(validate.rules).string.max_len = 256];
+}
+
+message SeriesPoint {
+  google.protobuf.Timestamp at = 1;
+  double value = 2;
+}
+
+message Series {
+  // Логическое имя ряда: buffer_fill_ratio, exporter_queue_fill_ratio,
+  // groups_received_rate, groups_exported_rate, groups_evicted_rate,
+  // groups_rejected_rate, late_items_rate, cpu_cores, rss_bytes.
+  string name = 1;
+  // Метки ряда: class, reason, instance_id (без TraceID).
+  map<string, string> labels = 2;
+  repeated SeriesPoint points = 3;
+}
+
+// Момент смены версии правил экземпляром — отметка на графиках.
+message RuleSetChangeMarker {
+  string instance_id = 1;
+  int64 version = 2;
+  google.protobuf.Timestamp at = 3;
+}
+
+message GetProcessorOverviewResponse {
+  repeated Series series = 1;
+  repeated RuleSetChangeMarker rule_set_changes = 2;
+  google.protobuf.Timestamp generated_at = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}

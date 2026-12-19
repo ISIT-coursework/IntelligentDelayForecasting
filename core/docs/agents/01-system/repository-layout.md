@@ -5,14 +5,20 @@
 
 ```
 core/
-├── Makefile                                   [есть]   proto-lint, proto-generate, build, test
+├── Makefile                                   [есть]   tools, lint, test, build, proto-* (make -C core help)
+├── .golangci.yml                             [есть]   линтеры Go для обоих модулей (linting.md)
+├── .bin/                                      [ген]    инструменты из tools/, в .gitignore
+├── tools/{proto,lint}/go.mod                  [есть]   закреплённые версии buf, protoc-gen-*, golangci-lint (директива tool)
 ├── contracts/                                 [есть]
-│   ├── buf.yaml, buf.gen.yaml                 [есть]
+│   ├── buf.yaml, buf.gen.yaml                 [есть]   buf.gen.yaml генерирует всё, кроме idf/telemetry
+│   ├── buf.gen.telemetry.yaml                 [есть]   idf/telemetry → core/telemetry/gen
 │   ├── vendor/                                [есть]   googleapis, protoc-gen-validate, openapiv2 options (офлайн)
 │   ├── external/
 │   │   └── tms-outbound.openapi.yaml          [есть]   исходящие запросы core -> ТМС (IF-01)
 │   └── proto/idf/
 │       ├── access/v1/access.proto             [есть]   Role, AccessRule, extension (idf.access.v1.access)
+│       ├── observability/v1/observability.proto [есть] TraceRule, extension (idf.observability.v1.trace)
+│       ├── telemetry/v1/                      [есть]   консоль правил телеметрии (отдельная генерация, D-25)
 │       ├── api/v1/{error,openapi}.proto       [есть]   ErrorResponse, метаданные OpenAPI
 │       ├── common/v1/common.proto             [есть]   PageRequest, SourceTime, TimeWindow, DataFreshness…
 │       ├── identity/v1/                       [есть]   AuthService
@@ -29,7 +35,11 @@ core/
 ├── deploy/                                    [создать]
 │   ├── docker-compose.yaml                    стенд H1: core, postgres, kafka, clickhouse, peerdb, seaweedfs, qdrant, ml, rag, tms-simulator
 │   ├── kafka/create-topics.sh
-│   ├── clickhouse/init/*.sql
+│   ├── clickhouse/init/*.sql                  001_views.sql (аналитика)
+│   ├── clickhouse-otel/init/001_otel.sql      отдельный ClickHouse телеметрии: БД otel, пользователи
+│   ├── otelcol/{agent.yaml,gateway.yaml,ruleset.idf.yaml}  двухуровневый Collector H1 (telemetry-pipeline.md)
+│   ├── prometheus/{prometheus.yml,alerts.yaml}
+│   ├── grafana/provisioning/                  источники и панели
 │   ├── peerdb/mirror.sql
 │   └── postgres/backup.sh, restore.sh         R-09, PH-10
 └── golang/
@@ -71,7 +81,8 @@ core/
     │   │   ├── clickhouse/                    клиент
     │   │   ├── runner/                        фоновые циклы с graceful shutdown
     │   │   ├── health/                        проверки зависимостей (S-08)
-    │   │   └── metrics/, tracing/
+    │   │   ├── metrics/                       Prometheus, exemplars
+    │   │   └── tracing/                       OTel SDK, otelslog, SetIDs, правило продолжения, ground truth (tracing.md)
     │   └── modules/                           [создать] по шаблону из layering.md
     │       ├── identity/  trip/  forecast/  monitoring/  regulation/
     │       ├── advisory/  decision/  analytics/  audit/  notification/
@@ -79,6 +90,12 @@ core/
         ├── e2e/{import,forecast,tms,access,regulation}/   [создать] build tag e2e
         └── testdata/                                      фикстуры, демо-набор (S-07)
 ```
+
+Вне `core`: [`.github/workflows/ci.yml`](../../../../.github/workflows/ci.yml) — CI ([ci.md](../00-conventions/ci.md));
+`web/` — веб-приложение диспетчера и аналитика (React, TypeScript), подключается к CI по контракту ci.md §4.
+
+Модуль приоритизации телеметрии — отдельный Go-модуль `core/telemetry` ([раскладка](../06-telemetry-module/README.md#5-раскладка-кода-coretelemetry-отдельный-go-модуль)):
+`go.mod` и `gen/` уже созданы, остальное — трек Т плана реализации.
 
 ## Правила размещения
 

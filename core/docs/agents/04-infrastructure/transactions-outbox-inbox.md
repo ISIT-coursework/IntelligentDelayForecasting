@@ -29,7 +29,12 @@ func QuerierFrom(ctx context.Context, pool *pgxpool.Pool) Querier // tx из ctx
 `Writer.Add(ctx, topic, key, payload, meta)`:
 1. Требует транзакцию в ctx (иначе ошибка программиста → panic в тестах, `internal` в проде).
 2. Строит `EventEnvelope` (event_id = UUIDv7, occurred_at = clock.Now(), producer = "core", payload = Any).
-3. `INSERT INTO outbox_messages(id, topic, message_key, event_type, envelope, headers, created_at, next_attempt_at)`.
+3. `headers` = `{"traceparent": …, "tracestate": …}` текущего спана ctx (пропагатор W3C), если он валиден.
+4. `INSERT INTO outbox_messages(id, topic, message_key, event_type, envelope, headers, created_at, next_attempt_at)`.
+
+Relay для каждого сообщения создаёт producer-спан `publish {topic}`: дочерний к контексту из `headers`, если
+`now − created_at ≤ tracing.continue_within`, иначе корень с link (`idf.link.reason=async_delay`); заголовки
+`traceparent`/`tracestate` записи Kafka берутся из `headers` ([tracing.md](tracing.md) §3–4).
 
 ### Relay (воркер `outbox_relay`)
 

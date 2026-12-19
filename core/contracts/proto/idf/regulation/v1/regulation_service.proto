@@ -8,6 +8,7 @@ import "google/api/httpbody.proto";
 import "google/type/date.proto";
 import "idf/access/v1/access.proto";
 import "idf/common/v1/common.proto";
+import "idf/observability/v1/observability.proto";
 import "idf/regulation/v1/regulation.proto";
 import "protoc-gen-openapiv2/options/annotations.proto";
 import "validate/validate.proto";
@@ -68,6 +69,10 @@ service RegulationService {
   // Загружает оригинал новой версии и ставит задание индексации.
   // Тело — JSON, content — base64 (до 10 МиБ после декодирования, PH-08).
   rpc UploadVersion(UploadVersionRequest) returns (UploadVersionResponse) {
+    option (idf.observability.v1.trace) = {
+      critical: true
+      slow_threshold: {seconds: 10}
+    };
     option (idf.access.v1.access) = {
       authentication: AUTHENTICATION_REQUIRED
       roles: [ROLE_ANALYST]
@@ -138,6 +143,7 @@ service RegulationService {
   // INDEXED -> PUBLISHED. Проверяет непересечение периодов действия
   // опубликованных версий документа (см. правило в regulation.md).
   rpc PublishVersion(PublishVersionRequest) returns (PublishVersionResponse) {
+    option (idf.observability.v1.trace) = {critical: true};
     option (idf.access.v1.access) = {
       authentication: AUTHENTICATION_REQUIRED
       roles: [ROLE_ANALYST]
@@ -172,6 +178,7 @@ service RegulationService {
 
   // PUBLISHED -> WITHDRAWN.
   rpc WithdrawVersion(WithdrawVersionRequest) returns (WithdrawVersionResponse) {
+    option (idf.observability.v1.trace) = {critical: true};
     option (idf.access.v1.access) = {
       authentication: AUTHENTICATION_REQUIRED
       roles: [ROLE_ANALYST]

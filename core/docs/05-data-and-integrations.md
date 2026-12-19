@@ -21,6 +21,7 @@ flowchart LR
 | SeaweedFS (S3) | Оригиналы файлов регламентов, неизменяемые | core |
 | Kafka | Транспорт событий, не хранилище | core (через outbox), Python-сервисы |
 | Qdrant | Векторный индекс фрагментов регламентов | Сервис индексации |
+| ClickHouse телеметрии (`clickhouse-otel`, отдельный экземпляр) | Трассировки и журналы, 48 ч | OpenTelemetry Collector ([09-observability.md](09-observability.md)) |
 
 Схема БД по модулям — [agents/04-infrastructure/postgres.md](agents/04-infrastructure/postgres.md).
 

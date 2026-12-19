@@ -29,6 +29,8 @@ flowchart LR
 | `idf/analytics/v1` | Отчёты |
 | `idf/integration/v1` | Входящий API для ТМС и телематики |
 | `idf/events/v1` | Конверт и содержимое всех событий Kafka |
+| `idf/observability/v1` | Опция трассировки RPC: критичность и порог «медленно» |
+| `idf/telemetry/v1` | API консоли правил телеметрии; генерируется в отдельный модуль `core/telemetry` |
 
 Исходящий обмен с ТМС описан отдельно в OpenAPI 3: [`contracts/external/tms-outbound.openapi.yaml`](../contracts/external/tms-outbound.openapi.yaml).
 
@@ -49,6 +51,26 @@ make -C core proto-breaking
 `proto-generate` прогоняет линт, удаляет старый код, генерирует новый, обновляет `go.mod` и собирает модуль.
 Сгенерированный код в `golang/gen/` руками не правится. Нужен установленный `buf`; сторонние proto
 (googleapis, protoc-gen-validate, openapiv2) лежат в `contracts/vendor` и работают без сети.
+
+## Проверки и CI
+
+Каждый pull request проходит два этапа: сначала линтеры и юнит-тесты бэкенда и фронтенда (параллельно), затем
+сборка Docker-образов. Из `main` образы публикуются в GitHub Container Registry.
+
+```mermaid
+flowchart LR
+  be[Бэкенд: контракты, линтеры Go, юнит-тесты] --> b[Сборка образов]
+  fe[Фронтенд: линтеры, юнит-тесты] --> b
+```
+
+Те же проверки локально:
+
+```bash
+make -C core tools lint test proto-check
+```
+
+Подробно — [agents/00-conventions/ci.md](agents/00-conventions/ci.md), правила линтеров —
+[agents/00-conventions/linting.md](agents/00-conventions/linting.md).
 
 ## Как вызывать API
 

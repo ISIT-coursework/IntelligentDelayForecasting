@@ -8,6 +8,7 @@ import "google/protobuf/timestamp.proto";
 import "google/type/date.proto";
 import "idf/access/v1/access.proto";
 import "idf/common/v1/common.proto";
+import "idf/observability/v1/observability.proto";
 import "protoc-gen-openapiv2/options/annotations.proto";
 import "validate/validate.proto";
 
@@ -19,6 +20,9 @@ import "validate/validate.proto";
 service AnalyticsService {
   // Сводка задержек, прогнозов, решений и операций за период.
   rpc GetDelayOverview(GetDelayOverviewRequest) returns (GetDelayOverviewResponse) {
+    option (idf.observability.v1.trace) = {
+      slow_threshold: {seconds: 5}
+    };
     option (idf.access.v1.access) = {
       authentication: AUTHENTICATION_REQUIRED
       roles: [ROLE_ANALYST]
@@ -33,6 +37,9 @@ service AnalyticsService {
 
   // Качество прогнозов по версиям модели на посещениях с известным фактом.
   rpc GetPredictionQuality(GetPredictionQualityRequest) returns (GetPredictionQualityResponse) {
+    option (idf.observability.v1.trace) = {
+      slow_threshold: {seconds: 5}
+    };
     option (idf.access.v1.access) = {
       authentication: AUTHENTICATION_REQUIRED
       roles: [ROLE_ANALYST]
@@ -47,6 +54,9 @@ service AnalyticsService {
 
   // Построчная выборка посещений за период (для выгрузки и подготовки обучения).
   rpc ListVisitRecords(ListVisitRecordsRequest) returns (ListVisitRecordsResponse) {
+    option (idf.observability.v1.trace) = {
+      slow_threshold: {seconds: 5}
+    };
     option (idf.access.v1.access) = {
       authentication: AUTHENTICATION_REQUIRED
       roles: [ROLE_ANALYST]

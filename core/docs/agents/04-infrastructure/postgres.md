@@ -60,6 +60,11 @@ CREATE TABLE identity_sessions (
 );
 CREATE INDEX identity_sessions_user_idx ON identity_sessions (user_id) WHERE revoked_at IS NULL;
 
+CREATE TABLE identity_login_throttle (     -- лимит попыток входа, общий для всех экземпляров
+  key_sha256 text NOT NULL, window_start timestamptz NOT NULL, attempts int NOT NULL,
+  PRIMARY KEY (key_sha256, window_start)
+);
+
 CREATE TABLE identity_integration_clients (
   id uuid PRIMARY KEY, name text NOT NULL,
   role text NOT NULL CHECK (role IN ('tms_integration','telematics_integration')),
@@ -310,12 +315,16 @@ CREATE TABLE decision_operations (
   submit_attempts int NOT NULL DEFAULT 0, reconcile_attempts int NOT NULL DEFAULT 0,
   confirmed_slot_id text, confirmed_start timestamptz, confirmed_end timestamptz,
   last_error text, next_attempt_at timestamptz,
+  sending_owner text NOT NULL DEFAULT '',  -- service.instance.id экземпляра, начавшего отправку
+  sending_deadline timestamptz,            -- аренда SENDING: позже — UNKNOWN(sending_lease_expired)
+  trace_parent text NOT NULL DEFAULT '',   -- W3C traceparent спана создания; ссылка для спанов повтора и сверки (D-23)
   created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL, completed_at timestamptz, version bigint NOT NULL
 );
 CREATE UNIQUE INDEX decision_one_active_op ON decision_operations (visit_id, kind)
   WHERE state NOT IN ('confirmed','rejected','failed');
 CREATE INDEX decision_operations_due_idx ON decision_operations (next_attempt_at)
   WHERE state IN ('prepared','unknown','accepted','pending');
+CREATE INDEX decision_operations_lease_idx ON decision_operations (sending_deadline) WHERE state = 'sending';
 
 CREATE TABLE decision_operation_transitions (
   id uuid PRIMARY KEY, operation_id uuid NOT NULL REFERENCES decision_operations(id),

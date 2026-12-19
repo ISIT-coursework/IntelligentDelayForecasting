@@ -7,9 +7,12 @@
 | `request_id` | HTTP `X-Request-ID` или генерация в интерсепторе | лог каждого запроса, `ErrorResponse.request_id`, заголовок ответа, `X-Request-ID` во внешние HTTP |
 | `correlation_id` | `situation_id`, как только он известен; иначе id команды/входящего события | лог (`correlation_id`), `EventEnvelope.correlation_id`, `audit_entries.correlation_id` |
 | `causation_id` | event_id причины | `EventEnvelope.causation_id` |
+| `trace_id`, `span_id` | OpenTelemetry SDK ([tracing.md](tracing.md)) | лог (`trace_id`, `span_id`), OTLP-журналы, заголовки `traceparent` (HTTP, gRPC metadata, Kafka, `outbox_messages.headers`), exemplars метрик |
 
 Цепочка «прогноз → ситуация → рекомендация → решение → операция → результат» восстанавливается запросом
-`audit_entries WHERE correlation_id = :situation_id` и логами с тем же `correlation_id`.
+`audit_entries WHERE correlation_id = :situation_id`, логами с тем же `correlation_id` и трассировками
+с атрибутом `idf.correlation_id` (Grafana, панель «Ситуация»). Трассировки, распавшиеся по границе 20 с,
+связаны span links ([tracing.md](tracing.md) §4). Конвейер и хранилище — [telemetry-pipeline.md](telemetry-pipeline.md).
 
 ## Логи
 
@@ -31,6 +34,8 @@ duration_ms, error`. Запрещённые поля — см. [security.md](sec
 | `idf_advisory_recommendations_total`, `idf_advisory_latency_seconds` | counter, histogram | status |
 | `idf_ingest_items_total` | counter | kind, result |
 | `idf_job_runs_total`, `idf_job_duration_seconds` | counter, histogram | job, result |
+| `idf_telemetry_sdk_dropped_total` | counter | signal (spans, logs) |
+| `idf_ground_truth_dropped_total` | counter | — (только стенд эксперимента) |
 
 Гистограммы длительности — бакеты `0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30` с (под P-01…P-10).
 
@@ -46,11 +51,14 @@ duration_ms, error`. Запрещённые поля — см. [security.md](sec
   "prediction":{"status":"down","error":"timeout"},
   "rag":{"status":"up"},
   "tms":{"status":"up"},
-  "clickhouse":{"status":"up","lag_seconds":12}
+  "clickhouse":{"status":"up","lag_seconds":12},
+  "otelcol_agent":{"status":"up"}
 }}
 ```
 
 Проверки выполняются фоном раз в 15 с (кэш), а не на каждый запрос. 503 — только при `postgres = down`.
+`otelcol_agent` проверяется по `health_check` (`otelcol-agent:13133`); его недоступность на готовность не влияет.
+В ответе есть `instance` (hostname) и `role` (`api`/`worker`) — экземпляры различимы за балансировщиком.
 
 ## Версия сборки (S-01)
 

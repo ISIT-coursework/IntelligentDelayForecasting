@@ -1,0 +1,46 @@
+version: v2
+
+# Генерация контрактов консоли правил телеметрии (idf/telemetry/v1) в отдельный
+# Go-модуль core/telemetry: процессор Collector и консоль не зависят от core/golang.
+# Запуск: make -C core proto-generate.
+inputs:
+  - directory: proto
+    paths:
+      - proto/idf/telemetry
+
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      path: idf/telemetry
+      value: github.com/ISIT-coursework/IntelligentDelayForecasting/core/telemetry/gen/go
+
+plugins:
+  - local: protoc-gen-go
+    out: ../telemetry/gen/go
+    opt:
+      - paths=source_relative
+  - local: protoc-gen-go-grpc
+    out: ../telemetry/gen/go
+    opt:
+      - paths=source_relative
+  - local: protoc-gen-validate
+    out: ../telemetry/gen/go
+    opt:
+      - lang=go
+      - paths=source_relative
+  - local: protoc-gen-grpc-gateway
+    out: ../telemetry/gen/go
+    opt:
+      - paths=source_relative
+      - generate_unbound_methods=false
+  - local: protoc-gen-openapiv2
+    out: ../telemetry/gen/openapi
+    strategy: all
+    opt:
+      - allow_merge=true
+      - merge_file_name=telemetry
+      - disable_service_tags=true
+      - json_names_for_fields=false
+      - enums_as_ints=false
+      - omit_enum_default_value=true

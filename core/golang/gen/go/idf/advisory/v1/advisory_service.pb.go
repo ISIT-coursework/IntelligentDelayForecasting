@@ -9,6 +9,7 @@ package advisoryv1
 import (
 	_ "github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/access/v1"
 	v1 "github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/common/v1"
+	_ "github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/observability/v1"
 	_ "github.com/envoyproxy/protoc-gen-validate/validate"
 	_ "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
@@ -600,7 +601,7 @@ var File_idf_advisory_v1_advisory_service_proto protoreflect.FileDescriptor
 
 const file_idf_advisory_v1_advisory_service_proto_rawDesc = "" +
 	"\n" +
-	"&idf/advisory/v1/advisory_service.proto\x12\x0fidf.advisory.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16google/type/date.proto\x1a\x1aidf/access/v1/access.proto\x1a\x1eidf/advisory/v1/advisory.proto\x1a\x1aidf/common/v1/common.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\xcd\x01\n" +
+	"&idf/advisory/v1/advisory_service.proto\x12\x0fidf.advisory.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16google/type/date.proto\x1a\x1aidf/access/v1/access.proto\x1a\x1eidf/advisory/v1/advisory.proto\x1a\x1aidf/common/v1/common.proto\x1a(idf/observability/v1/observability.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\xcd\x01\n" +
 	"\x1bCreateRecommendationRequest\x12.\n" +
 	"\fsituation_id\x18\x01 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vsituationId\x12$\n" +
 	"\bquestion\x18\x02 \x01(\tB\b\xfaB\x05r\x03\x18\xd0\x0fR\bquestion\x12X\n" +
@@ -635,19 +636,19 @@ const file_idf_advisory_v1_advisory_service_proto_rawDesc = "" +
 	"\x05top_k\x18\x04 \x01(\x05B\t\xfaB\x06\x1a\x04\x18\x14(\x00R\x04topK\"q\n" +
 	"\x19SearchRegulationsResponse\x12.\n" +
 	"\x04hits\x18\x01 \x03(\v2\x1a.idf.advisory.v1.SearchHitR\x04hits\x12$\n" +
-	"\x0erag_request_id\x18\x02 \x01(\tR\fragRequestId2\xb1\n" +
+	"\x0erag_request_id\x18\x02 \x01(\tR\fragRequestId2\xcb\n" +
 	"\n" +
-	"\x0fAdvisoryService\x12\x9d\x02\n" +
-	"\x14CreateRecommendation\x12,.idf.advisory.v1.CreateRecommendationRequest\x1a-.idf.advisory.v1.CreateRecommendationResponse\"\xa7\x01\x92Ac\n" +
-	"\x18Рекомендации\x121Сформировать рекомендацию*\x14CreateRecommendation\xca\xf3\x18\x05\b\x02\x12\x01\x01\x82\xd3\xe4\x93\x022:\x01*\"-/v1/situations/{situation_id}/recommendations\x12\x94\x02\n" +
+	"\x0fAdvisoryService\x12\xa7\x02\n" +
+	"\x14CreateRecommendation\x12,.idf.advisory.v1.CreateRecommendationRequest\x1a-.idf.advisory.v1.CreateRecommendationResponse\"\xb1\x01\x92Ac\n" +
+	"\x18Рекомендации\x121Сформировать рекомендацию*\x14CreateRecommendation\xca\xf3\x18\x05\b\x02\x12\x01\x01\xd2\xf3\x18\x06\b\x01\x12\x02\b\x0f\x82\xd3\xe4\x93\x022:\x01*\"-/v1/situations/{situation_id}/recommendations\x12\x94\x02\n" +
 	"\x13ListRecommendations\x12+.idf.advisory.v1.ListRecommendationsRequest\x1a,.idf.advisory.v1.ListRecommendationsResponse\"\xa1\x01\x92A_\n" +
 	"\x18Рекомендации\x12.Рекомендации по ситуации*\x13ListRecommendations\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\x82\xd3\xe4\x93\x02/\x12-/v1/situations/{situation_id}/recommendations\x12\xf0\x01\n" +
 	"\x11GetRecommendation\x12).idf.advisory.v1.GetRecommendationRequest\x1a*.idf.advisory.v1.GetRecommendationResponse\"\x83\x01\x92AG\n" +
-	"\x18Рекомендации\x12\x18Рекомендация*\x11GetRecommendation\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\x82\xd3\xe4\x93\x02)\x12'/v1/recommendations/{recommendation_id}\x12\xf3\x01\n" +
-	"\x0eAskRegulations\x12&.idf.advisory.v1.AskRegulationsRequest\x1a'.idf.advisory.v1.AskRegulationsResponse\"\x8f\x01\x92Aa\n" +
-	"\x18Рекомендации\x125Задать вопрос по регламентам*\x0eAskRegulations\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/v1/regulation-answers\x12\xfd\x01\n" +
-	"\x11SearchRegulations\x12).idf.advisory.v1.SearchRegulationsRequest\x1a*.idf.advisory.v1.SearchRegulationsResponse\"\x90\x01\x92Ac\n" +
-	"\x18Рекомендации\x124Найти положения регламентов*\x11SearchRegulations\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/v1/regulation-searchB\xef\x01\n" +
+	"\x18Рекомендации\x12\x18Рекомендация*\x11GetRecommendation\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\x82\xd3\xe4\x93\x02)\x12'/v1/recommendations/{recommendation_id}\x12\xfb\x01\n" +
+	"\x0eAskRegulations\x12&.idf.advisory.v1.AskRegulationsRequest\x1a'.idf.advisory.v1.AskRegulationsResponse\"\x97\x01\x92Aa\n" +
+	"\x18Рекомендации\x125Задать вопрос по регламентам*\x0eAskRegulations\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\xd2\xf3\x18\x04\x12\x02\b\x0f\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/v1/regulation-answers\x12\x85\x02\n" +
+	"\x11SearchRegulations\x12).idf.advisory.v1.SearchRegulationsRequest\x1a*.idf.advisory.v1.SearchRegulationsResponse\"\x98\x01\x92Ac\n" +
+	"\x18Рекомендации\x124Найти положения регламентов*\x11SearchRegulations\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\xd2\xf3\x18\x04\x12\x02\b\x03\x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/v1/regulation-searchB\xef\x01\n" +
 	"\x13com.idf.advisory.v1B\x14AdvisoryServiceProtoP\x01Zdgithub.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/advisory/v1;advisoryv1\xa2\x02\x03IAX\xaa\x02\x0fIdf.Advisory.V1\xca\x02\x0fIdf\\Advisory\\V1\xe2\x02\x1bIdf\\Advisory\\V1\\GPBMetadata\xea\x02\x11Idf::Advisory::V1b\x06proto3"
 
 var (

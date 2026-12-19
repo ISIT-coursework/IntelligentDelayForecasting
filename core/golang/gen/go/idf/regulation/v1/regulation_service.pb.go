@@ -9,6 +9,7 @@ package regulationv1
 import (
 	_ "github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/access/v1"
 	v1 "github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/common/v1"
+	_ "github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/observability/v1"
 	_ "github.com/envoyproxy/protoc-gen-validate/validate"
 	_ "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
@@ -1380,7 +1381,7 @@ var File_idf_regulation_v1_regulation_service_proto protoreflect.FileDescriptor
 
 const file_idf_regulation_v1_regulation_service_proto_rawDesc = "" +
 	"\n" +
-	"*idf/regulation/v1/regulation_service.proto\x12\x11idf.regulation.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/httpbody.proto\x1a\x16google/type/date.proto\x1a\x1aidf/access/v1/access.proto\x1a\x1aidf/common/v1/common.proto\x1a\"idf/regulation/v1/regulation.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\xe9\x01\n" +
+	"*idf/regulation/v1/regulation_service.proto\x12\x11idf.regulation.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/httpbody.proto\x1a\x16google/type/date.proto\x1a\x1aidf/access/v1/access.proto\x1a\x1aidf/common/v1/common.proto\x1a(idf/observability/v1/observability.proto\x1a\"idf/regulation/v1/regulation.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\xe9\x01\n" +
 	"\x15CreateDocumentRequest\x12#\n" +
 	"\x05title\x18\x01 \x01(\tB\r\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xf4\x03R\x05title\x12.\n" +
 	"\frecipient_id\x18\x02 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vrecipientId\x12D\n" +
@@ -1478,29 +1479,30 @@ const file_idf_regulation_v1_regulation_service_proto_rawDesc = "" +
 	"resolution\x18\x02 \x01(\tB\r\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xd0\x0fR\n" +
 	"resolution\"P\n" +
 	"\x14ResolveIssueResponse\x128\n" +
-	"\x05issue\x18\x01 \x01(\v2\".idf.regulation.v1.RegulationIssueR\x05issue2\xcc\x19\n" +
+	"\x05issue\x18\x01 \x01(\v2\".idf.regulation.v1.RegulationIssueR\x05issue2\xe2\x19\n" +
 	"\x11RegulationService\x12\xe0\x01\n" +
 	"\x0eCreateDocument\x12(.idf.regulation.v1.CreateDocumentRequest\x1a).idf.regulation.v1.CreateDocumentResponse\"y\x92AS\n" +
 	"\x14Регламенты\x12!Создать регламент*\x18CreateRegulationDocument\xca\xf3\x18\x05\b\x02\x12\x01\x02\x82\xd3\xe4\x93\x02\x14:\x01*\"\x0f/v1/regulations\x12\xdc\x01\n" +
 	"\rListDocuments\x12'.idf.regulation.v1.ListDocumentsRequest\x1a(.idf.regulation.v1.ListDocumentsResponse\"x\x92AT\n" +
 	"\x14Регламенты\x12#Список регламентов*\x17ListRegulationDocuments\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\x82\xd3\xe4\x93\x02\x11\x12\x0f/v1/regulations\x12\xd1\x01\n" +
 	"\vGetDocument\x12%.idf.regulation.v1.GetDocumentRequest\x1a&.idf.regulation.v1.GetDocumentResponse\"s\x92AA\n" +
-	"\x14Регламенты\x12\x12Регламент*\x15GetRegulationDocument\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\x82\xd3\xe4\x93\x02\x1f\x12\x1d/v1/regulations/{document_id}\x12\xf2\x01\n" +
-	"\rUploadVersion\x12'.idf.regulation.v1.UploadVersionRequest\x1a(.idf.regulation.v1.UploadVersionResponse\"\x8d\x01\x92AP\n" +
-	"\x14Регламенты\x12\x1fЗагрузить версию*\x17UploadRegulationVersion\xca\xf3\x18\x05\b\x02\x12\x01\x02\x82\xd3\xe4\x93\x02+:\x01*\"&/v1/regulations/{document_id}/versions\x12\xee\x01\n" +
+	"\x14Регламенты\x12\x12Регламент*\x15GetRegulationDocument\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\x82\xd3\xe4\x93\x02\x1f\x12\x1d/v1/regulations/{document_id}\x12\xfc\x01\n" +
+	"\rUploadVersion\x12'.idf.regulation.v1.UploadVersionRequest\x1a(.idf.regulation.v1.UploadVersionResponse\"\x97\x01\x92AP\n" +
+	"\x14Регламенты\x12\x1fЗагрузить версию*\x17UploadRegulationVersion\xca\xf3\x18\x05\b\x02\x12\x01\x02\xd2\xf3\x18\x06\b\x01\x12\x02\b\n" +
+	"\x82\xd3\xe4\x93\x02+:\x01*\"&/v1/regulations/{document_id}/versions\x12\xee\x01\n" +
 	"\fListVersions\x12&.idf.regulation.v1.ListVersionsRequest\x1a'.idf.regulation.v1.ListVersionsResponse\"\x8c\x01\x92AQ\n" +
 	"\x14Регламенты\x12!Версии регламента*\x16ListRegulationVersions\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\x82\xd3\xe4\x93\x02(\x12&/v1/regulations/{document_id}/versions\x12\xf3\x01\n" +
 	"\n" +
 	"GetVersion\x12$.idf.regulation.v1.GetVersionRequest\x1a%.idf.regulation.v1.GetVersionResponse\"\x97\x01\x92AO\n" +
 	"\x14Регламенты\x12!Версия регламента*\x14GetRegulationVersion\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\x82\xd3\xe4\x93\x025\x123/v1/regulations/{document_id}/versions/{version_id}\x12\xa7\x02\n" +
 	"\x13DownloadVersionFile\x12-.idf.regulation.v1.DownloadVersionFileRequest\x1a\x14.google.api.HttpBody\"\xca\x01\x92A}\n" +
-	"\x14Регламенты\x12,Скачать оригинал версии*\x1dDownloadRegulationVersionFile:\x18application/octet-stream\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\x82\xd3\xe4\x93\x02:\x128/v1/regulations/{document_id}/versions/{version_id}/file\x12\x91\x02\n" +
-	"\x0ePublishVersion\x12(.idf.regulation.v1.PublishVersionRequest\x1a).idf.regulation.v1.PublishVersionResponse\"\xa9\x01\x92AW\n" +
-	"\x14Регламенты\x12%Опубликовать версию*\x18PublishRegulationVersion\xca\xf3\x18\x05\b\x02\x12\x01\x02\x82\xd3\xe4\x93\x02@:\x01*\";/v1/regulations/{document_id}/versions/{version_id}/publish\x12\x86\x02\n" +
+	"\x14Регламенты\x12,Скачать оригинал версии*\x1dDownloadRegulationVersionFile:\x18application/octet-stream\xca\xf3\x18\x06\b\x02\x12\x02\x01\x02\x82\xd3\xe4\x93\x02:\x128/v1/regulations/{document_id}/versions/{version_id}/file\x12\x97\x02\n" +
+	"\x0ePublishVersion\x12(.idf.regulation.v1.PublishVersionRequest\x1a).idf.regulation.v1.PublishVersionResponse\"\xaf\x01\x92AW\n" +
+	"\x14Регламенты\x12%Опубликовать версию*\x18PublishRegulationVersion\xca\xf3\x18\x05\b\x02\x12\x01\x02\xd2\xf3\x18\x02\b\x01\x82\xd3\xe4\x93\x02@:\x01*\";/v1/regulations/{document_id}/versions/{version_id}/publish\x12\x86\x02\n" +
 	"\rRejectVersion\x12'.idf.regulation.v1.RejectVersionRequest\x1a(.idf.regulation.v1.RejectVersionResponse\"\xa1\x01\x92AP\n" +
-	"\x14Регламенты\x12\x1fОтклонить версию*\x17RejectRegulationVersion\xca\xf3\x18\x05\b\x02\x12\x01\x02\x82\xd3\xe4\x93\x02?:\x01*\":/v1/regulations/{document_id}/versions/{version_id}/reject\x12\x9c\x02\n" +
-	"\x0fWithdrawVersion\x12).idf.regulation.v1.WithdrawVersionRequest\x1a*.idf.regulation.v1.WithdrawVersionResponse\"\xb1\x01\x92A^\n" +
-	"\x14Регламенты\x12+Снять версию с действия*\x19WithdrawRegulationVersion\xca\xf3\x18\x05\b\x02\x12\x01\x02\x82\xd3\xe4\x93\x02A:\x01*\"</v1/regulations/{document_id}/versions/{version_id}/withdraw\x12\x8f\x02\n" +
+	"\x14Регламенты\x12\x1fОтклонить версию*\x17RejectRegulationVersion\xca\xf3\x18\x05\b\x02\x12\x01\x02\x82\xd3\xe4\x93\x02?:\x01*\":/v1/regulations/{document_id}/versions/{version_id}/reject\x12\xa2\x02\n" +
+	"\x0fWithdrawVersion\x12).idf.regulation.v1.WithdrawVersionRequest\x1a*.idf.regulation.v1.WithdrawVersionResponse\"\xb7\x01\x92A^\n" +
+	"\x14Регламенты\x12+Снять версию с действия*\x19WithdrawRegulationVersion\xca\xf3\x18\x05\b\x02\x12\x01\x02\xd2\xf3\x18\x02\b\x01\x82\xd3\xe4\x93\x02A:\x01*\"</v1/regulations/{document_id}/versions/{version_id}/withdraw\x12\x8f\x02\n" +
 	"\rRetryIndexing\x12'.idf.regulation.v1.RetryIndexingRequest\x1a(.idf.regulation.v1.RetryIndexingResponse\"\xaa\x01\x92AX\n" +
 	"\x14Регламенты\x12'Повторить индексацию*\x17RetryRegulationIndexing\xca\xf3\x18\x05\b\x02\x12\x01\x02\x82\xd3\xe4\x93\x02@:\x01*\";/v1/regulations/{document_id}/versions/{version_id}/reindex\x12\xd9\x01\n" +
 	"\n" +

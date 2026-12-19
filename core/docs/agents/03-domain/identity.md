@@ -20,8 +20,10 @@
 ### Login (public)
 
 1. Нормализовать login (trim, lower).
-2. Лимит попыток: ключ = login + IP, `identity.login_rate_limit` (in-memory sliding window, достаточно для
-   одного процесса). Превышение → `too_many_attempts` (429).
+2. Лимит попыток: ключ = SHA-256(login + IP), фиксированные окна `identity.login_rate_limit.window` в таблице
+   `identity_login_throttle` (`INSERT … ON CONFLICT DO UPDATE SET attempts = attempts + 1 RETURNING attempts`,
+   отдельная короткая транзакция) — общий для всех экземпляров `api`. Превышение → `too_many_attempts` (429).
+   Успешный вход счётчик не сбрасывает. Окна старше суток удаляет `session_cleanup`.
 3. Найти пользователя; нет → выполнить фиктивную проверку argon2id (выравнивание времени) → `invalid_credentials`.
 4. Пароль не совпал → `invalid_credentials`. `disabled_at` задан → `user_disabled`.
 5. Создать `Session` (expires_at = now + `session_ttl`), аудит `identity.login`.
@@ -45,7 +47,8 @@ type Authenticator interface {
   `last_used_at` обновляется не чаще 1 раза в минуту.
 - `idfs_` → сеанс: активен, пользователь не заблокирован → Principal{Kind: User, Role, DeskIDs, SessionID};
   `last_seen_at` обновляется не чаще 1 раза в минуту.
-- Кэш результата в памяти на 30 с допустим (ключ — SHA-256 токена); при Logout/disable — инвалидация.
+- Кеш результата в памяти — только при `identity.auth_cache_ttl > 0` (по умолчанию 0): ключ — SHA-256 токена,
+  инвалидация при Logout/disable только локальная, на других экземплярах отзыв действует через ≤ TTL.
 
 ### Администрирование (только CLI, см. runtime.md)
 

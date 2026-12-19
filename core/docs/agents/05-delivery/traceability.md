@@ -23,7 +23,7 @@
 | R-05 ML недоступен | forecast `UNAVAILABLE`, карточка без прогноза | `ForecastAvailability` | e2e/forecast |
 | R-06 Поиск недоступен | advisory `UNAVAILABLE` | `AnswerStatus` | unit advisory |
 | R-07 Устаревание 15 мин | trip `DataFreshness`, правило `stale_data` | `DataFreshness` | unit trip/monitoring |
-| R-08 Рестарт → сверка | decision `RecoverInFlight` | | e2e/tms |
+| R-08 Рестарт → сверка | decision `ExpireSendingLeases` (аренда SENDING) | | e2e/tms |
 | R-09 Восстановление | deploy backup/restore | | процедура испытания |
 | R-10 Сбой новой версии | regulation (версии независимы) | | e2e/regulation |
 | P-01…P-10 | индексы, тайм-ауты, пулы | | нагрузочный протокол |
@@ -50,3 +50,9 @@
 | U-05 Состояние текстом | `OperationState` + текст в UI | | UI |
 | U-09 Причина отсутствия оценки | `VisitForecast.reason_*`, `TripAssessment.status`, `AnswerStatus` | | UI |
 | U-10 Фильтр по состоянию и получателю | `ListSituationsRequest` | | UI |
+| S-03 Сквозной идентификатор (трассировки) | `idf.correlation_id`, W3C Trace Context, span links (D-23) | `traceparent` в HTTP/gRPC/Kafka | tracing_test, propagation_test |
+| IM-10 Секреты вне телеметрии | запрещённые атрибуты, `attributes/redact` | | tracing/redaction_test |
+
+## Модуль приоритизации телеметрии (ВКР)
+
+Требования ФТ-01…ФТ-11 и НФТ НИР → решения и тесты — [06-telemetry-module/README.md](../06-telemetry-module/README.md) §6.

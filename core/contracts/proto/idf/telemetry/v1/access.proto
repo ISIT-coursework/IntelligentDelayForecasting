@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package idf.telemetry.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// Роли консоли правил телеметрии (telemetry-console).
+//
+// Консоль — отдельный сервис модуля приоритизации, независимый от core:
+// её роли не пересекаются с idf.access.v1.Role, а учётные данные — статические
+// токены из переменных окружения консоли (core/docs/agents/06-telemetry-module/control-plane.md).
+enum ConsoleRole {
+  CONSOLE_ROLE_UNSPECIFIED = 0;
+
+  // Чтение версий правил, экземпляров и показателей.
+  CONSOLE_ROLE_VIEWER = 1;
+
+  // Всё, что может VIEWER, плюс создание, проверка, публикация и откат правил.
+  CONSOLE_ROLE_OPERATOR = 2;
+
+  // Экземпляр OpenTelemetry Collector: получение активных правил и отчёт о состоянии.
+  CONSOLE_ROLE_COLLECTOR = 3;
+}
+
+// Политика доступа к RPC консоли. Обязательна для КАЖДОГО RPC пакета
+// idf.telemetry.v1; RPC без правила или с пустым списком ролей останавливает
+// запуск консоли. Публичных методов нет.
+message ConsoleAccessRule {
+  repeated ConsoleRole roles = 1;
+}
+
+extend google.protobuf.MethodOptions {
+  // 51001 — idf.access.v1.access, 51002 — idf.observability.v1.trace.
+  ConsoleAccessRule access = 51003;
+}

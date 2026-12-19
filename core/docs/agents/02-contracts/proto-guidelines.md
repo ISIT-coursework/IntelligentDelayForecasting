@@ -34,6 +34,12 @@ rpc RecordDecision(RecordDecisionRequest) returns (RecordDecisionResponse) {
 - Чтение — `GET` без тела; параметры фильтров — query (`?statuses=TRIP_STATUS_PLANNED&page.page_size=50`).
 - Скачивание файла — ответ `google.api.HttpBody` с `buf:lint:ignore` комментариями (см. `DownloadVersionFile`).
 - Изменяющие команды, которые клиент может повторить, принимают `idempotency_key` (UUID) в теле.
+- Необязательная четвёртая опция `(idf.observability.v1.trace) = {critical: true, slow_threshold: {seconds: N}}`:
+  `critical` — для решений, операций ТМС, публикации регламентов, рекомендаций; `slow_threshold` — если целевое
+  время RPC (P-01…P-10) отличается от `tracing.default_slow_threshold` (2 с). Перечень размеченных RPC —
+  [api-catalog.md](api-catalog.md#признаки-трассировки).
+- Контракты консоли телеметрии (`idf/telemetry/v1`) используют свою опцию доступа `(idf.telemetry.v1.access)`
+  и НЕ импортируют другие пакеты `idf/*`.
 
 ## Сообщения
 

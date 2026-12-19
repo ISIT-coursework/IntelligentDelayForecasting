@@ -20,6 +20,7 @@
 | 6 | [06-reliability-security.md](06-reliability-security.md) | Идемпотентность, outbox, неизвестный исход, доступ, секреты |
 | 7 | [07-contracts-and-api.md](07-contracts-and-api.md) | Protobuf-контракты, генерация, как вызывать API |
 | 8 | [08-roadmap.md](08-roadmap.md) | Этапы реализации и открытые вопросы |
+| 9 | [09-observability.md](09-observability.md) | Трассировка, Collector, Grafana и модуль приоритизации телеметрии (ВКР) |
 
 ## Где что лежит
 
@@ -27,6 +28,7 @@
 core/
 ├── contracts/   proto-контракты (источник API, событий и правил доступа) + OpenAPI обмена с ТМС
 ├── golang/      Go-модуль: сгенерированный код (gen/), далее — реализация (internal/, cmd/)
+├── telemetry/   Go-модуль модуля приоритизации телеметрии: процессор Collector и консоль правил
 ├── docs/        эта документация; docs/agents — спецификация для реализации
 └── Makefile     генерация контрактов, сборка, тесты
 ```

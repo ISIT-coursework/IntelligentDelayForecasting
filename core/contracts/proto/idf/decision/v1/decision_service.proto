@@ -9,6 +9,7 @@ import "idf/advisory/v1/advisory.proto";
 import "idf/common/v1/common.proto";
 import "idf/decision/v1/decision.proto";
 import "idf/forecast/v1/forecast.proto";
+import "idf/observability/v1/observability.proto";
 import "idf/trip/v1/trip.proto";
 import "protoc-gen-openapiv2/options/annotations.proto";
 import "validate/validate.proto";
@@ -29,6 +30,10 @@ service DecisionService {
   // отправки, ограниченной decision.submit_inline_timeout (по умолчанию 5 с);
   // дальнейшее сопровождение — фоновое.
   rpc RecordDecision(RecordDecisionRequest) returns (RecordDecisionResponse) {
+    option (idf.observability.v1.trace) = {
+      critical: true
+      slow_threshold: {seconds: 2}
+    };
     option (idf.access.v1.access) = {
       authentication: AUTHENTICATION_REQUIRED
       roles: [ROLE_DISPATCHER]
@@ -111,6 +116,10 @@ service DecisionService {
   // Немедленная сверка операции в состоянии UNKNOWN, ACCEPTED или PENDING.
   // Изменяющий запрос при этом НЕ отправляется повторно.
   rpc ReconcileOperation(ReconcileOperationRequest) returns (ReconcileOperationResponse) {
+    option (idf.observability.v1.trace) = {
+      critical: true
+      slow_threshold: {seconds: 10}
+    };
     option (idf.access.v1.access) = {
       authentication: AUTHENTICATION_REQUIRED
       roles: [ROLE_DISPATCHER]

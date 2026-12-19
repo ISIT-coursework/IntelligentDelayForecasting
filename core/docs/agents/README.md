@@ -31,6 +31,7 @@
 | 7 | [03-domain/](03-domain/) | Спецификация модуля, который реализуете |
 | 8 | [04-infrastructure/](04-infrastructure/) | БД, outbox/inbox, фоновые задачи, безопасность |
 | 9 | [05-delivery/implementation-plan.md](05-delivery/implementation-plan.md) | Что делать и в каком порядке |
+| 10 | [04-infrastructure/tracing.md](04-infrastructure/tracing.md) → [06-telemetry-module/](06-telemetry-module/README.md) | Трассировка в core и модуль приоритизации телеметрии (ВКР) |
 
 ## Состав
 
@@ -41,7 +42,9 @@ agents/
 │   ├── glossary.md            единый язык
 │   ├── layering.md            clean architecture, правила импорта, шаблон модуля
 │   ├── go-style.md            стиль Go-кода, ошибки, время, ID, логирование
-│   └── testing.md             обязательные тесты по слоям
+│   ├── testing.md             обязательные тесты по слоям
+│   ├── linting.md             линтеры Go, buf, фронтенда; версии инструментов
+│   └── ci.md                  пайплайн: проверки → сборка; требования к приложениям и Dockerfile
 ├── 01-system/
 │   ├── decisions.md           ADR: почему так, а не иначе
 │   ├── module-map.md          модули, таблицы, фасады, события
@@ -65,11 +68,19 @@ agents/
 │   ├── object-storage.md
 │   ├── security.md
 │   ├── observability.md
+│   ├── tracing.md                  OpenTelemetry: спаны, контекст, границы трассировок, атрибуты
+│   ├── telemetry-pipeline.md       Collector, ClickHouse otel, Prometheus, Grafana, стенд ВКР
 │   └── deployment.md
-└── 05-delivery/
-    ├── implementation-plan.md      этапы и критерии готовности
-    ├── traceability.md             требование → модуль → тест
-    └── open-questions.md           нерешённые вопросы и временные допущения
+├── 05-delivery/
+│   ├── implementation-plan.md      этапы и критерии готовности
+│   ├── traceability.md             требование → модуль → тест
+│   └── open-questions.md           нерешённые вопросы и временные допущения
+└── 06-telemetry-module/            модуль приоритизации и вытеснения телеметрии (ВКР)
+    ├── README.md                   границы, состав, раскладка core/telemetry, требования НИР
+    ├── processor-design.md         процессор priority: структуры, алгоритм, метрики
+    ├── rules-and-config.md         RuleSet, проверка, правила КГП, применение, ocb
+    ├── control-plane.md            telemetry-console: API, UI, хранилище
+    └── verification.md             тесты, бенчмарки, эксперимент С1–С4
 ```
 
 ## Золотые правила
@@ -87,13 +98,16 @@ agents/
 9. **Секреты не логируются и не попадают в репозиторий** (IM-03, IM-10).
 10. Нет документа — нет поведения: если нужного правила нет, добавьте его в спецификацию в том же изменении
     и отметьте в [open-questions.md](05-delivery/open-questions.md), если решение предварительное.
+11. **Контекст трассировки не теряется**: логирование только с ctx, новый асинхронный переход — по правилу
+    продолжения, новые спаны — в каталог [tracing.md](04-infrastructure/tracing.md); статус ERROR — только для сбоев.
 
 ## Определение готовности (DoD) для любой задачи
 
 - [ ] Контракты обновлены, `make -C core proto-generate` проходит без изменений в чужих файлах.
-- [ ] `go build ./... && go vet ./... && golangci-lint run` чисто (включая depguard-правила слоёв).
+- [ ] `make -C core lint test proto-check` проходит локально (то же выполняет CI, [ci.md](00-conventions/ci.md)).
 - [ ] Обязательные тесты из [testing.md](00-conventions/testing.md) для затронутых слоёв написаны и проходят.
 - [ ] Новые коды ошибок внесены в [error-catalog.md](02-contracts/error-catalog.md).
 - [ ] Новые таблицы/колонки — миграция goose + раздел в [postgres.md](04-infrastructure/postgres.md).
 - [ ] Новые параметры конфигурации — в `configs/config.example.yaml` и [runtime.md](01-system/runtime.md) (S-06).
 - [ ] Строка в [traceability.md](05-delivery/traceability.md) обновлена для покрытых требований.
+- [ ] Новые спаны, атрибуты и границы трассировок внесены в [tracing.md](04-infrastructure/tracing.md); тест со `SpanRecorder`.
