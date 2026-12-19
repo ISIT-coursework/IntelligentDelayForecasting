@@ -164,4 +164,7 @@ message RegulationIssue {
   idf.common.v1.Actor resolved_by = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
   google.protobuf.Timestamp resolved_at = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
   string resolution = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Идентификаторы документов для перехода к версиям по version_id.
+  map<string, string> document_by_version = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
 }

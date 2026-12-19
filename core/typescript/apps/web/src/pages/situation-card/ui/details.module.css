@@ -1,0 +1,28 @@
+.details {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 5px;
+}
+.details > div {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+.details > div + div {
+  border-top: 1px solid var(--line);
+}
+.details section {
+  padding: 16px 18px;
+}
+.details section + section {
+  border-left: 1px solid var(--line);
+}
+@media (max-width: 850px) {
+  .details > div {
+    display: block;
+  }
+  .details section + section {
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+}

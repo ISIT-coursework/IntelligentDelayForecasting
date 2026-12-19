@@ -394,6 +394,8 @@ type GetPredictionQualityRequest struct {
 	ModelVersion string `protobuf:"bytes,2,opt,name=model_version,json=modelVersion,proto3" json:"model_version,omitempty"`
 	// Порог для матрицы ошибок; 0 — forecast.risk_threshold.
 	Threshold     float64 `protobuf:"fixed64,3,opt,name=threshold,proto3" json:"threshold,omitempty"`
+	RecipientId   string  `protobuf:"bytes,4,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"`
+	DeskId        string  `protobuf:"bytes,5,opt,name=desk_id,json=deskId,proto3" json:"desk_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -447,6 +449,20 @@ func (x *GetPredictionQualityRequest) GetThreshold() float64 {
 		return x.Threshold
 	}
 	return 0
+}
+
+func (x *GetPredictionQualityRequest) GetRecipientId() string {
+	if x != nil {
+		return x.RecipientId
+	}
+	return ""
+}
+
+func (x *GetPredictionQualityRequest) GetDeskId() string {
+	if x != nil {
+		return x.DeskId
+	}
+	return ""
 }
 
 type CalibrationBin struct {
@@ -699,6 +715,7 @@ type ListVisitRecordsRequest struct {
 	Period        *Period                `protobuf:"bytes,1,opt,name=period,proto3" json:"period,omitempty"`
 	Page          *v1.PageRequest        `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
 	RecipientId   string                 `protobuf:"bytes,3,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"`
+	DeskId        string                 `protobuf:"bytes,4,opt,name=desk_id,json=deskId,proto3" json:"desk_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -750,6 +767,13 @@ func (x *ListVisitRecordsRequest) GetPage() *v1.PageRequest {
 func (x *ListVisitRecordsRequest) GetRecipientId() string {
 	if x != nil {
 		return x.RecipientId
+	}
+	return ""
+}
+
+func (x *ListVisitRecordsRequest) GetDeskId() string {
+	if x != nil {
+		return x.DeskId
 	}
 	return ""
 }
@@ -989,11 +1013,13 @@ const file_idf_analytics_v1_analytics_service_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\x03R\x05value:\x028\x01\"\x95\x01\n" +
 	"\x18GetDelayOverviewResponse\x12;\n" +
 	"\boverview\x18\x01 \x01(\v2\x1f.idf.analytics.v1.DelayOverviewR\boverview\x12<\n" +
-	"\areplica\x18\x02 \x01(\v2\".idf.analytics.v1.ReplicaFreshnessR\areplica\"\xc1\x01\n" +
+	"\areplica\x18\x02 \x01(\v2\".idf.analytics.v1.ReplicaFreshnessR\areplica\"\x97\x02\n" +
 	"\x1bGetPredictionQualityRequest\x12=\n" +
 	"\x06period\x18\x01 \x01(\v2\x18.idf.analytics.v1.PeriodB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\x06period\x12,\n" +
 	"\rmodel_version\x18\x02 \x01(\tB\a\xfaB\x04r\x02\x18dR\fmodelVersion\x125\n" +
-	"\tthreshold\x18\x03 \x01(\x01B\x17\xfaB\x14\x12\x12\x19\x00\x00\x00\x00\x00\x00\xf0?)\x00\x00\x00\x00\x00\x00\x00\x00R\tthreshold\"\x9e\x01\n" +
+	"\tthreshold\x18\x03 \x01(\x01B\x17\xfaB\x14\x12\x12\x19\x00\x00\x00\x00\x00\x00\xf0?)\x00\x00\x00\x00\x00\x00\x00\x00R\tthreshold\x12.\n" +
+	"\frecipient_id\x18\x04 \x01(\tB\v\xfaB\br\x06\xd0\x01\x01\xb0\x01\x01R\vrecipientId\x12$\n" +
+	"\adesk_id\x18\x05 \x01(\tB\v\xfaB\br\x06\xd0\x01\x01\xb0\x01\x01R\x06deskId\"\x9e\x01\n" +
 	"\x0eCalibrationBin\x12\x14\n" +
 	"\x05lower\x18\x01 \x01(\x01R\x05lower\x12\x14\n" +
 	"\x05upper\x18\x02 \x01(\x01R\x05upper\x12\x14\n" +
@@ -1014,11 +1040,12 @@ const file_idf_analytics_v1_analytics_service_proto_rawDesc = "" +
 	"\x1cGetPredictionQualityResponse\x12\x1c\n" +
 	"\tthreshold\x18\x01 \x01(\x01R\tthreshold\x126\n" +
 	"\x06models\x18\x02 \x03(\v2\x1e.idf.analytics.v1.ModelQualityR\x06models\x12<\n" +
-	"\areplica\x18\x03 \x01(\v2\".idf.analytics.v1.ReplicaFreshnessR\areplica\"\xb8\x01\n" +
+	"\areplica\x18\x03 \x01(\v2\".idf.analytics.v1.ReplicaFreshnessR\areplica\"\xde\x01\n" +
 	"\x17ListVisitRecordsRequest\x12=\n" +
 	"\x06period\x18\x01 \x01(\v2\x18.idf.analytics.v1.PeriodB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\x06period\x12.\n" +
 	"\x04page\x18\x02 \x01(\v2\x1a.idf.common.v1.PageRequestR\x04page\x12.\n" +
-	"\frecipient_id\x18\x03 \x01(\tB\v\xfaB\br\x06\xd0\x01\x01\xb0\x01\x01R\vrecipientId\"\xb5\x04\n" +
+	"\frecipient_id\x18\x03 \x01(\tB\v\xfaB\br\x06\xd0\x01\x01\xb0\x01\x01R\vrecipientId\x12$\n" +
+	"\adesk_id\x18\x04 \x01(\tB\v\xfaB\br\x06\xd0\x01\x01\xb0\x01\x01R\x06deskId\"\xb5\x04\n" +
 	"\vVisitRecord\x12\x17\n" +
 	"\atrip_id\x18\x01 \x01(\tR\x06tripId\x12(\n" +
 	"\x10external_trip_id\x18\x02 \x01(\tR\x0eexternalTripId\x12\x19\n" +

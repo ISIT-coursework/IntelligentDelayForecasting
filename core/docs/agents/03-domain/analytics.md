@@ -37,6 +37,7 @@ PeerDB реплицирует таблицы PostgreSQL в ClickHouse (см. [cl
 3. Ошибка соединения → `dependency_unavailable{dependency: clickhouse}`.
 4. `ListVisitRecords` — keyset-пагинация по `(planned_arrival, visit_id)`.
 
+Все три отчёта поддерживают фильтры `recipient_id` и `desk_id` по получателю посещения и участку рейса.
 Аналитик видит все участки. Диспетчеру RPC недоступны (403 по роли).
 
 ## Тесты (обязательные)

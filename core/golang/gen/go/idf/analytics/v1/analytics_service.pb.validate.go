@@ -897,8 +897,48 @@ func (m *GetPredictionQualityRequest) validate(all bool) error {
 		errors = append(errors, err)
 	}
 
+	if m.GetRecipientId() != "" {
+
+		if err := m._validateUuid(m.GetRecipientId()); err != nil {
+			err = GetPredictionQualityRequestValidationError{
+				field:  "RecipientId",
+				reason: "value must be a valid UUID",
+				cause:  err,
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if m.GetDeskId() != "" {
+
+		if err := m._validateUuid(m.GetDeskId()); err != nil {
+			err = GetPredictionQualityRequestValidationError{
+				field:  "DeskId",
+				reason: "value must be a valid UUID",
+				cause:  err,
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
 	if len(errors) > 0 {
 		return GetPredictionQualityRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+func (m *GetPredictionQualityRequest) _validateUuid(uuid string) error {
+	if matched := _analytics_service_uuidPattern.MatchString(uuid); !matched {
+		return errors.New("invalid uuid format")
 	}
 
 	return nil
@@ -1501,6 +1541,22 @@ func (m *ListVisitRecordsRequest) validate(all bool) error {
 		if err := m._validateUuid(m.GetRecipientId()); err != nil {
 			err = ListVisitRecordsRequestValidationError{
 				field:  "RecipientId",
+				reason: "value must be a valid UUID",
+				cause:  err,
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if m.GetDeskId() != "" {
+
+		if err := m._validateUuid(m.GetDeskId()); err != nil {
+			err = ListVisitRecordsRequestValidationError{
+				field:  "DeskId",
 				reason: "value must be a valid UUID",
 				cause:  err,
 			}

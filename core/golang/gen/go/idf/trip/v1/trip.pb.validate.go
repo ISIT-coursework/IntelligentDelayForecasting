@@ -963,6 +963,8 @@ func (m *Trip) validate(all bool) error {
 		}
 	}
 
+	// no validation rules for VisitCount
+
 	if len(errors) > 0 {
 		return TripMultiError(errors)
 	}

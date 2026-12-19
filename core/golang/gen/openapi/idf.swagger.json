@@ -236,6 +236,18 @@
             "required": false,
             "type": "number",
             "format": "double"
+          },
+          {
+            "name": "recipient_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "desk_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
           }
         ],
         "tags": [
@@ -333,6 +345,12 @@
           },
           {
             "name": "recipient_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "desk_id",
             "in": "query",
             "required": false,
             "type": "string"
@@ -4719,6 +4737,14 @@
         "resolution": {
           "type": "string",
           "readOnly": true
+        },
+        "document_by_version": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Идентификаторы документов для перехода к версиям по version_id.",
+          "readOnly": true
         }
       },
       "description": "Проблема регламентов (ТЗ 3.2.4.3: конфликт активных требований виден аналитику)."
@@ -5504,6 +5530,12 @@
         "updated_at": {
           "type": "string",
           "format": "date-time",
+          "readOnly": true
+        },
+        "visit_count": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Число посещений в текущей версии плана.",
           "readOnly": true
         }
       },

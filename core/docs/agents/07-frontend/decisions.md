@@ -61,3 +61,11 @@
 | `sass` | CSS Modules + PostCSS Mantine | Mantine 7+ стилизуется без Sass |
 | Baseline-исключения `steiger` | Строгий режим с первого коммита | Переносить нечего, код пишется сразу по FSD |
 | Ключи API в `package.json` | Нельзя | Секреты в репозитории запрещены (IM-03) |
+
+## 4. Зависимости инструментов и приёмки
+
+- `@playwright/test` запускает сценарии Ф8 в Chromium.
+- `@testing-library/dom` требуется Testing Library, `react-is` требуется Recharts,
+  `postcss` требуется пресету Mantine. Типы платформы поставляют
+  `@types/node`, `@types/react` и `@types/react-dom`.
+- Для MobX 6 используется совместимая ветка `mobx-react-lite` 4.

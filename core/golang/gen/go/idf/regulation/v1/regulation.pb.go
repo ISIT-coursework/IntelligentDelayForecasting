@@ -771,8 +771,10 @@ type RegulationIssue struct {
 	ResolvedBy                 *v1.Actor              `protobuf:"bytes,9,opt,name=resolved_by,json=resolvedBy,proto3" json:"resolved_by,omitempty"`
 	ResolvedAt                 *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=resolved_at,json=resolvedAt,proto3" json:"resolved_at,omitempty"`
 	Resolution                 string                 `protobuf:"bytes,11,opt,name=resolution,proto3" json:"resolution,omitempty"`
-	unknownFields              protoimpl.UnknownFields
-	sizeCache                  protoimpl.SizeCache
+	// Идентификаторы документов для перехода к версиям по version_id.
+	DocumentByVersion map[string]string `protobuf:"bytes,12,rep,name=document_by_version,json=documentByVersion,proto3" json:"document_by_version,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *RegulationIssue) Reset() {
@@ -882,6 +884,13 @@ func (x *RegulationIssue) GetResolution() string {
 	return ""
 }
 
+func (x *RegulationIssue) GetDocumentByVersion() map[string]string {
+	if x != nil {
+		return x.DocumentByVersion
+	}
+	return nil
+}
+
 var File_idf_regulation_v1_regulation_proto protoreflect.FileDescriptor
 
 const file_idf_regulation_v1_regulation_proto_rawDesc = "" +
@@ -946,7 +955,7 @@ const file_idf_regulation_v1_regulation_proto_rawDesc = "" +
 	"\fpublished_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\vpublishedAt\x126\n" +
 	"\tclosed_by\x18\x0f \x01(\v2\x14.idf.common.v1.ActorB\x03\xe0A\x03R\bclosedBy\x12<\n" +
 	"\tclosed_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\bclosedAt\x12&\n" +
-	"\fclose_reason\x18\x11 \x01(\tB\x03\xe0A\x03R\vcloseReason\"\xd4\x04\n" +
+	"\fclose_reason\x18\x11 \x01(\tB\x03\xe0A\x03R\vcloseReason\"\x8a\x06\n" +
 	"\x0fRegulationIssue\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\tB\x03\xe0A\x03R\x02id\x125\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x1c.idf.regulation.v1.IssueKindB\x03\xe0A\x03R\x04kind\x12;\n" +
@@ -965,7 +974,11 @@ const file_idf_regulation_v1_regulation_proto_rawDesc = "" +
 	"resolvedAt\x12#\n" +
 	"\n" +
 	"resolution\x18\v \x01(\tB\x03\xe0A\x03R\n" +
-	"resolution*\x9b\x01\n" +
+	"resolution\x12n\n" +
+	"\x13document_by_version\x18\f \x03(\v29.idf.regulation.v1.RegulationIssue.DocumentByVersionEntryB\x03\xe0A\x03R\x11documentByVersion\x1aD\n" +
+	"\x16DocumentByVersionEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\x9b\x01\n" +
 	"\x0eDocumentFormat\x12\x1f\n" +
 	"\x1bDOCUMENT_FORMAT_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13DOCUMENT_FORMAT_PDF\x10\x01\x12\x18\n" +
@@ -1004,7 +1017,7 @@ func file_idf_regulation_v1_regulation_proto_rawDescGZIP() []byte {
 }
 
 var file_idf_regulation_v1_regulation_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_idf_regulation_v1_regulation_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_idf_regulation_v1_regulation_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_idf_regulation_v1_regulation_proto_goTypes = []any{
 	(DocumentFormat)(0),           // 0: idf.regulation.v1.DocumentFormat
 	(VersionStatus)(0),            // 1: idf.regulation.v1.VersionStatus
@@ -1015,41 +1028,43 @@ var file_idf_regulation_v1_regulation_proto_goTypes = []any{
 	(*IndexInfo)(nil),             // 6: idf.regulation.v1.IndexInfo
 	(*DocumentVersion)(nil),       // 7: idf.regulation.v1.DocumentVersion
 	(*RegulationIssue)(nil),       // 8: idf.regulation.v1.RegulationIssue
-	(*v1.RecipientRef)(nil),       // 9: idf.common.v1.RecipientRef
-	(*v1.Actor)(nil),              // 10: idf.common.v1.Actor
-	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
-	(*date.Date)(nil),             // 12: google.type.Date
+	nil,                           // 9: idf.regulation.v1.RegulationIssue.DocumentByVersionEntry
+	(*v1.RecipientRef)(nil),       // 10: idf.common.v1.RecipientRef
+	(*v1.Actor)(nil),              // 11: idf.common.v1.Actor
+	(*timestamppb.Timestamp)(nil), // 12: google.protobuf.Timestamp
+	(*date.Date)(nil),             // 13: google.type.Date
 }
 var file_idf_regulation_v1_regulation_proto_depIdxs = []int32{
-	9,  // 0: idf.regulation.v1.Document.recipient:type_name -> idf.common.v1.RecipientRef
-	10, // 1: idf.regulation.v1.Document.created_by:type_name -> idf.common.v1.Actor
-	11, // 2: idf.regulation.v1.Document.created_at:type_name -> google.protobuf.Timestamp
-	11, // 3: idf.regulation.v1.Document.updated_at:type_name -> google.protobuf.Timestamp
+	10, // 0: idf.regulation.v1.Document.recipient:type_name -> idf.common.v1.RecipientRef
+	11, // 1: idf.regulation.v1.Document.created_by:type_name -> idf.common.v1.Actor
+	12, // 2: idf.regulation.v1.Document.created_at:type_name -> google.protobuf.Timestamp
+	12, // 3: idf.regulation.v1.Document.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 4: idf.regulation.v1.StoredFile.format:type_name -> idf.regulation.v1.DocumentFormat
-	11, // 5: idf.regulation.v1.IndexInfo.requested_at:type_name -> google.protobuf.Timestamp
-	11, // 6: idf.regulation.v1.IndexInfo.completed_at:type_name -> google.protobuf.Timestamp
+	12, // 5: idf.regulation.v1.IndexInfo.requested_at:type_name -> google.protobuf.Timestamp
+	12, // 6: idf.regulation.v1.IndexInfo.completed_at:type_name -> google.protobuf.Timestamp
 	1,  // 7: idf.regulation.v1.DocumentVersion.status:type_name -> idf.regulation.v1.VersionStatus
-	12, // 8: idf.regulation.v1.DocumentVersion.effective_from:type_name -> google.type.Date
-	12, // 9: idf.regulation.v1.DocumentVersion.effective_to:type_name -> google.type.Date
+	13, // 8: idf.regulation.v1.DocumentVersion.effective_from:type_name -> google.type.Date
+	13, // 9: idf.regulation.v1.DocumentVersion.effective_to:type_name -> google.type.Date
 	5,  // 10: idf.regulation.v1.DocumentVersion.file:type_name -> idf.regulation.v1.StoredFile
 	6,  // 11: idf.regulation.v1.DocumentVersion.index:type_name -> idf.regulation.v1.IndexInfo
-	10, // 12: idf.regulation.v1.DocumentVersion.uploaded_by:type_name -> idf.common.v1.Actor
-	11, // 13: idf.regulation.v1.DocumentVersion.uploaded_at:type_name -> google.protobuf.Timestamp
-	10, // 14: idf.regulation.v1.DocumentVersion.published_by:type_name -> idf.common.v1.Actor
-	11, // 15: idf.regulation.v1.DocumentVersion.published_at:type_name -> google.protobuf.Timestamp
-	10, // 16: idf.regulation.v1.DocumentVersion.closed_by:type_name -> idf.common.v1.Actor
-	11, // 17: idf.regulation.v1.DocumentVersion.closed_at:type_name -> google.protobuf.Timestamp
+	11, // 12: idf.regulation.v1.DocumentVersion.uploaded_by:type_name -> idf.common.v1.Actor
+	12, // 13: idf.regulation.v1.DocumentVersion.uploaded_at:type_name -> google.protobuf.Timestamp
+	11, // 14: idf.regulation.v1.DocumentVersion.published_by:type_name -> idf.common.v1.Actor
+	12, // 15: idf.regulation.v1.DocumentVersion.published_at:type_name -> google.protobuf.Timestamp
+	11, // 16: idf.regulation.v1.DocumentVersion.closed_by:type_name -> idf.common.v1.Actor
+	12, // 17: idf.regulation.v1.DocumentVersion.closed_at:type_name -> google.protobuf.Timestamp
 	2,  // 18: idf.regulation.v1.RegulationIssue.kind:type_name -> idf.regulation.v1.IssueKind
 	3,  // 19: idf.regulation.v1.RegulationIssue.status:type_name -> idf.regulation.v1.IssueStatus
-	9,  // 20: idf.regulation.v1.RegulationIssue.recipient:type_name -> idf.common.v1.RecipientRef
-	11, // 21: idf.regulation.v1.RegulationIssue.detected_at:type_name -> google.protobuf.Timestamp
-	10, // 22: idf.regulation.v1.RegulationIssue.resolved_by:type_name -> idf.common.v1.Actor
-	11, // 23: idf.regulation.v1.RegulationIssue.resolved_at:type_name -> google.protobuf.Timestamp
-	24, // [24:24] is the sub-list for method output_type
-	24, // [24:24] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	10, // 20: idf.regulation.v1.RegulationIssue.recipient:type_name -> idf.common.v1.RecipientRef
+	12, // 21: idf.regulation.v1.RegulationIssue.detected_at:type_name -> google.protobuf.Timestamp
+	11, // 22: idf.regulation.v1.RegulationIssue.resolved_by:type_name -> idf.common.v1.Actor
+	12, // 23: idf.regulation.v1.RegulationIssue.resolved_at:type_name -> google.protobuf.Timestamp
+	9,  // 24: idf.regulation.v1.RegulationIssue.document_by_version:type_name -> idf.regulation.v1.RegulationIssue.DocumentByVersionEntry
+	25, // [25:25] is the sub-list for method output_type
+	25, // [25:25] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_idf_regulation_v1_regulation_proto_init() }
@@ -1063,7 +1078,7 @@ func file_idf_regulation_v1_regulation_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_idf_regulation_v1_regulation_proto_rawDesc), len(file_idf_regulation_v1_regulation_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   5,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

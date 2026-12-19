@@ -1,0 +1,18 @@
+{
+  "name": "@idf/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "msw": "2",
+    "swagger-typescript-api": "13"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./msw": "./src/msw/index.ts",
+    "./msw/demo": "./src/msw/demo/index.ts"
+  }
+}
