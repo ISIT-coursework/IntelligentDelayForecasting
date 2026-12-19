@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package idf.events.v1;
+
+import "google/protobuf/timestamp.proto";
+import "idf/decision/v1/decision.proto";
+
+// Топик idf.decision.events.v1, ключ — situation_id.
+// Производитель — core (модуль decision). Потребители — monitoring, notification.
+
+// Решение диспетчера зафиксировано.
+message DecisionRecorded {
+  string decision_id = 1;
+  string situation_id = 2;
+  string trip_id = 3;
+  string visit_id = 4;
+  idf.decision.v1.DecisionKind kind = 5;
+  // Пусто для NO_ACTION.
+  string operation_id = 6;
+  string decided_by_user_id = 7;
+  google.protobuf.Timestamp decided_at = 8;
+}
+
+// Изменилось состояние операции ТМС.
+message TmsOperationStateChanged {
+  string operation_id = 1;
+  string decision_id = 2;
+  string situation_id = 3;
+  string trip_id = 4;
+  string visit_id = 5;
+  idf.decision.v1.OperationKind kind = 6;
+  idf.decision.v1.OperationState from = 7;
+  idf.decision.v1.OperationState to = 8;
+  idf.decision.v1.TransitionSource source = 9;
+  string reason_code = 10;
+  // Для CONFIRMED переноса — подтверждённый слот.
+  string confirmed_slot_id = 11;
+  google.protobuf.Timestamp confirmed_window_start = 12;
+  google.protobuf.Timestamp confirmed_window_end = 13;
+  google.protobuf.Timestamp changed_at = 14;
+}

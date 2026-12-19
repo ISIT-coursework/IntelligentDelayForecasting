@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package idf.integration.v1;
+
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "idf/integration/v1/tms.proto";
+import "validate/validate.proto";
+
+// Отметка координат транспорта.
+message TelematicsPosition {
+  // Идентификатор события у отправителя (идемпотентность).
+  string event_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 200
+    }
+  ];
+  // Рейс, к которому привязано транспортное средство в момент наблюдения.
+  string external_trip_id = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 200
+    }
+  ];
+  double lat = 3 [(validate.rules).double = {
+    gte: -90
+    lte: 90
+  }];
+  double lon = 4 [(validate.rules).double = {
+    gte: -180
+    lte: 180
+  }];
+  // Время наблюдения (ISO 8601 со смещением).
+  string observed_at = 5 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 20
+      max_len: 40
+    }
+  ];
+  string provider = 6 [(validate.rules).string.max_len = 200];
+}
+
+message PublishPositionsRequest {
+  repeated TelematicsPosition positions = 1 [(validate.rules).repeated = {
+    min_items: 1
+    max_items: 5000
+  }];
+}
+
+message PublishPositionsResponse {
+  // Возвращаются только элементы с результатом, отличным от CREATED,
+  // чтобы не раздувать ответ на крупных пакетах.
+  repeated ItemOutcome outcomes = 1;
+  int32 accepted = 2;
+  google.protobuf.Timestamp received_at = 3;
+}

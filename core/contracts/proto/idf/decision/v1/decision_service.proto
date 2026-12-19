@@ -1,0 +1,318 @@
+syntax = "proto3";
+
+package idf.decision.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "idf/access/v1/access.proto";
+import "idf/advisory/v1/advisory.proto";
+import "idf/common/v1/common.proto";
+import "idf/decision/v1/decision.proto";
+import "idf/forecast/v1/forecast.proto";
+import "idf/trip/v1/trip.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+// Решения диспетчера и сопровождение операций ТМС (FR-09 — FR-13).
+service DecisionService {
+  // Фиксирует решение и, для PLAN_CHANGE/RECEPTION_RESCHEDULE, операцию ТМС
+  // в одной транзакции; отправка в ТМС выполняется после фиксации.
+  //
+  // Идемпотентность (R-03):
+  // - тот же idempotency_key и то же содержимое -> 200 с ранее сохранёнными
+  //   решением и операцией, без повторной отправки;
+  // - тот же ключ и другое содержимое -> 409 idempotency_key_reused;
+  // - plan_version не равен текущей версии плана -> 409 plan_version_conflict
+  //   (details.metadata.current_plan_version).
+  //
+  // Ответ возвращается после фиксации решения и ОДНОЙ синхронной попытки
+  // отправки, ограниченной decision.submit_inline_timeout (по умолчанию 5 с);
+  // дальнейшее сопровождение — фоновое.
+  rpc RecordDecision(RecordDecisionRequest) returns (RecordDecisionResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_DISPATCHER]
+    };
+    option (google.api.http) = {
+      post: "/v1/situations/{situation_id}/decisions"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Решения"
+      summary: "Зафиксировать решение"
+      operation_id: "RecordDecision"
+    };
+  }
+
+  rpc GetDecision(GetDecisionRequest) returns (GetDecisionResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/decisions/{decision_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Решения"
+      summary: "Решение"
+      operation_id: "GetDecision"
+    };
+  }
+
+  rpc ListDecisions(ListDecisionsRequest) returns (ListDecisionsResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/decisions"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Решения"
+      summary: "Список решений"
+      operation_id: "ListDecisions"
+    };
+  }
+
+  rpc GetOperation(GetOperationRequest) returns (GetOperationResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/tms-operations/{operation_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Решения"
+      summary: "Операция ТМС"
+      operation_id: "GetTmsOperation"
+    };
+  }
+
+  rpc ListOperations(ListOperationsRequest) returns (ListOperationsResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/tms-operations"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Решения"
+      summary: "Список операций ТМС"
+      operation_id: "ListTmsOperations"
+    };
+  }
+
+  // Немедленная сверка операции в состоянии UNKNOWN, ACCEPTED или PENDING.
+  // Изменяющий запрос при этом НЕ отправляется повторно.
+  rpc ReconcileOperation(ReconcileOperationRequest) returns (ReconcileOperationResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_DISPATCHER]
+    };
+    option (google.api.http) = {
+      post: "/v1/tms-operations/{operation_id}/reconcile"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Решения"
+      summary: "Сверить операцию с ТМС"
+      operation_id: "ReconcileTmsOperation"
+    };
+  }
+
+  // Полная цепочка оснований решения (FR-13): снимок, прогноз,
+  // рекомендация с источниками, операция и аудит.
+  rpc GetDecisionTrace(GetDecisionTraceRequest) returns (GetDecisionTraceResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/decisions/{decision_id}/trace"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Решения"
+      summary: "Трассировка решения"
+      operation_id: "GetDecisionTrace"
+    };
+  }
+}
+
+message RecordDecisionRequest {
+  string situation_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+
+  // UUID, генерируется клиентом один раз на экран подтверждения (U-07)
+  // и переиспользуется при повторах.
+  string idempotency_key = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+
+  // Версия плана, которую видел диспетчер.
+  int64 plan_version = 3 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).int64.gte = 1
+  ];
+
+  DecisionKind kind = 4 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+
+  // Рекомендация, рассмотренная диспетчером (если была).
+  string recommendation_id = 5 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+
+  // Обязательно и != NONE, если задан recommendation_id; иначе NONE или пусто.
+  RecommendationOutcome recommendation_outcome = 6 [(validate.rules).enum.defined_only = true];
+
+  // Ровно один вариант для PLAN_CHANGE / RECEPTION_RESCHEDULE; пусто для NO_ACTION.
+  oneof parameters {
+    PlanChangeParameters plan_change = 7;
+    RescheduleParameters reschedule = 8;
+  }
+
+  string rationale = 9 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 4000
+    }
+  ];
+
+  repeated string basis_citation_ids = 10 [(validate.rules).repeated = {
+    max_items: 50
+    items: {
+      string: {
+        min_len: 1
+        max_len: 50
+      }
+    }
+  }];
+}
+
+message RecordDecisionResponse {
+  Decision decision = 1;
+  // Пусто для NO_ACTION.
+  TmsOperation operation = 2;
+  // true — ответ на повтор команды с тем же ключом; новых записей нет.
+  bool replayed = 3;
+}
+
+message GetDecisionRequest {
+  string decision_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+}
+
+message GetDecisionResponse {
+  Decision decision = 1;
+  TmsOperation operation = 2;
+}
+
+message ListDecisionsRequest {
+  idf.common.v1.PageRequest page = 1;
+  // Хотя бы один из фильтров situation_id / trip_id обязателен.
+  string situation_id = 2 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+  string trip_id = 3 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+}
+
+message ListDecisionsResponse {
+  // От новых к старым.
+  repeated Decision decisions = 1;
+  idf.common.v1.PageResponse page = 2;
+}
+
+message GetOperationRequest {
+  string operation_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+}
+
+message GetOperationResponse {
+  TmsOperation operation = 1;
+}
+
+message ListOperationsRequest {
+  idf.common.v1.PageRequest page = 1;
+  repeated OperationState states = 2 [(validate.rules).repeated = {
+    max_items: 8
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+  string trip_id = 3 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+  string situation_id = 4 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+}
+
+message ListOperationsResponse {
+  // От новых к старым по updated_at; transitions не заполняются.
+  repeated TmsOperation operations = 1;
+  idf.common.v1.PageResponse page = 2;
+}
+
+message ReconcileOperationRequest {
+  string operation_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+}
+
+message ReconcileOperationResponse {
+  TmsOperation operation = 1;
+}
+
+message GetDecisionTraceRequest {
+  string decision_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+}
+
+message GetDecisionTraceResponse {
+  Decision decision = 1;
+  // Пусто для NO_ACTION.
+  TmsOperation operation = 2;
+  // Рекомендация с сохранёнными фрагментами и версиями документов.
+  idf.advisory.v1.Recommendation recommendation = 3;
+  // Прогноз, на который опиралась рекомендация (или последний на момент решения).
+  idf.forecast.v1.Prediction prediction = 4;
+  // Снимок рейса, по которому рассчитан прогноз.
+  idf.trip.v1.TripSnapshot snapshot = 5;
+  // Версия плана, относительно которой принято решение.
+  idf.trip.v1.PlanVersion plan_version = 6;
+  // Аудит по решению, операции и ситуации — в хронологическом порядке.
+  repeated AuditEntry audit = 7;
+}

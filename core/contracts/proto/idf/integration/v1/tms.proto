@@ -1,0 +1,332 @@
+syntax = "proto3";
+
+package idf.integration.v1;
+
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "validate/validate.proto";
+
+// Канонические сообщения входящего обмена с ТМС (IF-01 — IF-10).
+//
+// Время передаётся строкой ISO 8601 СО смещением (например
+// "2026-08-22T20:02:42+03:00") — сохраняется исходное значение и UTC (IM-05).
+// Строка без смещения отклоняется как invalid_time_format.
+
+// Результат обработки одного элемента пакета.
+enum ItemResult {
+  ITEM_RESULT_UNSPECIFIED = 0;
+  // Создан новый объект (рейс / факт / переход).
+  ITEM_RESULT_CREATED = 1;
+  // Создана новая версия существующего объекта.
+  ITEM_RESULT_UPDATED = 2;
+  // Повтор уже обработанного event_id — изменений нет (R-04).
+  ITEM_RESULT_DUPLICATE = 3;
+  // Ревизия старее принятой — проигнорирована.
+  ITEM_RESULT_STALE = 4;
+  // Элемент не прошёл проверку; см. errors.
+  ITEM_RESULT_INVALID = 5;
+  // Нет сопоставления (неизвестный рейс/посещение/request_id) — IF-05.
+  ITEM_RESULT_UNMATCHED = 6;
+}
+
+// Тип факта посещения в канонической модели.
+enum TmsVisitEventType {
+  TMS_VISIT_EVENT_TYPE_UNSPECIFIED = 0;
+  TMS_VISIT_EVENT_TYPE_ARRIVED = 1;
+  TMS_VISIT_EVENT_TYPE_UNLOADING_STARTED = 2;
+  TMS_VISIT_EVENT_TYPE_DEPARTED = 3;
+  TMS_VISIT_EVENT_TYPE_SKIPPED = 4;
+  TMS_VISIT_EVENT_TYPE_CANCELLED = 5;
+}
+
+// Статус операции в обратном уведомлении ТМС.
+enum TmsOperationStatus {
+  TMS_OPERATION_STATUS_UNSPECIFIED = 0;
+  // Технический приём.
+  TMS_OPERATION_STATUS_ACCEPTED = 1;
+  // В обработке / ожидает согласования.
+  TMS_OPERATION_STATUS_IN_PROGRESS = 2;
+  // Исполнено (для переноса — обязательно slot).
+  TMS_OPERATION_STATUS_CONFIRMED = 3;
+  // Отказ.
+  TMS_OPERATION_STATUS_REJECTED = 4;
+}
+
+message ItemError {
+  // Путь поля внутри элемента.
+  string field = 1;
+  // Класс ошибки (IF-10): invalid_input | operation_refused | temporarily_unavailable.
+  string error_class = 2;
+  // Машинный код: required, invalid_time_format, unknown_desk, revision_content_mismatch, ...
+  string code = 3;
+  string message = 4;
+}
+
+message ItemOutcome {
+  // Индекс элемента во входном пакете (с 0).
+  int32 index = 1;
+  string event_id = 2;
+  ItemResult result = 3;
+  // Локальный идентификатор затронутого объекта (trip_id, visit_id, operation_id).
+  string object_id = 4;
+  repeated ItemError errors = 5;
+}
+
+message TmsLocation {
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 500
+    }
+  ];
+  double lat = 2 [(validate.rules).double = {
+    gte: -90
+    lte: 90
+  }];
+  double lon = 3 [(validate.rules).double = {
+    gte: -180
+    lte: 180
+  }];
+  // Часовой пояс IANA; пусто — tms.default_time_zone.
+  string time_zone = 4 [(validate.rules).string.max_len = 64];
+}
+
+message TmsRecipient {
+  // Код получателя (customerID / receiver_id).
+  string code = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 100
+    }
+  ];
+  string name = 2 [(validate.rules).string.max_len = 500];
+  // Идентификатор точки приёмки у получателя в ТМС (нужен для переноса, FR-11).
+  string reception_point_code = 3 [(validate.rules).string.max_len = 100];
+}
+
+message TmsWindow {
+  string start = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 20
+      max_len: 40
+    }
+  ];
+  string end = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 20
+      max_len: 40
+    }
+  ];
+}
+
+message TmsVisit {
+  // Идентификатор посещения в ТМС, уникален внутри рейса (IF-03).
+  string external_visit_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 200
+    }
+  ];
+  // Порядковый номер с 1; в плане номера уникальны и без пропусков.
+  int32 sequence = 2 [(validate.rules).int32.gte = 1];
+  TmsRecipient recipient = 3 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).message.required = true
+  ];
+  TmsLocation location = 4 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).message.required = true
+  ];
+  // Плановое время прибытия (ISO 8601 со смещением).
+  string planned_arrival = 5 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 20
+      max_len: 40
+    }
+  ];
+  TmsWindow reception_window = 6;
+  // Подтверждённый в ТМС слот, если уже есть.
+  TmsSlot slot = 7;
+}
+
+message TmsSlot {
+  string external_slot_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 200
+    }
+  ];
+  TmsWindow window = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).message.required = true
+  ];
+}
+
+// Полный план рейса в ревизии ТМС (IF-02).
+message TmsTripPlan {
+  // Идентификатор события у отправителя; ключ идемпотентности (R-04).
+  string event_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 200
+    }
+  ];
+  string external_trip_id = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 200
+    }
+  ];
+  // Монотонная ревизия записи рейса в ТМС.
+  int64 revision = 3 [(validate.rules).int64.gte = 1];
+  // Код диспетчерского участка (Desk.code).
+  string desk_code = 4 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 100
+    }
+  ];
+  // planned | in_progress | completed | cancelled
+  string status = 5 [(validate.rules).string = {
+    in: [
+      "planned",
+      "in_progress",
+      "completed",
+      "cancelled"
+    ]
+  }];
+  string customer_name = 6 [(validate.rules).string.max_len = 200];
+  string supplier_name = 7 [(validate.rules).string.max_len = 200];
+  string gps_provider = 8 [(validate.rules).string.max_len = 200];
+  TmsLocation origin = 9 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).message.required = true
+  ];
+  double distance_km = 10 [(validate.rules).double.gt = 0];
+  string trip_start = 11 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 20
+      max_len: 40
+    }
+  ];
+  repeated TmsVisit visits = 12 [(validate.rules).repeated = {
+    min_items: 1
+    max_items: 100
+  }];
+}
+
+message TmsVisitEvent {
+  string event_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 200
+    }
+  ];
+  string external_trip_id = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 200
+    }
+  ];
+  string external_visit_id = 3 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 200
+    }
+  ];
+  TmsVisitEventType type = 4 [(validate.rules).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string occurred_at = 5 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 20
+      max_len: 40
+    }
+  ];
+}
+
+// Обратное уведомление о статусе операции, созданной core.
+message TmsOperationUpdate {
+  string event_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 200
+    }
+  ];
+  // request_id, переданный core при отправке (IF-05).
+  string request_id = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  string external_operation_id = 3 [(validate.rules).string.max_len = 200];
+  TmsOperationStatus status = 4 [(validate.rules).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Обязателен при CONFIRMED для операции переноса приёмки (IF-07).
+  TmsSlot slot = 5;
+  // Код и текст причины для REJECTED.
+  string reason_code = 6 [(validate.rules).string.max_len = 100];
+  string reason_message = 7 [(validate.rules).string.max_len = 2000];
+  string occurred_at = 8 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 20
+      max_len: 40
+    }
+  ];
+}
+
+message PublishTripPlansRequest {
+  // Пакет до 1000 рейсов (P-08). Элементы обрабатываются независимо.
+  repeated TmsTripPlan plans = 1 [(validate.rules).repeated = {
+    min_items: 1
+    max_items: 1000
+  }];
+}
+
+message PublishTripPlansResponse {
+  repeated ItemOutcome outcomes = 1;
+  google.protobuf.Timestamp received_at = 2;
+}
+
+message PublishVisitEventsRequest {
+  repeated TmsVisitEvent events = 1 [(validate.rules).repeated = {
+    min_items: 1
+    max_items: 1000
+  }];
+}
+
+message PublishVisitEventsResponse {
+  repeated ItemOutcome outcomes = 1;
+  google.protobuf.Timestamp received_at = 2;
+}
+
+message PublishOperationUpdatesRequest {
+  repeated TmsOperationUpdate updates = 1 [(validate.rules).repeated = {
+    min_items: 1
+    max_items: 500
+  }];
+}
+
+message PublishOperationUpdatesResponse {
+  repeated ItemOutcome outcomes = 1;
+  google.protobuf.Timestamp received_at = 2;
+}

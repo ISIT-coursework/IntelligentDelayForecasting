@@ -1,0 +1,100 @@
+syntax = "proto3";
+
+package idf.common.v1;
+
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "idf/access/v1/access.proto";
+import "validate/validate.proto";
+
+// Запрос страницы с курсорной пагинацией.
+message PageRequest {
+  // Размер страницы. 0 означает значение по умолчанию (50). Максимум 200.
+  int32 page_size = 1 [(validate.rules).int32 = {
+    gte: 0
+    lte: 200
+  }];
+
+  // Непрозрачный курсор из PageResponse.next_page_token предыдущего ответа.
+  // Курсор действителен только с теми же фильтрами.
+  string page_token = 2 [(validate.rules).string.max_len = 1024];
+}
+
+message PageResponse {
+  // Пусто, если страниц больше нет.
+  string next_page_token = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Географическая точка WGS-84 в градусах.
+message GeoPoint {
+  double lat = 1 [(validate.rules).double = {
+    gte: -90
+    lte: 90
+  }];
+  double lon = 2 [(validate.rules).double = {
+    gte: -180
+    lte: 180
+  }];
+}
+
+// Момент времени, полученный из внешнего источника (IM-05).
+//
+// Хранится нормализованным в UTC; исходная строка и часовой пояс места
+// сохраняются для аудита и отображения в местном времени точки.
+message SourceTime {
+  // Нормализованное значение в UTC.
+  google.protobuf.Timestamp utc = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).timestamp.required = true
+  ];
+
+  // Часовой пояс IANA места события, например Europe/Moscow. Пусто, если неизвестен.
+  string time_zone = 2 [(validate.rules).string.max_len = 64];
+
+  // Значение в том виде, в каком его передал источник (ISO 8601). Только чтение.
+  string source_value = 3 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (validate.rules).string.max_len = 64
+  ];
+}
+
+// Полуоткрытый интервал [start, end).
+message TimeWindow {
+  google.protobuf.Timestamp start = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).timestamp.required = true
+  ];
+  google.protobuf.Timestamp end = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).timestamp.required = true
+  ];
+}
+
+// Актуальность оперативных данных (R-07).
+message DataFreshness {
+  // Момент последнего получения данных системой (не момент события).
+  google.protobuf.Timestamp last_received_at = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // true, если с last_received_at прошло больше порога устаревания
+  // (настройка freshness.stale_after, по умолчанию 15 минут).
+  bool stale = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Автор действия.
+message Actor {
+  // UUID пользователя или интеграционного клиента.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string display_name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  idf.access.v1.Role role = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Ссылка на получателя груза (грузополучатель / точка приёмки).
+message RecipientRef {
+  // Локальный UUID получателя.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Код получателя во внешних системах (customerID датасета, receiver_id корпуса RAG).
+  string code = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  string name = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}

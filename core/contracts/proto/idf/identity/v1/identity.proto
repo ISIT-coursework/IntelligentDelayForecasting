@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package idf.identity.v1;
+
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "idf/access/v1/access.proto";
+import "validate/validate.proto";
+
+// Диспетчерский участок — область доступа к рейсам (FR-15, IM-04).
+// Рейс принадлежит ровно одному участку; диспетчер видит только рейсы
+// своих участков; аналитик читает рейсы всех участков.
+message Desk {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Код участка во внешней ТМС (используется при импорте рейса).
+  string code = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string name = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Профиль пользователя.
+message User {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string login = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string display_name = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Ровно одна пользовательская роль: DISPATCHER или ANALYST.
+  idf.access.v1.Role role = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Участки диспетчера. Для аналитика пусто (доступ на чтение ко всем).
+  repeated Desk desks = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Часовой пояс IANA для отображения времени пользователю.
+  string time_zone = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message LoginRequest {
+  string login = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 100
+    }
+  ];
+  string password = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 256
+    }
+  ];
+}
+
+message LoginResponse {
+  // Непрозрачный токен сеанса. Передаётся как `Authorization: Bearer <token>`.
+  // Сервер хранит только SHA-256 токена.
+  string access_token = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Абсолютный срок действия сеанса.
+  google.protobuf.Timestamp expires_at = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  User user = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message LogoutRequest {}
+
+message LogoutResponse {}
+
+message GetCurrentUserRequest {}
+
+message GetCurrentUserResponse {
+  User user = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+}

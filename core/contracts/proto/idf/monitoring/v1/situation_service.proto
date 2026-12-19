@@ -1,0 +1,119 @@
+syntax = "proto3";
+
+package idf.monitoring.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "idf/access/v1/access.proto";
+import "idf/advisory/v1/advisory.proto";
+import "idf/common/v1/common.proto";
+import "idf/decision/v1/decision.proto";
+import "idf/forecast/v1/forecast.proto";
+import "idf/monitoring/v1/situation.proto";
+import "idf/trip/v1/trip.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+// Приоритетный перечень ситуаций и карточка ситуации (FR-05, U-02, U-04, U-10).
+service SituationService {
+  // Список ситуаций по убыванию priority_score, затем по planned_arrival.
+  // По умолчанию — только OPEN и DECIDED. p95 <= 2 с (P-01).
+  rpc ListSituations(ListSituationsRequest) returns (ListSituationsResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/situations"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Ситуации"
+      summary: "Приоритетный перечень ситуаций"
+      operation_id: "ListSituations"
+    };
+  }
+
+  // Карточка ситуации одним запросом: причина приоритета, риск,
+  // актуальность данных, рекомендации и операции (U-04, P-02).
+  rpc GetSituationCard(GetSituationCardRequest) returns (GetSituationCardResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/situations/{situation_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Ситуации"
+      summary: "Карточка ситуации"
+      operation_id: "GetSituationCard"
+    };
+  }
+}
+
+message ListSituationsRequest {
+  idf.common.v1.PageRequest page = 1;
+
+  // Пусто — OPEN и DECIDED.
+  repeated SituationStatus statuses = 2 [(validate.rules).repeated = {
+    max_items: 3
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+
+  string recipient_id = 3 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+
+  string desk_id = 4 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+
+  // Минимальный уровень приоритета (включительно).
+  PriorityLevel min_priority = 5 [(validate.rules).enum.defined_only = true];
+
+  string trip_id = 6 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+}
+
+message ListSituationsResponse {
+  repeated Situation situations = 1;
+  idf.common.v1.PageResponse page = 2;
+}
+
+message GetSituationCardRequest {
+  string situation_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+}
+
+message GetSituationCardResponse {
+  Situation situation = 1;
+
+  // Рейс и посещение ситуации (текущая версия плана).
+  idf.trip.v1.Trip trip = 2;
+  idf.trip.v1.Visit visit = 3;
+  idf.trip.v1.Position last_position = 4;
+
+  // Прогноз посещения и общая оценка рейса.
+  idf.forecast.v1.VisitForecast forecast = 5;
+  idf.forecast.v1.TripAssessment trip_assessment = 6;
+
+  // Последняя рекомендация (если была).
+  idf.advisory.v1.Recommendation latest_recommendation = 7;
+
+  // Решения и операции по ситуации, от новых к старым.
+  repeated idf.decision.v1.Decision decisions = 8;
+  repeated idf.decision.v1.TmsOperation operations = 9;
+}

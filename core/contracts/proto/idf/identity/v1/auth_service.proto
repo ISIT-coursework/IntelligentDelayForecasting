@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package idf.identity.v1;
+
+import "google/api/annotations.proto";
+import "idf/access/v1/access.proto";
+import "idf/identity/v1/identity.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+// Вход и профиль пользователя.
+//
+// Учётные записи создаются CLI-командой `core admin create-user`
+// (самостоятельной регистрации нет).
+service AuthService {
+  // Проверяет логин/пароль и открывает сеанс.
+  // Ошибки: invalid_credentials (401) — одинаково для неизвестного логина
+  // и неверного пароля; user_disabled (403).
+  rpc Login(LoginRequest) returns (LoginResponse) {
+    option (idf.access.v1.access) = {authentication: AUTHENTICATION_PUBLIC};
+    option (google.api.http) = {
+      post: "/v1/auth/login"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Аутентификация"
+      summary: "Войти"
+      operation_id: "Login"
+      security: {}
+    };
+  }
+
+  // Закрывает текущий сеанс. Повторный вызов с тем же токеном вернёт 401.
+  rpc Logout(LogoutRequest) returns (LogoutResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {
+      post: "/v1/auth/logout"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Аутентификация"
+      summary: "Выйти"
+      operation_id: "Logout"
+    };
+  }
+
+  // Возвращает профиль, роль и участки текущего пользователя.
+  rpc GetCurrentUser(GetCurrentUserRequest) returns (GetCurrentUserResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/auth/me"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Аутентификация"
+      summary: "Текущий пользователь"
+      operation_id: "GetCurrentUser"
+    };
+  }
+}

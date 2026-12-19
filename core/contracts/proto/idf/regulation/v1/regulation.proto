@@ -1,0 +1,167 @@
+syntax = "proto3";
+
+package idf.regulation.v1;
+
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "google/type/date.proto";
+import "idf/common/v1/common.proto";
+
+// Формат оригинала регламента (IF-08: PDF обязателен, DOCX/XML — расширение).
+enum DocumentFormat {
+  DOCUMENT_FORMAT_UNSPECIFIED = 0;
+  // application/pdf с извлекаемым текстовым слоем.
+  DOCUMENT_FORMAT_PDF = 1;
+  // application/vnd.openxmlformats-officedocument.wordprocessingml.document
+  DOCUMENT_FORMAT_DOCX = 2;
+  // application/xml (без внешних сущностей).
+  DOCUMENT_FORMAT_XML = 3;
+  // text/markdown — для синтетического корпуса и демонстрации.
+  DOCUMENT_FORMAT_MARKDOWN = 4;
+}
+
+// Жизненный цикл версии регламента.
+//
+//   UPLOADED -> INDEXING -> INDEXED -> PUBLISHED -> WITHDRAWN
+//                  |  ^         |
+//                  v  |         v
+//            INDEX_FAILED    REJECTED
+//
+// Публикуется только INDEXED (неготовый индекс не используется как источник).
+// Сбой обработки новой версии не затрагивает ранее опубликованные (R-10).
+enum VersionStatus {
+  VERSION_STATUS_UNSPECIFIED = 0;
+  // Оригинал сохранён в хранилище файлов, задание индексации ещё не принято.
+  VERSION_STATUS_UPLOADED = 1;
+  // Задание индексации опубликовано, ждём результата.
+  VERSION_STATUS_INDEXING = 2;
+  // Индексация завершилась ошибкой; доступен повтор.
+  VERSION_STATUS_INDEX_FAILED = 3;
+  // Индекс готов; версия ожидает проверки и публикации аналитиком.
+  VERSION_STATUS_INDEXED = 4;
+  // Аналитик отклонил версию после проверки. Терминальный.
+  VERSION_STATUS_REJECTED = 5;
+  // Опубликована: используется как источник в периоде действия.
+  VERSION_STATUS_PUBLISHED = 6;
+  // Снята с действия. Терминальный. Исторические решения сохраняют ссылки.
+  VERSION_STATUS_WITHDRAWN = 7;
+}
+
+// Вид проблемы регламентов для аналитика.
+enum IssueKind {
+  ISSUE_KIND_UNSPECIFIED = 0;
+  // RAG вернул conflicting_sources: противоречие между действующими положениями.
+  ISSUE_KIND_CONFLICTING_SOURCES = 1;
+  // Для получателя в ситуации не нашлось действующего регламента.
+  ISSUE_KIND_MISSING_REGULATION = 2;
+}
+
+enum IssueStatus {
+  ISSUE_STATUS_UNSPECIFIED = 0;
+  ISSUE_STATUS_OPEN = 1;
+  ISSUE_STATUS_RESOLVED = 2;
+}
+
+// Регламент — логический документ получателя; содержание — в версиях.
+message Document {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string title = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Получатель, к которому применим регламент (обязателен; IM-06).
+  idf.common.v1.RecipientRef recipient = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Тип документа, например "reception_rules", "unloading_rules". Свободный код.
+  string document_type = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Область применения в свободной форме (регион, склад, вид груза).
+  string scope_description = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Число версий по статусам — для списка.
+  int32 published_versions = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 draft_versions = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  idf.common.v1.Actor created_by = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp created_at = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp updated_at = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Сведения об оригинале версии.
+message StoredFile {
+  string file_name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  DocumentFormat format = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string media_type = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int64 size_bytes = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Контрольная сумма оригинала (обязательна по ТЗ 3.2.4.3).
+  string sha256 = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Результат индексации версии.
+message IndexInfo {
+  // Идентификатор последнего задания индексации.
+  string job_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 attempt = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 chunk_count = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 page_count = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Имя коллекции/индекса в векторном хранилище.
+  string index_name = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp requested_at = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp completed_at = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Код и текст ошибки для INDEX_FAILED (например no_text_layer).
+  string error_code = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string error_message = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Версия регламента (FR-06).
+message DocumentVersion {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string document_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Локальный номер версии внутри документа: 1, 2, ...
+  int32 number = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Обозначение версии у получателя (например "ред. 3 от 01.02.2026").
+  // Уникально внутри документа.
+  string label = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  VersionStatus status = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Период действия: effective_to пусто — бессрочно. Даты включительно.
+  google.type.Date effective_from = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.type.Date effective_to = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  StoredFile file = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+  IndexInfo index = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  string notes = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  idf.common.v1.Actor uploaded_by = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp uploaded_at = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  idf.common.v1.Actor published_by = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp published_at = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Для REJECTED и WITHDRAWN.
+  idf.common.v1.Actor closed_by = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp closed_at = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string close_reason = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Проблема регламентов (ТЗ 3.2.4.3: конфликт активных требований виден аналитику).
+message RegulationIssue {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  IssueKind kind = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  IssueStatus status = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  idf.common.v1.RecipientRef recipient = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Версии, между положениями которых обнаружено противоречие.
+  repeated string version_ids = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Рекомендация или вопрос, при обработке которых обнаружена проблема.
+  string detected_in_recommendation_id = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string description = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp detected_at = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  idf.common.v1.Actor resolved_by = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp resolved_at = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string resolution = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+}

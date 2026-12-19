@@ -1,0 +1,5913 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "КГП — API основного сервиса",
+    "description": "HTTP/JSON API системы «Контроль грузовых перевозок». Генерируется из proto-контрактов core/contracts. Все времена — RFC 3339 в UTC; имена полей — snake_case.",
+    "version": "1.0.0"
+  },
+  "tags": [
+    {
+      "name": "Аутентификация",
+      "description": "Вход, выход и профиль текущего пользователя."
+    },
+    {
+      "name": "Рейсы",
+      "description": "Рейсы, версии плана, посещения точек, телеметрия и снимки."
+    },
+    {
+      "name": "Ситуации",
+      "description": "Приоритетный перечень ситуаций и карточка ситуации."
+    },
+    {
+      "name": "Прогнозы",
+      "description": "Вероятности задержки по точкам и общая оценка рейса."
+    },
+    {
+      "name": "Регламенты",
+      "description": "Документы, версии, индексация, публикация и проблемы регламентов."
+    },
+    {
+      "name": "Рекомендации",
+      "description": "Рекомендации по ситуации и вопросы к регламентам (RAG)."
+    },
+    {
+      "name": "Решения",
+      "description": "Решения диспетчера, операции ТМС и трассировка оснований."
+    },
+    {
+      "name": "Аналитика",
+      "description": "Агрегаты и выборки из аналитической копии (ClickHouse)."
+    },
+    {
+      "name": "Интеграция ТМС",
+      "description": "Входящие сообщения ТМС/симулятора: планы, факты, статусы операций."
+    },
+    {
+      "name": "Интеграция телематики",
+      "description": "Входящие координаты транспорта."
+    }
+  ],
+  "schemes": [
+    "http",
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/v1/analytics/delay-overview": {
+      "get": {
+        "summary": "Сводка за период",
+        "operationId": "GetDelayOverview",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetDelayOverviewResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "period.from.year",
+            "description": "Year of the date. Must be from 1 to 9999, or 0 to specify a date without\na year.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "period.from.month",
+            "description": "Month of a year. Must be from 1 to 12, or 0 to specify a year without a\nmonth and day.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "period.from.day",
+            "description": "Day of a month. Must be from 1 to 31 and valid for the year and month, or 0\nto specify a year by itself or a year and month where the day isn't\nsignificant.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "period.to.year",
+            "description": "Year of the date. Must be from 1 to 9999, or 0 to specify a date without\na year.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "period.to.month",
+            "description": "Month of a year. Must be from 1 to 12, or 0 to specify a year without a\nmonth and day.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "period.to.day",
+            "description": "Day of a month. Must be from 1 to 31 and valid for the year and month, or 0\nto specify a year by itself or a year and month where the day isn't\nsignificant.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "recipient_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "desk_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Аналитика"
+        ]
+      }
+    },
+    "/v1/analytics/prediction-quality": {
+      "get": {
+        "summary": "Качество прогнозов",
+        "operationId": "GetPredictionQuality",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetPredictionQualityResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "period.from.year",
+            "description": "Year of the date. Must be from 1 to 9999, or 0 to specify a date without\na year.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "period.from.month",
+            "description": "Month of a year. Must be from 1 to 12, or 0 to specify a year without a\nmonth and day.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "period.from.day",
+            "description": "Day of a month. Must be from 1 to 31 and valid for the year and month, or 0\nto specify a year by itself or a year and month where the day isn't\nsignificant.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "period.to.year",
+            "description": "Year of the date. Must be from 1 to 9999, or 0 to specify a date without\na year.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "period.to.month",
+            "description": "Month of a year. Must be from 1 to 12, or 0 to specify a year without a\nmonth and day.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "period.to.day",
+            "description": "Day of a month. Must be from 1 to 31 and valid for the year and month, or 0\nto specify a year by itself or a year and month where the day isn't\nsignificant.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "model_version",
+            "description": "Пусто — все версии модели за период.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "threshold",
+            "description": "Порог для матрицы ошибок; 0 — forecast.risk_threshold.",
+            "in": "query",
+            "required": false,
+            "type": "number",
+            "format": "double"
+          }
+        ],
+        "tags": [
+          "Аналитика"
+        ]
+      }
+    },
+    "/v1/analytics/visit-records": {
+      "get": {
+        "summary": "Выборка посещений",
+        "operationId": "ListVisitRecords",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListVisitRecordsResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "period.from.year",
+            "description": "Year of the date. Must be from 1 to 9999, or 0 to specify a date without\na year.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "period.from.month",
+            "description": "Month of a year. Must be from 1 to 12, or 0 to specify a year without a\nmonth and day.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "period.from.day",
+            "description": "Day of a month. Must be from 1 to 31 and valid for the year and month, or 0\nto specify a year by itself or a year and month where the day isn't\nsignificant.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "period.to.year",
+            "description": "Year of the date. Must be from 1 to 9999, or 0 to specify a date without\na year.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "period.to.month",
+            "description": "Month of a year. Must be from 1 to 12, or 0 to specify a year without a\nmonth and day.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "period.to.day",
+            "description": "Day of a month. Must be from 1 to 31 and valid for the year and month, or 0\nto specify a year by itself or a year and month where the day isn't\nsignificant.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.page_size",
+            "description": "Размер страницы. 0 означает значение по умолчанию (50). Максимум 200.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.page_token",
+            "description": "Непрозрачный курсор из PageResponse.next_page_token предыдущего ответа.\nКурсор действителен только с теми же фильтрами.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "recipient_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Аналитика"
+        ]
+      }
+    },
+    "/v1/auth/login": {
+      "post": {
+        "summary": "Войти",
+        "operationId": "Login",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1LoginResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1LoginRequest"
+            }
+          }
+        ],
+        "tags": [
+          "Аутентификация"
+        ],
+        "security": []
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "summary": "Выйти",
+        "operationId": "Logout",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1LogoutResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1LogoutRequest"
+            }
+          }
+        ],
+        "tags": [
+          "Аутентификация"
+        ]
+      }
+    },
+    "/v1/auth/me": {
+      "get": {
+        "summary": "Текущий пользователь",
+        "operationId": "GetCurrentUser",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetCurrentUserResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "tags": [
+          "Аутентификация"
+        ]
+      }
+    },
+    "/v1/decisions": {
+      "get": {
+        "summary": "Список решений",
+        "operationId": "ListDecisions",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListDecisionsResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page.page_size",
+            "description": "Размер страницы. 0 означает значение по умолчанию (50). Максимум 200.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.page_token",
+            "description": "Непрозрачный курсор из PageResponse.next_page_token предыдущего ответа.\nКурсор действителен только с теми же фильтрами.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "situation_id",
+            "description": "Хотя бы один из фильтров situation_id / trip_id обязателен.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "trip_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Решения"
+        ]
+      }
+    },
+    "/v1/decisions/{decision_id}": {
+      "get": {
+        "summary": "Решение",
+        "operationId": "GetDecision",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetDecisionResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Решения"
+        ]
+      }
+    },
+    "/v1/decisions/{decision_id}/trace": {
+      "get": {
+        "summary": "Трассировка решения",
+        "operationId": "GetDecisionTrace",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetDecisionTraceResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Решения"
+        ]
+      }
+    },
+    "/v1/integrations/telematics/positions": {
+      "post": {
+        "summary": "Передать координаты",
+        "operationId": "PublishPositions",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PublishPositionsResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1PublishPositionsRequest"
+            }
+          }
+        ],
+        "tags": [
+          "Интеграция телематики"
+        ]
+      }
+    },
+    "/v1/integrations/tms/operation-updates": {
+      "post": {
+        "summary": "Передать статусы операций",
+        "operationId": "PublishOperationUpdates",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PublishOperationUpdatesResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1PublishOperationUpdatesRequest"
+            }
+          }
+        ],
+        "tags": [
+          "Интеграция ТМС"
+        ]
+      }
+    },
+    "/v1/integrations/tms/trip-plans": {
+      "post": {
+        "summary": "Передать планы рейсов",
+        "operationId": "PublishTripPlans",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PublishTripPlansResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1PublishTripPlansRequest"
+            }
+          }
+        ],
+        "tags": [
+          "Интеграция ТМС"
+        ]
+      }
+    },
+    "/v1/integrations/tms/visit-events": {
+      "post": {
+        "summary": "Передать факты по посещениям",
+        "operationId": "PublishVisitEvents",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PublishVisitEventsResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1PublishVisitEventsRequest"
+            }
+          }
+        ],
+        "tags": [
+          "Интеграция ТМС"
+        ]
+      }
+    },
+    "/v1/recipients": {
+      "get": {
+        "summary": "Справочник получателей",
+        "operationId": "ListRecipients",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListRecipientsResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page.page_size",
+            "description": "Размер страницы. 0 означает значение по умолчанию (50). Максимум 200.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.page_token",
+            "description": "Непрозрачный курсор из PageResponse.next_page_token предыдущего ответа.\nКурсор действителен только с теми же фильтрами.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "query",
+            "description": "Поиск по подстроке кода или названия, без учёта регистра.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Рейсы"
+        ]
+      }
+    },
+    "/v1/recommendations/{recommendation_id}": {
+      "get": {
+        "summary": "Рекомендация",
+        "operationId": "GetRecommendation",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetRecommendationResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "recommendation_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Рекомендации"
+        ]
+      }
+    },
+    "/v1/regulation-answers": {
+      "post": {
+        "summary": "Задать вопрос по регламентам",
+        "operationId": "AskRegulations",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1AskRegulationsResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1AskRegulationsRequest"
+            }
+          }
+        ],
+        "tags": [
+          "Рекомендации"
+        ]
+      }
+    },
+    "/v1/regulation-issues": {
+      "get": {
+        "summary": "Проблемы регламентов",
+        "operationId": "ListRegulationIssues",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListIssuesResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page.page_size",
+            "description": "Размер страницы. 0 означает значение по умолчанию (50). Максимум 200.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.page_token",
+            "description": "Непрозрачный курсор из PageResponse.next_page_token предыдущего ответа.\nКурсор действителен только с теми же фильтрами.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "statuses",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ISSUE_STATUS_OPEN",
+                "ISSUE_STATUS_RESOLVED"
+              ]
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "recipient_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Регламенты"
+        ]
+      }
+    },
+    "/v1/regulation-issues/{issue_id}/resolve": {
+      "post": {
+        "summary": "Закрыть проблему",
+        "operationId": "ResolveRegulationIssue",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ResolveIssueResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "issue_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/RegulationServiceResolveIssueBody"
+            }
+          }
+        ],
+        "tags": [
+          "Регламенты"
+        ]
+      }
+    },
+    "/v1/regulation-search": {
+      "post": {
+        "summary": "Найти положения регламентов",
+        "operationId": "SearchRegulations",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1SearchRegulationsResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1SearchRegulationsRequest"
+            }
+          }
+        ],
+        "tags": [
+          "Рекомендации"
+        ]
+      }
+    },
+    "/v1/regulations": {
+      "get": {
+        "summary": "Список регламентов",
+        "operationId": "ListRegulationDocuments",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListDocumentsResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page.page_size",
+            "description": "Размер страницы. 0 означает значение по умолчанию (50). Максимум 200.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.page_token",
+            "description": "Непрозрачный курсор из PageResponse.next_page_token предыдущего ответа.\nКурсор действителен только с теми же фильтрами.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "recipient_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "document_type",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "title_query",
+            "description": "Поиск по подстроке названия, без учёта регистра.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Регламенты"
+        ]
+      },
+      "post": {
+        "summary": "Создать регламент",
+        "operationId": "CreateRegulationDocument",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateDocumentResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateDocumentRequest"
+            }
+          }
+        ],
+        "tags": [
+          "Регламенты"
+        ]
+      }
+    },
+    "/v1/regulations/{document_id}": {
+      "get": {
+        "summary": "Регламент",
+        "operationId": "GetRegulationDocument",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetDocumentResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Регламенты"
+        ]
+      }
+    },
+    "/v1/regulations/{document_id}/versions": {
+      "get": {
+        "summary": "Версии регламента",
+        "operationId": "ListRegulationVersions",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListVersionsResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "page.page_size",
+            "description": "Размер страницы. 0 означает значение по умолчанию (50). Максимум 200.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.page_token",
+            "description": "Непрозрачный курсор из PageResponse.next_page_token предыдущего ответа.\nКурсор действителен только с теми же фильтрами.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "statuses",
+            "description": "Фильтр по статусам (любой из). Для диспетчера принудительно PUBLISHED.\n\n - VERSION_STATUS_UPLOADED: Оригинал сохранён в хранилище файлов, задание индексации ещё не принято.\n - VERSION_STATUS_INDEXING: Задание индексации опубликовано, ждём результата.\n - VERSION_STATUS_INDEX_FAILED: Индексация завершилась ошибкой; доступен повтор.\n - VERSION_STATUS_INDEXED: Индекс готов; версия ожидает проверки и публикации аналитиком.\n - VERSION_STATUS_REJECTED: Аналитик отклонил версию после проверки. Терминальный.\n - VERSION_STATUS_PUBLISHED: Опубликована: используется как источник в периоде действия.\n - VERSION_STATUS_WITHDRAWN: Снята с действия. Терминальный. Исторические решения сохраняют ссылки.",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "VERSION_STATUS_UPLOADED",
+                "VERSION_STATUS_INDEXING",
+                "VERSION_STATUS_INDEX_FAILED",
+                "VERSION_STATUS_INDEXED",
+                "VERSION_STATUS_REJECTED",
+                "VERSION_STATUS_PUBLISHED",
+                "VERSION_STATUS_WITHDRAWN"
+              ]
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "tags": [
+          "Регламенты"
+        ]
+      },
+      "post": {
+        "summary": "Загрузить версию",
+        "operationId": "UploadRegulationVersion",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UploadVersionResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/RegulationServiceUploadVersionBody"
+            }
+          }
+        ],
+        "tags": [
+          "Регламенты"
+        ]
+      }
+    },
+    "/v1/regulations/{document_id}/versions/{version_id}": {
+      "get": {
+        "summary": "Версия регламента",
+        "operationId": "GetRegulationVersion",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetVersionResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Регламенты"
+        ]
+      }
+    },
+    "/v1/regulations/{document_id}/versions/{version_id}/file": {
+      "get": {
+        "summary": "Скачать оригинал версии",
+        "operationId": "DownloadRegulationVersionFile",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/apiHttpBody"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Регламенты"
+        ],
+        "produces": [
+          "application/octet-stream"
+        ]
+      }
+    },
+    "/v1/regulations/{document_id}/versions/{version_id}/publish": {
+      "post": {
+        "summary": "Опубликовать версию",
+        "operationId": "PublishRegulationVersion",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PublishVersionResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/RegulationServicePublishVersionBody"
+            }
+          }
+        ],
+        "tags": [
+          "Регламенты"
+        ]
+      }
+    },
+    "/v1/regulations/{document_id}/versions/{version_id}/reindex": {
+      "post": {
+        "summary": "Повторить индексацию",
+        "operationId": "RetryRegulationIndexing",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RetryIndexingResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/RegulationServiceRetryIndexingBody"
+            }
+          }
+        ],
+        "tags": [
+          "Регламенты"
+        ]
+      }
+    },
+    "/v1/regulations/{document_id}/versions/{version_id}/reject": {
+      "post": {
+        "summary": "Отклонить версию",
+        "operationId": "RejectRegulationVersion",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RejectVersionResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/RegulationServiceRejectVersionBody"
+            }
+          }
+        ],
+        "tags": [
+          "Регламенты"
+        ]
+      }
+    },
+    "/v1/regulations/{document_id}/versions/{version_id}/withdraw": {
+      "post": {
+        "summary": "Снять версию с действия",
+        "operationId": "WithdrawRegulationVersion",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1WithdrawVersionResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/RegulationServiceWithdrawVersionBody"
+            }
+          }
+        ],
+        "tags": [
+          "Регламенты"
+        ]
+      }
+    },
+    "/v1/situations": {
+      "get": {
+        "summary": "Приоритетный перечень ситуаций",
+        "operationId": "ListSituations",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListSituationsResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page.page_size",
+            "description": "Размер страницы. 0 означает значение по умолчанию (50). Максимум 200.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.page_token",
+            "description": "Непрозрачный курсор из PageResponse.next_page_token предыдущего ответа.\nКурсор действителен только с теми же фильтрами.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "statuses",
+            "description": "Пусто — OPEN и DECIDED.\n\n - SITUATION_STATUS_OPEN: Требует рассмотрения диспетчером.\n - SITUATION_STATUS_DECIDED: Диспетчер принял решение; ждём результата операции ТМС (если есть).\n - SITUATION_STATUS_CLOSED: Закрыта: решение без операции, операция завершена, посещение завершено/отменено.",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "SITUATION_STATUS_OPEN",
+                "SITUATION_STATUS_DECIDED",
+                "SITUATION_STATUS_CLOSED"
+              ]
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "recipient_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "desk_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "min_priority",
+            "description": "Минимальный уровень приоритета (включительно).",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "enum": [
+              "PRIORITY_LEVEL_LOW",
+              "PRIORITY_LEVEL_MEDIUM",
+              "PRIORITY_LEVEL_HIGH",
+              "PRIORITY_LEVEL_CRITICAL"
+            ]
+          },
+          {
+            "name": "trip_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Ситуации"
+        ]
+      }
+    },
+    "/v1/situations/{situation_id}": {
+      "get": {
+        "summary": "Карточка ситуации",
+        "operationId": "GetSituationCard",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetSituationCardResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "situation_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Ситуации"
+        ]
+      }
+    },
+    "/v1/situations/{situation_id}/decisions": {
+      "post": {
+        "summary": "Зафиксировать решение",
+        "description": "Идемпотентность (R-03):\n- тот же idempotency_key и то же содержимое -\u003e 200 с ранее сохранёнными\n  решением и операцией, без повторной отправки;\n- тот же ключ и другое содержимое -\u003e 409 idempotency_key_reused;\n- plan_version не равен текущей версии плана -\u003e 409 plan_version_conflict\n  (details.metadata.current_plan_version).\n\nОтвет возвращается после фиксации решения и ОДНОЙ синхронной попытки\nотправки, ограниченной decision.submit_inline_timeout (по умолчанию 5 с);\nдальнейшее сопровождение — фоновое.",
+        "operationId": "RecordDecision",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RecordDecisionResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "situation_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/DecisionServiceRecordDecisionBody"
+            }
+          }
+        ],
+        "tags": [
+          "Решения"
+        ]
+      }
+    },
+    "/v1/situations/{situation_id}/recommendations": {
+      "get": {
+        "summary": "Рекомендации по ситуации",
+        "operationId": "ListRecommendations",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListRecommendationsResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "situation_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "page.page_size",
+            "description": "Размер страницы. 0 означает значение по умолчанию (50). Максимум 200.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.page_token",
+            "description": "Непрозрачный курсор из PageResponse.next_page_token предыдущего ответа.\nКурсор действителен только с теми же фильтрами.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Рекомендации"
+        ]
+      },
+      "post": {
+        "summary": "Сформировать рекомендацию",
+        "operationId": "CreateRecommendation",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateRecommendationResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "situation_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AdvisoryServiceCreateRecommendationBody"
+            }
+          }
+        ],
+        "tags": [
+          "Рекомендации"
+        ]
+      }
+    },
+    "/v1/snapshots/{snapshot_id}": {
+      "get": {
+        "summary": "Снимок рейса",
+        "operationId": "GetSnapshot",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetSnapshotResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "snapshot_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Рейсы"
+        ]
+      }
+    },
+    "/v1/tms-operations": {
+      "get": {
+        "summary": "Список операций ТМС",
+        "operationId": "ListTmsOperations",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListOperationsResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page.page_size",
+            "description": "Размер страницы. 0 означает значение по умолчанию (50). Максимум 200.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.page_token",
+            "description": "Непрозрачный курсор из PageResponse.next_page_token предыдущего ответа.\nКурсор действителен только с теми же фильтрами.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "states",
+            "description": " - OPERATION_STATE_PREPARED: Подготовлена и зафиксирована вместе с решением; ещё не отправлялась.\n - OPERATION_STATE_SENDING: Отправка начата (сохранено ДО сетевого вызова). После рестарта\nSENDING трактуется как UNKNOWN и требует сверки (R-08).\n - OPERATION_STATE_ACCEPTED: ТМС технически приняла запрос (например HTTP 202). Не исполнение.\n - OPERATION_STATE_PENDING: ТМС сообщила, что запрос в обработке/ожидает согласования.\n - OPERATION_STATE_CONFIRMED: Связанное подтверждение исполнения получено (для переноса — со слотом).\n - OPERATION_STATE_REJECTED: ТМС отказала в исполнении.\n - OPERATION_STATE_UNKNOWN: Исход неизвестен: повтор изменяющего запроса запрещён до сверки.\n - OPERATION_STATE_FAILED: Не отправлена и гарантированно не доставлена (исчерпаны попытки\nдо установления соединения или ТМС отклонила формат до приёма).",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "OPERATION_STATE_PREPARED",
+                "OPERATION_STATE_SENDING",
+                "OPERATION_STATE_ACCEPTED",
+                "OPERATION_STATE_PENDING",
+                "OPERATION_STATE_CONFIRMED",
+                "OPERATION_STATE_REJECTED",
+                "OPERATION_STATE_UNKNOWN",
+                "OPERATION_STATE_FAILED"
+              ]
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "trip_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "situation_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Решения"
+        ]
+      }
+    },
+    "/v1/tms-operations/{operation_id}": {
+      "get": {
+        "summary": "Операция ТМС",
+        "operationId": "GetTmsOperation",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetOperationResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "operation_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Решения"
+        ]
+      }
+    },
+    "/v1/tms-operations/{operation_id}/reconcile": {
+      "post": {
+        "summary": "Сверить операцию с ТМС",
+        "operationId": "ReconcileTmsOperation",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ReconcileOperationResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "operation_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/DecisionServiceReconcileOperationBody"
+            }
+          }
+        ],
+        "tags": [
+          "Решения"
+        ]
+      }
+    },
+    "/v1/trips": {
+      "get": {
+        "summary": "Список рейсов",
+        "operationId": "ListTrips",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListTripsResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page.page_size",
+            "description": "Размер страницы. 0 означает значение по умолчанию (50). Максимум 200.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.page_token",
+            "description": "Непрозрачный курсор из PageResponse.next_page_token предыдущего ответа.\nКурсор действителен только с теми же фильтрами.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "statuses",
+            "description": "Фильтр по статусам (любой из). Пусто — все.\n\n - TRIP_STATUS_PLANNED: План получен, движение не началось.\n - TRIP_STATUS_IN_PROGRESS: Рейс выполняется (есть отметка начала или телеметрия после trip_start).\n - TRIP_STATUS_COMPLETED: Все посещения завершены, пропущены или отменены.\n - TRIP_STATUS_CANCELLED: Рейс отменён в ТМС.",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "TRIP_STATUS_PLANNED",
+                "TRIP_STATUS_IN_PROGRESS",
+                "TRIP_STATUS_COMPLETED",
+                "TRIP_STATUS_CANCELLED"
+              ]
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "desk_id",
+            "description": "Фильтр по участку (должен быть доступен пользователю).",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "recipient_id",
+            "description": "Рейсы, у которых есть посещение этого получателя.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "external_trip_id_prefix",
+            "description": "Поиск по префиксу external_trip_id.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Рейсы"
+        ]
+      }
+    },
+    "/v1/trips/{trip_id}": {
+      "get": {
+        "summary": "Карточка рейса",
+        "operationId": "GetTrip",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetTripResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Рейсы"
+        ]
+      }
+    },
+    "/v1/trips/{trip_id}/forecast": {
+      "get": {
+        "summary": "Прогноз по рейсу",
+        "operationId": "GetTripForecast",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetTripForecastResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Прогнозы"
+        ]
+      }
+    },
+    "/v1/trips/{trip_id}/forecast/refresh": {
+      "post": {
+        "summary": "Обновить прогноз рейса",
+        "operationId": "RefreshTripForecast",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RefreshTripForecastResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ForecastServiceRefreshTripForecastBody"
+            }
+          }
+        ],
+        "tags": [
+          "Прогнозы"
+        ]
+      }
+    },
+    "/v1/trips/{trip_id}/plan-versions": {
+      "get": {
+        "summary": "История версий плана",
+        "operationId": "ListPlanVersions",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListPlanVersionsResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "page.page_size",
+            "description": "Размер страницы. 0 означает значение по умолчанию (50). Максимум 200.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.page_token",
+            "description": "Непрозрачный курсор из PageResponse.next_page_token предыдущего ответа.\nКурсор действителен только с теми же фильтрами.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Рейсы"
+        ]
+      }
+    },
+    "/v1/trips/{trip_id}/plan-versions/{version}": {
+      "get": {
+        "summary": "Версия плана",
+        "operationId": "GetPlanVersion",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetPlanVersionResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          }
+        ],
+        "tags": [
+          "Рейсы"
+        ]
+      }
+    },
+    "/v1/trips/{trip_id}/positions": {
+      "get": {
+        "summary": "Телеметрия рейса",
+        "operationId": "ListPositions",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListPositionsResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "page.page_size",
+            "description": "Размер страницы. 0 означает значение по умолчанию (50). Максимум 200.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.page_token",
+            "description": "Непрозрачный курсор из PageResponse.next_page_token предыдущего ответа.\nКурсор действителен только с теми же фильтрами.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Рейсы"
+        ]
+      }
+    },
+    "/v1/trips/{trip_id}/visits/{visit_id}/predictions": {
+      "get": {
+        "summary": "История прогнозов посещения",
+        "operationId": "ListVisitPredictions",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListVisitPredictionsResponse"
+            }
+          },
+          "Error": {
+            "description": "Ошибка API.",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "visit_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "page.page_size",
+            "description": "Размер страницы. 0 означает значение по умолчанию (50). Максимум 200.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.page_token",
+            "description": "Непрозрачный курсор из PageResponse.next_page_token предыдущего ответа.\nКурсор действителен только с теми же фильтрами.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Прогнозы"
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "AdvisoryServiceCreateRecommendationBody": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string",
+          "description": "Уточняющий вопрос диспетчера. Пусто — вопрос по шаблону\nadvisory.default_question_template."
+        },
+        "confirmed_expected_arrival": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Подтверждённое ожидаемое время прибытия (например, сообщил водитель).\nНе выводится из вероятности; передаётся RAG как expected_arrival."
+        }
+      }
+    },
+    "DecisionServiceReconcileOperationBody": {
+      "type": "object"
+    },
+    "DecisionServiceRecordDecisionBody": {
+      "type": "object",
+      "properties": {
+        "idempotency_key": {
+          "type": "string",
+          "description": "UUID, генерируется клиентом один раз на экран подтверждения (U-07)\nи переиспользуется при повторах."
+        },
+        "plan_version": {
+          "type": "string",
+          "format": "int64",
+          "description": "Версия плана, которую видел диспетчер."
+        },
+        "kind": {
+          "$ref": "#/definitions/v1DecisionKind"
+        },
+        "recommendation_id": {
+          "type": "string",
+          "description": "Рекомендация, рассмотренная диспетчером (если была)."
+        },
+        "recommendation_outcome": {
+          "$ref": "#/definitions/v1RecommendationOutcome",
+          "description": "Обязательно и != NONE, если задан recommendation_id; иначе NONE или пусто."
+        },
+        "plan_change": {
+          "$ref": "#/definitions/v1PlanChangeParameters"
+        },
+        "reschedule": {
+          "$ref": "#/definitions/v1RescheduleParameters"
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "basis_citation_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "idempotency_key",
+        "plan_version",
+        "kind",
+        "rationale"
+      ]
+    },
+    "ForecastServiceRefreshTripForecastBody": {
+      "type": "object"
+    },
+    "RegulationServicePublishVersionBody": {
+      "type": "object"
+    },
+    "RegulationServiceRejectVersionBody": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
+      ]
+    },
+    "RegulationServiceResolveIssueBody": {
+      "type": "object",
+      "properties": {
+        "resolution": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "resolution"
+      ]
+    },
+    "RegulationServiceRetryIndexingBody": {
+      "type": "object"
+    },
+    "RegulationServiceUploadVersionBody": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "effective_from": {
+          "$ref": "#/definitions/typeDate"
+        },
+        "effective_to": {
+          "$ref": "#/definitions/typeDate",
+          "description": "Пусто — бессрочно. Если задано, effective_to \u003e= effective_from."
+        },
+        "file_name": {
+          "type": "string"
+        },
+        "format": {
+          "$ref": "#/definitions/v1DocumentFormat",
+          "description": "Заявленный формат. Сервер дополнительно проверяет сигнатуру содержимого."
+        },
+        "content": {
+          "type": "string",
+          "format": "byte",
+          "description": "Содержимое файла; в JSON — base64. Максимум 10 МиБ."
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "effective_from",
+        "file_name",
+        "format",
+        "content"
+      ]
+    },
+    "RegulationServiceWithdrawVersionBody": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
+      ]
+    },
+    "apiHttpBody": {
+      "type": "object",
+      "properties": {
+        "content_type": {
+          "type": "string",
+          "description": "The HTTP Content-Type header value specifying the content type of the body."
+        },
+        "data": {
+          "type": "string",
+          "format": "byte",
+          "description": "The HTTP request/response body as raw binary."
+        },
+        "extensions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/protobufAny"
+          },
+          "description": "Application specific response metadata. Must be set in the first response\nfor streaming APIs."
+        }
+      },
+      "description": "Message that represents an arbitrary HTTP body. It should only be used for\npayload formats that can't be represented as JSON, such as raw binary or\nan HTML page.\n\n\nThis message can be used both in streaming and non-streaming API methods in\nthe request as well as the response.\n\nIt can be used as a top-level request field, which is convenient if one\nwants to extract parameters from either the URL or HTTP template into the\nrequest fields and also want access to the raw HTTP body.\n\nExample:\n\n    message GetResourceRequest {\n      // A unique request id.\n      string request_id = 1;\n\n      // The raw HTTP body is bound to this field.\n      google.api.HttpBody http_body = 2;\n\n    }\n\n    service ResourceService {\n      rpc GetResource(GetResourceRequest)\n        returns (google.api.HttpBody);\n      rpc UpdateResource(google.api.HttpBody)\n        returns (google.protobuf.Empty);\n\n    }\n\nExample with streaming methods:\n\n    service CaldavService {\n      rpc GetCalendar(stream google.api.HttpBody)\n        returns (stream google.api.HttpBody);\n      rpc UpdateCalendar(stream google.api.HttpBody)\n        returns (stream google.api.HttpBody);\n\n    }\n\nUse of this type only changes how the request and response bodies are\nhandled, all other features will continue to work unchanged."
+    },
+    "protobufAny": {
+      "type": "object",
+      "properties": {
+        "@type": {
+          "type": "string",
+          "description": "A URL/resource name that uniquely identifies the type of the serialized\nprotocol buffer message. This string must contain at least\none \"/\" character. The last segment of the URL's path must represent\nthe fully qualified name of the type (as in\n`path/google.protobuf.Duration`). The name should be in a canonical form\n(e.g., leading \".\" is not accepted).\n\nIn practice, teams usually precompile into the binary all types that they\nexpect it to use in the context of Any. However, for URLs which use the\nscheme `http`, `https`, or no scheme, one can optionally set up a type\nserver that maps type URLs to message definitions as follows:\n\n* If no scheme is provided, `https` is assumed.\n* An HTTP GET on the URL must yield a [google.protobuf.Type][]\n  value in binary format, or produce an error.\n* Applications are allowed to cache lookup results based on the\n  URL, or have them precompiled into a binary to avoid any\n  lookup. Therefore, binary compatibility needs to be preserved\n  on changes to types. (Use versioned type names to manage\n  breaking changes.)\n\nNote: this functionality is not currently available in the official\nprotobuf release, and it is not used for type URLs beginning with\ntype.googleapis.com. As of May 2023, there are no widely used type server\nimplementations and no plans to implement one.\n\nSchemes other than `http`, `https` (or the empty scheme) might be\nused with implementation specific semantics."
+        }
+      },
+      "additionalProperties": {},
+      "description": "`Any` contains an arbitrary serialized protocol buffer message along with a\nURL that describes the type of the serialized message.\n\nProtobuf library provides support to pack/unpack Any values in the form\nof utility functions or additional generated methods of the Any type.\n\nExample 1: Pack and unpack a message in C++.\n\n    Foo foo = ...;\n    Any any;\n    any.PackFrom(foo);\n    ...\n    if (any.UnpackTo(\u0026foo)) {\n      ...\n    }\n\nExample 2: Pack and unpack a message in Java.\n\n    Foo foo = ...;\n    Any any = Any.pack(foo);\n    ...\n    if (any.is(Foo.class)) {\n      foo = any.unpack(Foo.class);\n    }\n    // or ...\n    if (any.isSameTypeAs(Foo.getDefaultInstance())) {\n      foo = any.unpack(Foo.getDefaultInstance());\n    }\n\n Example 3: Pack and unpack a message in Python.\n\n    foo = Foo(...)\n    any = Any()\n    any.Pack(foo)\n    ...\n    if any.Is(Foo.DESCRIPTOR):\n      any.Unpack(foo)\n      ...\n\n Example 4: Pack and unpack a message in Go\n\n     foo := \u0026pb.Foo{...}\n     any, err := anypb.New(foo)\n     if err != nil {\n       ...\n     }\n     ...\n     foo := \u0026pb.Foo{}\n     if err := any.UnmarshalTo(foo); err != nil {\n       ...\n     }\n\nThe pack methods provided by protobuf library will by default use\n'type.googleapis.com/full.type.name' as the type URL and the unpack\nmethods only use the fully qualified type name after the last '/'\nin the type URL, for example \"foo.bar.com/x/y.z\" will yield type\nname \"y.z\".\n\nJSON\n====\nThe JSON representation of an `Any` value uses the regular\nrepresentation of the deserialized, embedded message, with an\nadditional field `@type` which contains the type URL. Example:\n\n    package google.profile;\n    message Person {\n      string first_name = 1;\n      string last_name = 2;\n    }\n\n    {\n      \"@type\": \"type.googleapis.com/google.profile.Person\",\n      \"firstName\": \u003cstring\u003e,\n      \"lastName\": \u003cstring\u003e\n    }\n\nIf the embedded message type is well-known and has a custom JSON\nrepresentation, that representation will be embedded adding a field\n`value` which holds the custom JSON in addition to the `@type`\nfield. Example (for message [google.protobuf.Duration][]):\n\n    {\n      \"@type\": \"type.googleapis.com/google.protobuf.Duration\",\n      \"value\": \"1.212s\"\n    }"
+    },
+    "rpcStatus": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/protobufAny"
+          }
+        }
+      }
+    },
+    "tripV1Location": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Код или название места во внешней системе (Origin_Location / Destination_Location).",
+          "readOnly": true
+        },
+        "point": {
+          "$ref": "#/definitions/v1GeoPoint",
+          "readOnly": true
+        },
+        "time_zone": {
+          "type": "string",
+          "description": "Часовой пояс IANA места.",
+          "readOnly": true
+        }
+      },
+      "description": "Место (точка маршрута)."
+    },
+    "typeDate": {
+      "type": "object",
+      "properties": {
+        "year": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Year of the date. Must be from 1 to 9999, or 0 to specify a date without\na year."
+        },
+        "month": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Month of a year. Must be from 1 to 12, or 0 to specify a year without a\nmonth and day."
+        },
+        "day": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Day of a month. Must be from 1 to 31 and valid for the year and month, or 0\nto specify a year by itself or a year and month where the day isn't\nsignificant."
+        }
+      },
+      "description": "* A full date, with non-zero year, month, and day values.\n* A month and day, with a zero year (for example, an anniversary).\n* A year on its own, with a zero month and a zero day.\n* A year and month, with a zero day (for example, a credit card expiration\n  date).\n\nRelated types:\n\n* [google.type.TimeOfDay][google.type.TimeOfDay]\n* [google.type.DateTime][google.type.DateTime]\n* [google.protobuf.Timestamp][google.protobuf.Timestamp]",
+      "title": "Represents a whole or partial calendar date, such as a birthday. The time of\nday and time zone are either specified elsewhere or are insignificant. The\ndate is relative to the Gregorian Calendar. This can represent one of the\nfollowing:"
+    },
+    "v1APIError": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Стабильный snake_case код, например plan_version_conflict."
+        },
+        "message": {
+          "type": "string",
+          "description": "Человекочитаемое сообщение на русском языке. Не содержит секретов,\nSQL, стеков и внутренних адресов."
+        },
+        "details": {
+          "$ref": "#/definitions/v1ErrorDetails"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ]
+    },
+    "v1ActionKind": {
+      "type": "string",
+      "enum": [
+        "ACTION_KIND_PLAN_CHANGE",
+        "ACTION_KIND_RECEPTION_RESCHEDULE",
+        "ACTION_KIND_NOTIFY_RECIPIENT",
+        "ACTION_KIND_NO_ACTION",
+        "ACTION_KIND_OTHER"
+      ],
+      "description": "Вид предлагаемого действия.\n\n - ACTION_KIND_PLAN_CHANGE: Изменить план рейса в ТМС (FR-10).\n - ACTION_KIND_RECEPTION_RESCHEDULE: Запросить перенос приёмки (FR-11).\n - ACTION_KIND_NOTIFY_RECIPIENT: Уведомить получателя по процедуре регламента (выполняется вне системы).\n - ACTION_KIND_NO_ACTION: Действий не требуется, наблюдать.\n - ACTION_KIND_OTHER: Иное действие, описанное текстом."
+    },
+    "v1Actor": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "UUID пользователя или интеграционного клиента.",
+          "readOnly": true
+        },
+        "display_name": {
+          "type": "string",
+          "readOnly": true
+        },
+        "role": {
+          "$ref": "#/definitions/v1Role",
+          "readOnly": true
+        }
+      },
+      "description": "Автор действия."
+    },
+    "v1AnswerStatus": {
+      "type": "string",
+      "enum": [
+        "ANSWER_STATUS_GROUNDED",
+        "ANSWER_STATUS_INSUFFICIENT_CONTEXT",
+        "ANSWER_STATUS_CONFLICTING_SOURCES",
+        "ANSWER_STATUS_NO_SOURCES",
+        "ANSWER_STATUS_SEARCH_ONLY",
+        "ANSWER_STATUS_UNAVAILABLE"
+      ],
+      "description": "Итоговый статус ответа по регламентам (FR-07, FR-08, R-06).\n\n - ANSWER_STATUS_GROUNDED: Ответ сформирован и все ссылки указывают на разрешённые версии.\n - ANSWER_STATUS_INSUFFICIENT_CONTEXT: Недостаточно сведений ситуации; см. missing_information.\n - ANSWER_STATUS_CONFLICTING_SOURCES: Положения противоречат друг другу; показаны обе стороны,\nсоздаётся проблема регламентов для аналитика.\n - ANSWER_STATUS_NO_SOURCES: В разрешённых версиях нет подходящих положений.\n - ANSWER_STATUS_SEARCH_ONLY: Генерация недоступна; возвращены только найденные фрагменты\n(без текста ответа). Не является подтверждённой рекомендацией.\n - ANSWER_STATUS_UNAVAILABLE: Поиск недоступен: подтверждённых оснований нет (R-06)."
+    },
+    "v1AskRegulationsRequest": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "recipient_id": {
+          "type": "string",
+          "description": "Получатель обязателен: поиск ограничен его регламентами (IM-06)."
+        },
+        "as_of": {
+          "$ref": "#/definitions/typeDate",
+          "description": "Дата, на которую версии должны действовать. Пусто — сегодня (UTC)."
+        }
+      },
+      "required": [
+        "question",
+        "recipient_id"
+      ]
+    },
+    "v1AskRegulationsResponse": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/definitions/v1AnswerStatus"
+        },
+        "answer": {
+          "type": "string"
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Citation"
+          }
+        },
+        "missing_information": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rag_request_id": {
+          "type": "string"
+        }
+      }
+    },
+    "v1AuditEntry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "action": {
+          "type": "string",
+          "description": "Например decision.recorded, tms_operation.state_changed.",
+          "readOnly": true
+        },
+        "object_type": {
+          "type": "string",
+          "readOnly": true
+        },
+        "object_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "actor": {
+          "$ref": "#/definitions/v1Actor",
+          "readOnly": true
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "summary": {
+          "type": "string",
+          "description": "Краткое описание изменения.",
+          "readOnly": true
+        }
+      },
+      "description": "Запись журнала аудита."
+    },
+    "v1CalibrationBin": {
+      "type": "object",
+      "properties": {
+        "lower": {
+          "type": "number",
+          "format": "double"
+        },
+        "upper": {
+          "type": "number",
+          "format": "double"
+        },
+        "count": {
+          "type": "string",
+          "format": "int64"
+        },
+        "mean_predicted": {
+          "type": "number",
+          "format": "double"
+        },
+        "observed_rate": {
+          "type": "number",
+          "format": "double"
+        }
+      }
+    },
+    "v1Citation": {
+      "type": "object",
+      "properties": {
+        "citation_id": {
+          "type": "string",
+          "description": "Идентификатор ссылки внутри ответа, например \"S1\".",
+          "readOnly": true
+        },
+        "document_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "version_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "version_label": {
+          "type": "string",
+          "readOnly": true
+        },
+        "document_title": {
+          "type": "string",
+          "readOnly": true
+        },
+        "section_path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Путь разделов, например [\"4. Опоздание\", \"4.2 Перенос визита\"].",
+          "readOnly": true
+        },
+        "section_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "text": {
+          "type": "string",
+          "description": "Текст фрагмента, сохранённый на момент ответа (P-07, FR-13).",
+          "readOnly": true
+        }
+      },
+      "description": "Подтверждающий фрагмент регламента."
+    },
+    "v1ConfirmedSlot": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/definitions/v1SlotStatus",
+          "readOnly": true
+        },
+        "external_slot_id": {
+          "type": "string",
+          "description": "Идентификатор слота в ТМС.",
+          "readOnly": true
+        },
+        "window": {
+          "$ref": "#/definitions/v1TimeWindow",
+          "readOnly": true
+        },
+        "confirmed_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "tms_operation_id": {
+          "type": "string",
+          "description": "Операция ТМС, подтверждение которой установило слот (если есть).",
+          "readOnly": true
+        }
+      },
+      "description": "Подтверждённый слот приёмки. Отличается от предложенного интервала\nв решении диспетчера: появляется только из подтверждения ТМС."
+    },
+    "v1CreateDocumentRequest": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "recipient_id": {
+          "type": "string",
+          "description": "Локальный UUID получателя."
+        },
+        "document_type": {
+          "type": "string"
+        },
+        "scope_description": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "recipient_id",
+        "document_type"
+      ]
+    },
+    "v1CreateDocumentResponse": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "$ref": "#/definitions/v1Document"
+        }
+      }
+    },
+    "v1CreateRecommendationResponse": {
+      "type": "object",
+      "properties": {
+        "recommendation": {
+          "$ref": "#/definitions/v1Recommendation"
+        }
+      }
+    },
+    "v1DataFreshness": {
+      "type": "object",
+      "properties": {
+        "last_received_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Момент последнего получения данных системой (не момент события).",
+          "readOnly": true
+        },
+        "stale": {
+          "type": "boolean",
+          "description": "true, если с last_received_at прошло больше порога устаревания\n(настройка freshness.stale_after, по умолчанию 15 минут).",
+          "readOnly": true
+        }
+      },
+      "description": "Актуальность оперативных данных (R-07)."
+    },
+    "v1Decision": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "situation_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "trip_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "visit_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "plan_version": {
+          "type": "string",
+          "format": "int64",
+          "description": "Версия плана, относительно которой принято решение.",
+          "readOnly": true
+        },
+        "kind": {
+          "$ref": "#/definitions/v1DecisionKind",
+          "readOnly": true
+        },
+        "recommendation_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "recommendation_outcome": {
+          "$ref": "#/definitions/v1RecommendationOutcome",
+          "readOnly": true
+        },
+        "plan_change": {
+          "$ref": "#/definitions/v1PlanChangeParameters"
+        },
+        "reschedule": {
+          "$ref": "#/definitions/v1RescheduleParameters"
+        },
+        "rationale": {
+          "type": "string",
+          "description": "Обоснование диспетчера.",
+          "readOnly": true
+        },
+        "basis_citation_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ссылки рекомендации, выбранные диспетчером как основание (Citation.citation_id).",
+          "readOnly": true
+        },
+        "decided_by": {
+          "$ref": "#/definitions/v1Actor",
+          "readOnly": true
+        },
+        "decided_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "idempotency_key": {
+          "type": "string",
+          "description": "Ключ идемпотентности команды (из запроса).",
+          "readOnly": true
+        },
+        "operation_id": {
+          "type": "string",
+          "description": "Созданная операция ТМС; пусто для NO_ACTION.",
+          "readOnly": true
+        }
+      },
+      "description": "Решение диспетчера (FR-09). Неизменяемо."
+    },
+    "v1DecisionKind": {
+      "type": "string",
+      "enum": [
+        "DECISION_KIND_NO_ACTION",
+        "DECISION_KIND_PLAN_CHANGE",
+        "DECISION_KIND_RECEPTION_RESCHEDULE"
+      ],
+      "description": "Вид решения диспетчера.\n\n - DECISION_KIND_NO_ACTION: Принять к сведению / действий в ТМС не требуется. Операция не создаётся.\n - DECISION_KIND_PLAN_CHANGE: Запрос изменения плана в ТМС (FR-10).\n - DECISION_KIND_RECEPTION_RESCHEDULE: Запрос переноса приёмки (FR-11)."
+    },
+    "v1DelayOverview": {
+      "type": "object",
+      "properties": {
+        "trips": {
+          "type": "string",
+          "format": "int64"
+        },
+        "visits": {
+          "type": "string",
+          "format": "int64"
+        },
+        "visits_with_arrival_fact": {
+          "type": "string",
+          "format": "int64",
+          "description": "Посещения с фактом прибытия."
+        },
+        "delayed_visits": {
+          "type": "string",
+          "format": "int64",
+          "description": "Из них прибытие позже planned_arrival (событие visit_arrival_after_planned_eta)."
+        },
+        "delay_rate": {
+          "type": "number",
+          "format": "double",
+          "description": "delayed_visits / visits_with_arrival_fact; 0 при отсутствии фактов."
+        },
+        "predictions": {
+          "type": "string",
+          "format": "int64"
+        },
+        "predictions_above_threshold": {
+          "type": "string",
+          "format": "int64"
+        },
+        "mean_delay_probability": {
+          "type": "number",
+          "format": "double"
+        },
+        "recommendations": {
+          "type": "string",
+          "format": "int64"
+        },
+        "decisions": {
+          "type": "string",
+          "format": "int64"
+        },
+        "decisions_by_kind": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "format": "int64"
+          },
+          "description": "Ключ — DecisionKind без префикса в нижнем регистре: no_action, plan_change, reception_reschedule."
+        },
+        "operations_by_state": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "format": "int64"
+          },
+          "description": "Ключ — OperationState без префикса в нижнем регистре: confirmed, rejected, unknown, ..."
+        }
+      }
+    },
+    "v1Desk": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "code": {
+          "type": "string",
+          "description": "Код участка во внешней ТМС (используется при импорте рейса).",
+          "readOnly": true
+        },
+        "name": {
+          "type": "string",
+          "readOnly": true
+        }
+      },
+      "description": "Диспетчерский участок — область доступа к рейсам (FR-15, IM-04).\nРейс принадлежит ровно одному участку; диспетчер видит только рейсы\nсвоих участков; аналитик читает рейсы всех участков."
+    },
+    "v1Document": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "title": {
+          "type": "string",
+          "readOnly": true
+        },
+        "recipient": {
+          "$ref": "#/definitions/v1RecipientRef",
+          "description": "Получатель, к которому применим регламент (обязателен; IM-06).",
+          "readOnly": true
+        },
+        "document_type": {
+          "type": "string",
+          "description": "Тип документа, например \"reception_rules\", \"unloading_rules\". Свободный код.",
+          "readOnly": true
+        },
+        "scope_description": {
+          "type": "string",
+          "description": "Область применения в свободной форме (регион, склад, вид груза).",
+          "readOnly": true
+        },
+        "published_versions": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Число версий по статусам — для списка.",
+          "readOnly": true
+        },
+        "draft_versions": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        },
+        "created_by": {
+          "$ref": "#/definitions/v1Actor",
+          "readOnly": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "description": "Регламент — логический документ получателя; содержание — в версиях."
+    },
+    "v1DocumentFormat": {
+      "type": "string",
+      "enum": [
+        "DOCUMENT_FORMAT_PDF",
+        "DOCUMENT_FORMAT_DOCX",
+        "DOCUMENT_FORMAT_XML",
+        "DOCUMENT_FORMAT_MARKDOWN"
+      ],
+      "description": "Формат оригинала регламента (IF-08: PDF обязателен, DOCX/XML — расширение).\n\n - DOCUMENT_FORMAT_PDF: application/pdf с извлекаемым текстовым слоем.\n - DOCUMENT_FORMAT_DOCX: application/vnd.openxmlformats-officedocument.wordprocessingml.document\n - DOCUMENT_FORMAT_XML: application/xml (без внешних сущностей).\n - DOCUMENT_FORMAT_MARKDOWN: text/markdown — для синтетического корпуса и демонстрации."
+    },
+    "v1DocumentVersion": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "document_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "number": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Локальный номер версии внутри документа: 1, 2, ...",
+          "readOnly": true
+        },
+        "label": {
+          "type": "string",
+          "description": "Обозначение версии у получателя (например \"ред. 3 от 01.02.2026\").\nУникально внутри документа.",
+          "readOnly": true
+        },
+        "status": {
+          "$ref": "#/definitions/v1VersionStatus",
+          "readOnly": true
+        },
+        "effective_from": {
+          "$ref": "#/definitions/typeDate",
+          "description": "Период действия: effective_to пусто — бессрочно. Даты включительно.",
+          "readOnly": true
+        },
+        "effective_to": {
+          "$ref": "#/definitions/typeDate",
+          "readOnly": true
+        },
+        "file": {
+          "$ref": "#/definitions/v1StoredFile",
+          "readOnly": true
+        },
+        "index": {
+          "$ref": "#/definitions/v1IndexInfo",
+          "readOnly": true
+        },
+        "notes": {
+          "type": "string",
+          "readOnly": true
+        },
+        "uploaded_by": {
+          "$ref": "#/definitions/v1Actor",
+          "readOnly": true
+        },
+        "uploaded_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "published_by": {
+          "$ref": "#/definitions/v1Actor",
+          "readOnly": true
+        },
+        "published_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "closed_by": {
+          "$ref": "#/definitions/v1Actor",
+          "description": "Для REJECTED и WITHDRAWN.",
+          "readOnly": true
+        },
+        "closed_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "close_reason": {
+          "type": "string",
+          "readOnly": true
+        }
+      },
+      "description": "Версия регламента (FR-06)."
+    },
+    "v1ErrorDetails": {
+      "type": "object",
+      "properties": {
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1FieldViolation"
+          },
+          "description": "Нарушения полей; заполняется для validation_failed."
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Безопасные для клиента метаданные доменной ошибки\n(например current_plan_version для plan_version_conflict)."
+        }
+      }
+    },
+    "v1ErrorResponse": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "$ref": "#/definitions/v1APIError"
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Идентификатор запроса (заголовок X-Request-ID), для поиска в журналах."
+        }
+      },
+      "description": "Единый ответ API для транспортных, валидационных и доменных ошибок.",
+      "title": "ErrorResponse",
+      "required": [
+        "error"
+      ]
+    },
+    "v1EventDefinition": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Стабильный код события, например \"visit_arrival_after_planned_eta\".",
+          "readOnly": true
+        },
+        "description": {
+          "type": "string",
+          "description": "Текст для пользователя: что именно означает вероятность.",
+          "readOnly": true
+        }
+      },
+      "description": "Определение целевого события прогноза."
+    },
+    "v1FieldViolation": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string",
+          "description": "Путь поля в нотации proto (snake_case), например parameters.proposed_window.start."
+        },
+        "code": {
+          "type": "string",
+          "description": "Машинный код нарушения: required, too_long, out_of_range, invalid_format, ..."
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "code",
+        "message"
+      ]
+    },
+    "v1ForecastAvailability": {
+      "type": "string",
+      "enum": [
+        "FORECAST_AVAILABILITY_AVAILABLE",
+        "FORECAST_AVAILABILITY_PENDING",
+        "FORECAST_AVAILABILITY_UNAVAILABLE",
+        "FORECAST_AVAILABILITY_NOT_APPLICABLE"
+      ],
+      "description": "Доступность прогноза для посещения (R-05, U-09).\n\n - FORECAST_AVAILABILITY_AVAILABLE: Есть актуальный прогноз.\n - FORECAST_AVAILABILITY_PENDING: Запрос отправлен, результата ещё нет.\n - FORECAST_AVAILABILITY_UNAVAILABLE: Сервис прогноза недоступен или вернул ошибку.\n - FORECAST_AVAILABILITY_NOT_APPLICABLE: Прогноз неприменим: посещение завершено/отменено, нет телеметрии,\nплановое время уже прошло (gps_time \u003e= planned_eta) и т.п."
+    },
+    "v1GeoPoint": {
+      "type": "object",
+      "properties": {
+        "lat": {
+          "type": "number",
+          "format": "double"
+        },
+        "lon": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "description": "Географическая точка WGS-84 в градусах."
+    },
+    "v1GetCurrentUserResponse": {
+      "type": "object",
+      "properties": {
+        "user": {
+          "$ref": "#/definitions/v1User",
+          "readOnly": true
+        }
+      }
+    },
+    "v1GetDecisionResponse": {
+      "type": "object",
+      "properties": {
+        "decision": {
+          "$ref": "#/definitions/v1Decision"
+        },
+        "operation": {
+          "$ref": "#/definitions/v1TmsOperation"
+        }
+      }
+    },
+    "v1GetDecisionTraceResponse": {
+      "type": "object",
+      "properties": {
+        "decision": {
+          "$ref": "#/definitions/v1Decision"
+        },
+        "operation": {
+          "$ref": "#/definitions/v1TmsOperation",
+          "description": "Пусто для NO_ACTION."
+        },
+        "recommendation": {
+          "$ref": "#/definitions/v1Recommendation",
+          "description": "Рекомендация с сохранёнными фрагментами и версиями документов."
+        },
+        "prediction": {
+          "$ref": "#/definitions/v1Prediction",
+          "description": "Прогноз, на который опиралась рекомендация (или последний на момент решения)."
+        },
+        "snapshot": {
+          "$ref": "#/definitions/v1TripSnapshot",
+          "description": "Снимок рейса, по которому рассчитан прогноз."
+        },
+        "plan_version": {
+          "$ref": "#/definitions/v1PlanVersion",
+          "description": "Версия плана, относительно которой принято решение."
+        },
+        "audit": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1AuditEntry"
+          },
+          "description": "Аудит по решению, операции и ситуации — в хронологическом порядке."
+        }
+      }
+    },
+    "v1GetDelayOverviewResponse": {
+      "type": "object",
+      "properties": {
+        "overview": {
+          "$ref": "#/definitions/v1DelayOverview"
+        },
+        "replica": {
+          "$ref": "#/definitions/v1ReplicaFreshness"
+        }
+      }
+    },
+    "v1GetDocumentResponse": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "$ref": "#/definitions/v1Document"
+        }
+      }
+    },
+    "v1GetOperationResponse": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "$ref": "#/definitions/v1TmsOperation"
+        }
+      }
+    },
+    "v1GetPlanVersionResponse": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "$ref": "#/definitions/v1PlanVersion"
+        }
+      }
+    },
+    "v1GetPredictionQualityResponse": {
+      "type": "object",
+      "properties": {
+        "threshold": {
+          "type": "number",
+          "format": "double"
+        },
+        "models": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ModelQuality"
+          }
+        },
+        "replica": {
+          "$ref": "#/definitions/v1ReplicaFreshness"
+        }
+      }
+    },
+    "v1GetRecommendationResponse": {
+      "type": "object",
+      "properties": {
+        "recommendation": {
+          "$ref": "#/definitions/v1Recommendation"
+        }
+      }
+    },
+    "v1GetSituationCardResponse": {
+      "type": "object",
+      "properties": {
+        "situation": {
+          "$ref": "#/definitions/v1Situation"
+        },
+        "trip": {
+          "$ref": "#/definitions/v1Trip",
+          "description": "Рейс и посещение ситуации (текущая версия плана)."
+        },
+        "visit": {
+          "$ref": "#/definitions/v1Visit"
+        },
+        "last_position": {
+          "$ref": "#/definitions/v1Position"
+        },
+        "forecast": {
+          "$ref": "#/definitions/v1VisitForecast",
+          "description": "Прогноз посещения и общая оценка рейса."
+        },
+        "trip_assessment": {
+          "$ref": "#/definitions/v1TripAssessment"
+        },
+        "latest_recommendation": {
+          "$ref": "#/definitions/v1Recommendation",
+          "description": "Последняя рекомендация (если была)."
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Decision"
+          },
+          "description": "Решения и операции по ситуации, от новых к старым."
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1TmsOperation"
+          }
+        }
+      }
+    },
+    "v1GetSnapshotResponse": {
+      "type": "object",
+      "properties": {
+        "snapshot": {
+          "$ref": "#/definitions/v1TripSnapshot"
+        }
+      }
+    },
+    "v1GetTripForecastResponse": {
+      "type": "object",
+      "properties": {
+        "visits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1VisitForecast"
+          },
+          "description": "В порядке sequence посещений текущего плана."
+        },
+        "assessment": {
+          "$ref": "#/definitions/v1TripAssessment"
+        }
+      }
+    },
+    "v1GetTripResponse": {
+      "type": "object",
+      "properties": {
+        "trip": {
+          "$ref": "#/definitions/v1Trip"
+        },
+        "visits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Visit"
+          },
+          "description": "Посещения текущей версии плана в порядке sequence."
+        },
+        "last_position": {
+          "$ref": "#/definitions/v1Position",
+          "description": "Последняя отметка телеметрии."
+        }
+      }
+    },
+    "v1GetVersionResponse": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "$ref": "#/definitions/v1DocumentVersion"
+        }
+      }
+    },
+    "v1IndexInfo": {
+      "type": "object",
+      "properties": {
+        "job_id": {
+          "type": "string",
+          "description": "Идентификатор последнего задания индексации.",
+          "readOnly": true
+        },
+        "attempt": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        },
+        "chunk_count": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        },
+        "page_count": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        },
+        "index_name": {
+          "type": "string",
+          "description": "Имя коллекции/индекса в векторном хранилище.",
+          "readOnly": true
+        },
+        "requested_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "error_code": {
+          "type": "string",
+          "description": "Код и текст ошибки для INDEX_FAILED (например no_text_layer).",
+          "readOnly": true
+        },
+        "error_message": {
+          "type": "string",
+          "readOnly": true
+        }
+      },
+      "description": "Результат индексации версии."
+    },
+    "v1IssueKind": {
+      "type": "string",
+      "enum": [
+        "ISSUE_KIND_CONFLICTING_SOURCES",
+        "ISSUE_KIND_MISSING_REGULATION"
+      ],
+      "description": "Вид проблемы регламентов для аналитика.\n\n - ISSUE_KIND_CONFLICTING_SOURCES: RAG вернул conflicting_sources: противоречие между действующими положениями.\n - ISSUE_KIND_MISSING_REGULATION: Для получателя в ситуации не нашлось действующего регламента."
+    },
+    "v1IssueStatus": {
+      "type": "string",
+      "enum": [
+        "ISSUE_STATUS_OPEN",
+        "ISSUE_STATUS_RESOLVED"
+      ]
+    },
+    "v1ItemError": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string",
+          "description": "Путь поля внутри элемента."
+        },
+        "error_class": {
+          "type": "string",
+          "description": "Класс ошибки (IF-10): invalid_input | operation_refused | temporarily_unavailable."
+        },
+        "code": {
+          "type": "string",
+          "description": "Машинный код: required, invalid_time_format, unknown_desk, revision_content_mismatch, ..."
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "v1ItemOutcome": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Индекс элемента во входном пакете (с 0)."
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "result": {
+          "$ref": "#/definitions/v1ItemResult"
+        },
+        "object_id": {
+          "type": "string",
+          "description": "Локальный идентификатор затронутого объекта (trip_id, visit_id, operation_id)."
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ItemError"
+          }
+        }
+      }
+    },
+    "v1ItemResult": {
+      "type": "string",
+      "enum": [
+        "ITEM_RESULT_CREATED",
+        "ITEM_RESULT_UPDATED",
+        "ITEM_RESULT_DUPLICATE",
+        "ITEM_RESULT_STALE",
+        "ITEM_RESULT_INVALID",
+        "ITEM_RESULT_UNMATCHED"
+      ],
+      "description": "Результат обработки одного элемента пакета.\n\n - ITEM_RESULT_CREATED: Создан новый объект (рейс / факт / переход).\n - ITEM_RESULT_UPDATED: Создана новая версия существующего объекта.\n - ITEM_RESULT_DUPLICATE: Повтор уже обработанного event_id — изменений нет (R-04).\n - ITEM_RESULT_STALE: Ревизия старее принятой — проигнорирована.\n - ITEM_RESULT_INVALID: Элемент не прошёл проверку; см. errors.\n - ITEM_RESULT_UNMATCHED: Нет сопоставления (неизвестный рейс/посещение/request_id) — IF-05."
+    },
+    "v1ListDecisionsResponse": {
+      "type": "object",
+      "properties": {
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Decision"
+          },
+          "description": "От новых к старым."
+        },
+        "page": {
+          "$ref": "#/definitions/v1PageResponse"
+        }
+      }
+    },
+    "v1ListDocumentsResponse": {
+      "type": "object",
+      "properties": {
+        "documents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Document"
+          }
+        },
+        "page": {
+          "$ref": "#/definitions/v1PageResponse"
+        }
+      }
+    },
+    "v1ListIssuesResponse": {
+      "type": "object",
+      "properties": {
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1RegulationIssue"
+          }
+        },
+        "page": {
+          "$ref": "#/definitions/v1PageResponse"
+        }
+      }
+    },
+    "v1ListOperationsResponse": {
+      "type": "object",
+      "properties": {
+        "operations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1TmsOperation"
+          },
+          "description": "От новых к старым по updated_at; transitions не заполняются."
+        },
+        "page": {
+          "$ref": "#/definitions/v1PageResponse"
+        }
+      }
+    },
+    "v1ListPlanVersionsResponse": {
+      "type": "object",
+      "properties": {
+        "plan_versions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1PlanVersion"
+          },
+          "description": "От новых к старым; visits в элементах списка не заполняются."
+        },
+        "page": {
+          "$ref": "#/definitions/v1PageResponse"
+        }
+      }
+    },
+    "v1ListPositionsResponse": {
+      "type": "object",
+      "properties": {
+        "positions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Position"
+          },
+          "description": "От новых к старым по observed_at."
+        },
+        "page": {
+          "$ref": "#/definitions/v1PageResponse"
+        }
+      }
+    },
+    "v1ListRecipientsResponse": {
+      "type": "object",
+      "properties": {
+        "recipients": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1RecipientRef"
+          }
+        },
+        "page": {
+          "$ref": "#/definitions/v1PageResponse"
+        }
+      }
+    },
+    "v1ListRecommendationsResponse": {
+      "type": "object",
+      "properties": {
+        "recommendations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Recommendation"
+          },
+          "description": "От новых к старым."
+        },
+        "page": {
+          "$ref": "#/definitions/v1PageResponse"
+        }
+      }
+    },
+    "v1ListSituationsResponse": {
+      "type": "object",
+      "properties": {
+        "situations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Situation"
+          }
+        },
+        "page": {
+          "$ref": "#/definitions/v1PageResponse"
+        }
+      }
+    },
+    "v1ListTripsResponse": {
+      "type": "object",
+      "properties": {
+        "trips": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Trip"
+          }
+        },
+        "page": {
+          "$ref": "#/definitions/v1PageResponse"
+        }
+      }
+    },
+    "v1ListVersionsResponse": {
+      "type": "object",
+      "properties": {
+        "versions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1DocumentVersion"
+          },
+          "description": "От новых к старым по number."
+        },
+        "page": {
+          "$ref": "#/definitions/v1PageResponse"
+        }
+      }
+    },
+    "v1ListVisitPredictionsResponse": {
+      "type": "object",
+      "properties": {
+        "predictions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Prediction"
+          },
+          "description": "От новых к старым по accepted_at."
+        },
+        "page": {
+          "$ref": "#/definitions/v1PageResponse"
+        }
+      }
+    },
+    "v1ListVisitRecordsResponse": {
+      "type": "object",
+      "properties": {
+        "records": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1VisitRecord"
+          }
+        },
+        "page": {
+          "$ref": "#/definitions/v1PageResponse"
+        },
+        "replica": {
+          "$ref": "#/definitions/v1ReplicaFreshness"
+        }
+      }
+    },
+    "v1LoginRequest": {
+      "type": "object",
+      "properties": {
+        "login": {
+          "type": "string"
+        },
+        "password": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "login",
+        "password"
+      ]
+    },
+    "v1LoginResponse": {
+      "type": "object",
+      "properties": {
+        "access_token": {
+          "type": "string",
+          "description": "Непрозрачный токен сеанса. Передаётся как `Authorization: Bearer \u003ctoken\u003e`.\nСервер хранит только SHA-256 токена.",
+          "readOnly": true
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Абсолютный срок действия сеанса.",
+          "readOnly": true
+        },
+        "user": {
+          "$ref": "#/definitions/v1User",
+          "readOnly": true
+        }
+      }
+    },
+    "v1LogoutRequest": {
+      "type": "object"
+    },
+    "v1LogoutResponse": {
+      "type": "object"
+    },
+    "v1ModelQuality": {
+      "type": "object",
+      "properties": {
+        "model_version": {
+          "type": "string"
+        },
+        "samples": {
+          "type": "string",
+          "format": "int64",
+          "description": "Число пар (последний прогноз до прибытия, факт)."
+        },
+        "positives": {
+          "type": "string",
+          "format": "int64"
+        },
+        "brier_score": {
+          "type": "number",
+          "format": "double"
+        },
+        "true_positives": {
+          "type": "string",
+          "format": "int64"
+        },
+        "false_positives": {
+          "type": "string",
+          "format": "int64"
+        },
+        "true_negatives": {
+          "type": "string",
+          "format": "int64"
+        },
+        "false_negatives": {
+          "type": "string",
+          "format": "int64"
+        },
+        "calibration": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1CalibrationBin"
+          }
+        }
+      }
+    },
+    "v1OperationKind": {
+      "type": "string",
+      "enum": [
+        "OPERATION_KIND_PLAN_CHANGE",
+        "OPERATION_KIND_RECEPTION_RESCHEDULE"
+      ],
+      "description": "Вид операции ТМС."
+    },
+    "v1OperationState": {
+      "type": "string",
+      "enum": [
+        "OPERATION_STATE_PREPARED",
+        "OPERATION_STATE_SENDING",
+        "OPERATION_STATE_ACCEPTED",
+        "OPERATION_STATE_PENDING",
+        "OPERATION_STATE_CONFIRMED",
+        "OPERATION_STATE_REJECTED",
+        "OPERATION_STATE_UNKNOWN",
+        "OPERATION_STATE_FAILED"
+      ],
+      "description": "Состояние внешней операции ТМС (FR-12).\n\n  PREPARED --send--\u003e SENDING --+--\u003e ACCEPTED --\u003e PENDING --\u003e CONFIRMED\n     ^  |                      |       |            |\n     |  +--\u003e FAILED            |       +------------+--\u003e REJECTED\n     |                         +--\u003e CONFIRMED | REJECTED | PENDING\n     |                         +--\u003e UNKNOWN (тайм-аут/обрыв после отправки)\n     +---- UNKNOWN --reconcile--(ТМС: запрос не найден)--+\n\nПолная таблица переходов: core/docs/agents/03-domain/decision.md.\nТерминальные: CONFIRMED, REJECTED, FAILED.\n\n - OPERATION_STATE_PREPARED: Подготовлена и зафиксирована вместе с решением; ещё не отправлялась.\n - OPERATION_STATE_SENDING: Отправка начата (сохранено ДО сетевого вызова). После рестарта\nSENDING трактуется как UNKNOWN и требует сверки (R-08).\n - OPERATION_STATE_ACCEPTED: ТМС технически приняла запрос (например HTTP 202). Не исполнение.\n - OPERATION_STATE_PENDING: ТМС сообщила, что запрос в обработке/ожидает согласования.\n - OPERATION_STATE_CONFIRMED: Связанное подтверждение исполнения получено (для переноса — со слотом).\n - OPERATION_STATE_REJECTED: ТМС отказала в исполнении.\n - OPERATION_STATE_UNKNOWN: Исход неизвестен: повтор изменяющего запроса запрещён до сверки.\n - OPERATION_STATE_FAILED: Не отправлена и гарантированно не доставлена (исчерпаны попытки\nдо установления соединения или ТМС отклонила формат до приёма)."
+    },
+    "v1OperationTransition": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "#/definitions/v1OperationState",
+          "readOnly": true
+        },
+        "to": {
+          "$ref": "#/definitions/v1OperationState",
+          "readOnly": true
+        },
+        "source": {
+          "$ref": "#/definitions/v1TransitionSource",
+          "readOnly": true
+        },
+        "reason_code": {
+          "type": "string",
+          "description": "Машинный код причины, например tms_timeout, tms_rejected, restart_recovery.",
+          "readOnly": true
+        },
+        "message": {
+          "type": "string",
+          "readOnly": true
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "description": "Переход состояния операции (журнал, FR-12/FR-13)."
+    },
+    "v1PageRequest": {
+      "type": "object",
+      "properties": {
+        "page_size": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Размер страницы. 0 означает значение по умолчанию (50). Максимум 200."
+        },
+        "page_token": {
+          "type": "string",
+          "description": "Непрозрачный курсор из PageResponse.next_page_token предыдущего ответа.\nКурсор действителен только с теми же фильтрами."
+        }
+      },
+      "description": "Запрос страницы с курсорной пагинацией."
+    },
+    "v1PageResponse": {
+      "type": "object",
+      "properties": {
+        "next_page_token": {
+          "type": "string",
+          "description": "Пусто, если страниц больше нет.",
+          "readOnly": true
+        }
+      }
+    },
+    "v1Period": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "#/definitions/typeDate"
+        },
+        "to": {
+          "$ref": "#/definitions/typeDate"
+        }
+      },
+      "description": "Период [from, to] по дате планового прибытия (UTC), включительно.",
+      "required": [
+        "from",
+        "to"
+      ]
+    },
+    "v1PlanChangeParameters": {
+      "type": "object",
+      "properties": {
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1VisitPlanChange"
+          }
+        }
+      },
+      "description": "Параметры запроса изменения плана (FR-10).",
+      "required": [
+        "changes"
+      ]
+    },
+    "v1PlanVersion": {
+      "type": "object",
+      "properties": {
+        "trip_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "version": {
+          "type": "string",
+          "format": "int64",
+          "description": "Локальный номер версии: 1, 2, 3... Монотонно растёт внутри рейса.",
+          "readOnly": true
+        },
+        "external_revision": {
+          "type": "string",
+          "format": "int64",
+          "description": "Ревизия записи в ТМС (монотонна внутри рейса во внешней системе).",
+          "readOnly": true
+        },
+        "source": {
+          "type": "string",
+          "description": "Источник: \"tms\" | \"tms-simulator\" | \"import:\u003cфайл\u003e\".",
+          "readOnly": true
+        },
+        "source_event_id": {
+          "type": "string",
+          "description": "Идентификатор входящего события, создавшего версию.",
+          "readOnly": true
+        },
+        "received_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "content_sha256": {
+          "type": "string",
+          "description": "SHA-256 канонического содержимого плана (для обнаружения повторов).",
+          "readOnly": true
+        },
+        "visits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Visit"
+          },
+          "description": "Посещения в порядке sequence на момент этой версии.",
+          "readOnly": true
+        }
+      },
+      "description": "Версия плана рейса — неизменяемая копия плана, полученная из ТМС (FR-01)."
+    },
+    "v1Position": {
+      "type": "object",
+      "properties": {
+        "point": {
+          "$ref": "#/definitions/v1GeoPoint",
+          "readOnly": true
+        },
+        "observed_at": {
+          "$ref": "#/definitions/v1SourceTime",
+          "readOnly": true
+        },
+        "received_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "provider": {
+          "type": "string",
+          "readOnly": true
+        }
+      },
+      "description": "Отметка телеметрии."
+    },
+    "v1Prediction": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "trip_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "visit_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "snapshot_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "plan_version": {
+          "type": "string",
+          "format": "int64",
+          "readOnly": true
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Идентификатор запроса прогноза (request_id события VisitPredictionRequested).",
+          "readOnly": true
+        },
+        "status": {
+          "$ref": "#/definitions/v1PredictionStatus",
+          "readOnly": true
+        },
+        "event": {
+          "$ref": "#/definitions/v1EventDefinition",
+          "readOnly": true
+        },
+        "delay_probability": {
+          "type": "number",
+          "format": "double",
+          "description": "Вероятность события в [0; 1]. Не является ETA и не переводится в минуты.",
+          "readOnly": true
+        },
+        "risk_threshold": {
+          "type": "number",
+          "format": "double",
+          "description": "Порог сигнала, действовавший при приёме (forecast.risk_threshold), включительно.",
+          "readOnly": true
+        },
+        "above_threshold": {
+          "type": "boolean",
+          "description": "delay_probability \u003e= risk_threshold. Подсказка, а не нарушение регламента.",
+          "readOnly": true
+        },
+        "model_version": {
+          "type": "string",
+          "description": "Версия модели (model_version сервиса прогноза) и SHA-256 файла модели.",
+          "readOnly": true
+        },
+        "model_sha256": {
+          "type": "string",
+          "readOnly": true
+        },
+        "feature_set_version": {
+          "type": "string",
+          "description": "Версия преобразования снимка в признаки на стороне core (S-04).",
+          "readOnly": true
+        },
+        "produced_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Момент расчёта моделью и момент приёма core.",
+          "readOnly": true
+        },
+        "accepted_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "description": "Принятый результат модели по посещению (FR-03, S-04)."
+    },
+    "v1PredictionStatus": {
+      "type": "string",
+      "enum": [
+        "PREDICTION_STATUS_CURRENT",
+        "PREDICTION_STATUS_SUPERSEDED",
+        "PREDICTION_STATUS_REJECTED_STALE",
+        "PREDICTION_STATUS_REJECTED_INVALID"
+      ],
+      "description": "Статус принятого результата модели.\n\n - PREDICTION_STATUS_CURRENT: Актуальный прогноз для посещения.\n - PREDICTION_STATUS_SUPERSEDED: Заменён прогнозом по более новому снимку.\n - PREDICTION_STATUS_REJECTED_STALE: Отклонён: относится к снимку старее текущего прогноза (поздний результат).\n - PREDICTION_STATUS_REJECTED_INVALID: Отклонён: значение вне [0; 1], неизвестный объект или версия (IM-08)."
+    },
+    "v1PriorityLevel": {
+      "type": "string",
+      "enum": [
+        "PRIORITY_LEVEL_LOW",
+        "PRIORITY_LEVEL_MEDIUM",
+        "PRIORITY_LEVEL_HIGH",
+        "PRIORITY_LEVEL_CRITICAL"
+      ],
+      "description": "Уровень приоритета (производный от score)."
+    },
+    "v1PriorityReason": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "readOnly": true
+        },
+        "message": {
+          "type": "string",
+          "description": "Пояснение для пользователя на русском языке.",
+          "readOnly": true
+        },
+        "weight": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Вклад правила в score.",
+          "readOnly": true
+        }
+      },
+      "description": "Причина приоритета (U-04). Код — стабильный машинный идентификатор правила.\n\nВстроенные коды (core/docs/agents/03-domain/monitoring.md):\n  high_delay_risk, prediction_unavailable, stale_data,\n  operation_unknown_outcome, operation_rejected, plan_changed,\n  reception_window_soon, slot_not_confirmed."
+    },
+    "v1ProposedAction": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/definitions/v1ActionKind",
+          "readOnly": true
+        },
+        "description": {
+          "type": "string",
+          "readOnly": true
+        },
+        "condition": {
+          "type": "string",
+          "description": "Условие применимости из регламента.",
+          "readOnly": true
+        },
+        "citation_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ссылки на Citation.citation_id.",
+          "readOnly": true
+        }
+      },
+      "description": "Предлагаемое действие."
+    },
+    "v1PublishOperationUpdatesRequest": {
+      "type": "object",
+      "properties": {
+        "updates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1TmsOperationUpdate"
+          }
+        }
+      }
+    },
+    "v1PublishOperationUpdatesResponse": {
+      "type": "object",
+      "properties": {
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ItemOutcome"
+          }
+        },
+        "received_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "v1PublishPositionsRequest": {
+      "type": "object",
+      "properties": {
+        "positions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1TelematicsPosition"
+          }
+        }
+      }
+    },
+    "v1PublishPositionsResponse": {
+      "type": "object",
+      "properties": {
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ItemOutcome"
+          },
+          "description": "Возвращаются только элементы с результатом, отличным от CREATED,\nчтобы не раздувать ответ на крупных пакетах."
+        },
+        "accepted": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "received_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "v1PublishTripPlansRequest": {
+      "type": "object",
+      "properties": {
+        "plans": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1TmsTripPlan"
+          },
+          "description": "Пакет до 1000 рейсов (P-08). Элементы обрабатываются независимо."
+        }
+      }
+    },
+    "v1PublishTripPlansResponse": {
+      "type": "object",
+      "properties": {
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ItemOutcome"
+          }
+        },
+        "received_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "v1PublishVersionResponse": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "$ref": "#/definitions/v1DocumentVersion"
+        },
+        "closed_previous": {
+          "$ref": "#/definitions/v1DocumentVersion",
+          "description": "Версия, у которой при публикации был автоматически закрыт период действия."
+        }
+      }
+    },
+    "v1PublishVisitEventsRequest": {
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1TmsVisitEvent"
+          }
+        }
+      }
+    },
+    "v1PublishVisitEventsResponse": {
+      "type": "object",
+      "properties": {
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ItemOutcome"
+          }
+        },
+        "received_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "v1RecipientRef": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Локальный UUID получателя.",
+          "readOnly": true
+        },
+        "code": {
+          "type": "string",
+          "description": "Код получателя во внешних системах (customerID датасета, receiver_id корпуса RAG).",
+          "readOnly": true
+        },
+        "name": {
+          "type": "string",
+          "readOnly": true
+        }
+      },
+      "description": "Ссылка на получателя груза (грузополучатель / точка приёмки)."
+    },
+    "v1Recommendation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "situation_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "trip_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "visit_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "snapshot_id": {
+          "type": "string",
+          "description": "Снимок и прогноз, на которых основан контекст запроса.",
+          "readOnly": true
+        },
+        "prediction_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "plan_version": {
+          "type": "string",
+          "format": "int64",
+          "readOnly": true
+        },
+        "question": {
+          "type": "string",
+          "description": "Вопрос, переданный RAG (сформирован по шаблону или задан диспетчером).",
+          "readOnly": true
+        },
+        "status": {
+          "$ref": "#/definitions/v1AnswerStatus",
+          "readOnly": true
+        },
+        "answer": {
+          "type": "string",
+          "description": "Текст ответа. Пусто для SEARCH_ONLY, NO_SOURCES, UNAVAILABLE.",
+          "readOnly": true
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ProposedAction"
+          },
+          "readOnly": true
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Citation"
+          },
+          "readOnly": true
+        },
+        "missing_information": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Недостающие сведения (например подтверждённое время прибытия).",
+          "readOnly": true
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "readOnly": true
+        },
+        "discarded_citations": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Ссылки, отброшенные core как не входящие в разрешённые версии.",
+          "readOnly": true
+        },
+        "rag_request_id": {
+          "type": "string",
+          "description": "Идентификатор запроса RAG и модель генерации — для трассировки.",
+          "readOnly": true
+        },
+        "generator_model": {
+          "type": "string",
+          "readOnly": true
+        },
+        "requested_by": {
+          "$ref": "#/definitions/v1Actor",
+          "readOnly": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "description": "Рекомендация по ситуации (FR-08).\n\nНеизменяема после создания. Повторный запрос создаёт новую рекомендацию."
+    },
+    "v1RecommendationOutcome": {
+      "type": "string",
+      "enum": [
+        "RECOMMENDATION_OUTCOME_NONE",
+        "RECOMMENDATION_OUTCOME_ACCEPTED",
+        "RECOMMENDATION_OUTCOME_MODIFIED",
+        "RECOMMENDATION_OUTCOME_REJECTED"
+      ],
+      "description": "Отношение решения к рекомендации.\n\n - RECOMMENDATION_OUTCOME_NONE: Решение принято без рекомендации.\n - RECOMMENDATION_OUTCOME_ACCEPTED: Рекомендация принята как есть.\n - RECOMMENDATION_OUTCOME_MODIFIED: Рекомендация принята с изменением параметров.\n - RECOMMENDATION_OUTCOME_REJECTED: Рекомендация отклонена."
+    },
+    "v1ReconcileOperationResponse": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "$ref": "#/definitions/v1TmsOperation"
+        }
+      }
+    },
+    "v1RecordDecisionResponse": {
+      "type": "object",
+      "properties": {
+        "decision": {
+          "$ref": "#/definitions/v1Decision"
+        },
+        "operation": {
+          "$ref": "#/definitions/v1TmsOperation",
+          "description": "Пусто для NO_ACTION."
+        },
+        "replayed": {
+          "type": "boolean",
+          "description": "true — ответ на повтор команды с тем же ключом; новых записей нет."
+        }
+      }
+    },
+    "v1RefreshTripForecastResponse": {
+      "type": "object",
+      "properties": {
+        "snapshot_id": {
+          "type": "string",
+          "description": "Снимок, по которому запрошен прогноз."
+        },
+        "requested_visits": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Число посещений, для которых поставлен запрос."
+        }
+      }
+    },
+    "v1RegulationIssue": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "kind": {
+          "$ref": "#/definitions/v1IssueKind",
+          "readOnly": true
+        },
+        "status": {
+          "$ref": "#/definitions/v1IssueStatus",
+          "readOnly": true
+        },
+        "recipient": {
+          "$ref": "#/definitions/v1RecipientRef",
+          "readOnly": true
+        },
+        "version_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Версии, между положениями которых обнаружено противоречие.",
+          "readOnly": true
+        },
+        "detected_in_recommendation_id": {
+          "type": "string",
+          "description": "Рекомендация или вопрос, при обработке которых обнаружена проблема.",
+          "readOnly": true
+        },
+        "description": {
+          "type": "string",
+          "readOnly": true
+        },
+        "detected_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "resolved_by": {
+          "$ref": "#/definitions/v1Actor",
+          "readOnly": true
+        },
+        "resolved_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "resolution": {
+          "type": "string",
+          "readOnly": true
+        }
+      },
+      "description": "Проблема регламентов (ТЗ 3.2.4.3: конфликт активных требований виден аналитику)."
+    },
+    "v1RejectVersionResponse": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "$ref": "#/definitions/v1DocumentVersion"
+        }
+      }
+    },
+    "v1ReplicaFreshness": {
+      "type": "object",
+      "properties": {
+        "data_as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Момент, до которого изменения источника гарантированно реплицированы.",
+          "readOnly": true
+        },
+        "lag_seconds": {
+          "type": "string",
+          "format": "int64",
+          "description": "Отставание от текущего момента, секунды.",
+          "readOnly": true
+        }
+      },
+      "description": "Актуальность аналитической копии."
+    },
+    "v1RescheduleParameters": {
+      "type": "object",
+      "properties": {
+        "proposed_window": {
+          "$ref": "#/definitions/v1TimeWindow",
+          "description": "Предлагаемый интервал приёмки: start \u003c end, start \u003e now."
+        },
+        "reason_code": {
+          "type": "string",
+          "description": "Код причины из справочника, например \"delay_risk\", \"vehicle_breakdown\"."
+        },
+        "comment": {
+          "type": "string",
+          "description": "Комментарий для получателя (передаётся в ТМС)."
+        }
+      },
+      "description": "Параметры запроса переноса приёмки (FR-11).\n\nПредложенный интервал хранится в решении и операции; подтверждённый\nслот — только в Visit.slot после подтверждения ТМС (IF-07).",
+      "required": [
+        "proposed_window",
+        "reason_code"
+      ]
+    },
+    "v1ResolveIssueResponse": {
+      "type": "object",
+      "properties": {
+        "issue": {
+          "$ref": "#/definitions/v1RegulationIssue"
+        }
+      }
+    },
+    "v1RetryIndexingResponse": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "$ref": "#/definitions/v1DocumentVersion"
+        }
+      }
+    },
+    "v1Role": {
+      "type": "string",
+      "enum": [
+        "ROLE_DISPATCHER",
+        "ROLE_ANALYST",
+        "ROLE_TMS_INTEGRATION",
+        "ROLE_TELEMATICS_INTEGRATION"
+      ],
+      "description": "Прикладные и интеграционные роли.\n\nПользовательских ролей ровно две (диспетчер и аналитик, ТЗ 3.2.3).\nИнтеграционные роли выдаются только машинным клиентам (API-ключи),\nони не могут быть назначены пользователю.\n\n - ROLE_DISPATCHER: Диспетчер: работает с ситуациями своих участков, запрашивает\nрекомендации, фиксирует решения и инициирует операции ТМС.\n - ROLE_ANALYST: Аналитик: управляет регламентами, читает рейсы и аналитику.\nНе подтверждает решения и не инициирует операции ТМС (FR-15).\n - ROLE_TMS_INTEGRATION: Машинный клиент ТМС (или симулятор ТМС): публикует планы, факты\nи обратные статусы операций.\n - ROLE_TELEMATICS_INTEGRATION: Машинный клиент мониторинга транспорта: публикует координаты."
+    },
+    "v1SearchHit": {
+      "type": "object",
+      "properties": {
+        "rank": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        },
+        "citation": {
+          "$ref": "#/definitions/v1Citation",
+          "readOnly": true
+        }
+      },
+      "description": "Найденный фрагмент (режим поиска без генерации)."
+    },
+    "v1SearchRegulationsRequest": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "recipient_id": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/definitions/typeDate"
+        },
+        "top_k": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Максимум фрагментов; 0 — 5."
+        }
+      },
+      "required": [
+        "query",
+        "recipient_id"
+      ]
+    },
+    "v1SearchRegulationsResponse": {
+      "type": "object",
+      "properties": {
+        "hits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1SearchHit"
+          }
+        },
+        "rag_request_id": {
+          "type": "string"
+        }
+      }
+    },
+    "v1Situation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "trip_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "external_trip_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "visit_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "visit_sequence": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        },
+        "desk_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "recipient": {
+          "$ref": "#/definitions/v1RecipientRef",
+          "readOnly": true
+        },
+        "status": {
+          "$ref": "#/definitions/v1SituationStatus",
+          "readOnly": true
+        },
+        "priority_score": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Сумма весов сработавших правил; сортировка списка — по убыванию score.",
+          "readOnly": true
+        },
+        "priority_level": {
+          "$ref": "#/definitions/v1PriorityLevel",
+          "readOnly": true
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1PriorityReason"
+          },
+          "readOnly": true
+        },
+        "delay_probability": {
+          "type": "number",
+          "format": "double",
+          "description": "Последняя известная вероятность и её версия модели (для строки списка).\nОтсутствует, если прогноза нет.",
+          "readOnly": true
+        },
+        "model_version": {
+          "type": "string",
+          "readOnly": true
+        },
+        "planned_arrival": {
+          "$ref": "#/definitions/v1SourceTime",
+          "readOnly": true
+        },
+        "freshness": {
+          "$ref": "#/definitions/v1DataFreshness",
+          "readOnly": true
+        },
+        "opened_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "closed_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "description": "Ситуация — единица работы диспетчера по одному посещению.\n\nИдентификатор ситуации — сквозной correlation_id от прогноза до\nрезультата операции ТМС (S-03). На одно посещение одновременно\nсуществует не более одной незакрытой ситуации."
+    },
+    "v1SituationStatus": {
+      "type": "string",
+      "enum": [
+        "SITUATION_STATUS_OPEN",
+        "SITUATION_STATUS_DECIDED",
+        "SITUATION_STATUS_CLOSED"
+      ],
+      "description": "Жизненный цикл ситуации.\n\n - SITUATION_STATUS_OPEN: Требует рассмотрения диспетчером.\n - SITUATION_STATUS_DECIDED: Диспетчер принял решение; ждём результата операции ТМС (если есть).\n - SITUATION_STATUS_CLOSED: Закрыта: решение без операции, операция завершена, посещение завершено/отменено."
+    },
+    "v1SlotStatus": {
+      "type": "string",
+      "enum": [
+        "SLOT_STATUS_NONE",
+        "SLOT_STATUS_CONFIRMED"
+      ],
+      "description": "Статус слота приёмки.\n\n - SLOT_STATUS_NONE: Слот не назначен.\n - SLOT_STATUS_CONFIRMED: Слот подтверждён связанным ответом ТМС (IF-07)."
+    },
+    "v1SnapshotReason": {
+      "type": "string",
+      "enum": [
+        "SNAPSHOT_REASON_PLAN_CHANGED",
+        "SNAPSHOT_REASON_POSITION_UPDATED",
+        "SNAPSHOT_REASON_VISIT_FACT",
+        "SNAPSHOT_REASON_MANUAL",
+        "SNAPSHOT_REASON_SCHEDULED"
+      ],
+      "description": "Причина создания снимка.\n\n - SNAPSHOT_REASON_PLAN_CHANGED: Принята новая версия плана.\n - SNAPSHOT_REASON_POSITION_UPDATED: Получена новая телеметрия (с учётом минимального интервала).\n - SNAPSHOT_REASON_VISIT_FACT: Зафиксирован факт по посещению.\n - SNAPSHOT_REASON_MANUAL: Ручной запрос прогноза диспетчером.\n - SNAPSHOT_REASON_SCHEDULED: Плановое обновление по расписанию."
+    },
+    "v1SourceTime": {
+      "type": "object",
+      "properties": {
+        "utc": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Нормализованное значение в UTC."
+        },
+        "time_zone": {
+          "type": "string",
+          "description": "Часовой пояс IANA места события, например Europe/Moscow. Пусто, если неизвестен."
+        },
+        "source_value": {
+          "type": "string",
+          "description": "Значение в том виде, в каком его передал источник (ISO 8601). Только чтение.",
+          "readOnly": true
+        }
+      },
+      "description": "Момент времени, полученный из внешнего источника (IM-05).\n\nХранится нормализованным в UTC; исходная строка и часовой пояс места\nсохраняются для аудита и отображения в местном времени точки.",
+      "required": [
+        "utc"
+      ]
+    },
+    "v1StoredFile": {
+      "type": "object",
+      "properties": {
+        "file_name": {
+          "type": "string",
+          "readOnly": true
+        },
+        "format": {
+          "$ref": "#/definitions/v1DocumentFormat",
+          "readOnly": true
+        },
+        "media_type": {
+          "type": "string",
+          "readOnly": true
+        },
+        "size_bytes": {
+          "type": "string",
+          "format": "int64",
+          "readOnly": true
+        },
+        "sha256": {
+          "type": "string",
+          "description": "Контрольная сумма оригинала (обязательна по ТЗ 3.2.4.3).",
+          "readOnly": true
+        }
+      },
+      "description": "Сведения об оригинале версии."
+    },
+    "v1TelematicsPosition": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "description": "Идентификатор события у отправителя (идемпотентность)."
+        },
+        "external_trip_id": {
+          "type": "string",
+          "description": "Рейс, к которому привязано транспортное средство в момент наблюдения."
+        },
+        "lat": {
+          "type": "number",
+          "format": "double"
+        },
+        "lon": {
+          "type": "number",
+          "format": "double"
+        },
+        "observed_at": {
+          "type": "string",
+          "description": "Время наблюдения (ISO 8601 со смещением)."
+        },
+        "provider": {
+          "type": "string"
+        }
+      },
+      "description": "Отметка координат транспорта.",
+      "required": [
+        "event_id",
+        "external_trip_id",
+        "observed_at"
+      ]
+    },
+    "v1TimeWindow": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "description": "Полуоткрытый интервал [start, end).",
+      "required": [
+        "start",
+        "end"
+      ]
+    },
+    "v1TmsLocation": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "lat": {
+          "type": "number",
+          "format": "double"
+        },
+        "lon": {
+          "type": "number",
+          "format": "double"
+        },
+        "time_zone": {
+          "type": "string",
+          "description": "Часовой пояс IANA; пусто — tms.default_time_zone."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "v1TmsOperation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "decision_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "situation_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "trip_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "visit_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "kind": {
+          "$ref": "#/definitions/v1OperationKind",
+          "readOnly": true
+        },
+        "state": {
+          "$ref": "#/definitions/v1OperationState",
+          "readOnly": true
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Локальный идентификатор запроса, передаётся в ТМС (IF-04, IF-05).",
+          "readOnly": true
+        },
+        "external_idempotency_key": {
+          "type": "string",
+          "description": "Внешний ключ идемпотентности (Idempotency-Key для ТМС), постоянен\nдля всех попыток отправки этой операции.",
+          "readOnly": true
+        },
+        "external_operation_id": {
+          "type": "string",
+          "description": "Идентификатор операции в ТМС, если ТМС его вернула.",
+          "readOnly": true
+        },
+        "submit_attempts": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Число фактических попыток отправки изменяющего запроса.",
+          "readOnly": true
+        },
+        "reconcile_attempts": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        },
+        "confirmed_slot_id": {
+          "type": "string",
+          "description": "Для подтверждённого переноса — слот из подтверждения ТМС.",
+          "readOnly": true
+        },
+        "confirmed_window": {
+          "$ref": "#/definitions/v1TimeWindow",
+          "readOnly": true
+        },
+        "last_error": {
+          "type": "string",
+          "description": "Текст причины отказа или ошибки последнего шага (без секретов).",
+          "readOnly": true
+        },
+        "next_attempt_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Когда фоновая сверка/отправка выполнит следующий шаг.",
+          "readOnly": true
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1OperationTransition"
+          },
+          "readOnly": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "description": "Внешняя операция ТМС."
+    },
+    "v1TmsOperationStatus": {
+      "type": "string",
+      "enum": [
+        "TMS_OPERATION_STATUS_ACCEPTED",
+        "TMS_OPERATION_STATUS_IN_PROGRESS",
+        "TMS_OPERATION_STATUS_CONFIRMED",
+        "TMS_OPERATION_STATUS_REJECTED"
+      ],
+      "description": "Статус операции в обратном уведомлении ТМС.\n\n - TMS_OPERATION_STATUS_ACCEPTED: Технический приём.\n - TMS_OPERATION_STATUS_IN_PROGRESS: В обработке / ожидает согласования.\n - TMS_OPERATION_STATUS_CONFIRMED: Исполнено (для переноса — обязательно slot).\n - TMS_OPERATION_STATUS_REJECTED: Отказ."
+    },
+    "v1TmsOperationUpdate": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string",
+          "description": "request_id, переданный core при отправке (IF-05)."
+        },
+        "external_operation_id": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1TmsOperationStatus"
+        },
+        "slot": {
+          "$ref": "#/definitions/v1TmsSlot",
+          "description": "Обязателен при CONFIRMED для операции переноса приёмки (IF-07)."
+        },
+        "reason_code": {
+          "type": "string",
+          "description": "Код и текст причины для REJECTED."
+        },
+        "reason_message": {
+          "type": "string"
+        },
+        "occurred_at": {
+          "type": "string"
+        }
+      },
+      "description": "Обратное уведомление о статусе операции, созданной core.",
+      "required": [
+        "event_id",
+        "request_id",
+        "occurred_at"
+      ]
+    },
+    "v1TmsRecipient": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Код получателя (customerID / receiver_id)."
+        },
+        "name": {
+          "type": "string"
+        },
+        "reception_point_code": {
+          "type": "string",
+          "description": "Идентификатор точки приёмки у получателя в ТМС (нужен для переноса, FR-11)."
+        }
+      },
+      "required": [
+        "code"
+      ]
+    },
+    "v1TmsSlot": {
+      "type": "object",
+      "properties": {
+        "external_slot_id": {
+          "type": "string"
+        },
+        "window": {
+          "$ref": "#/definitions/v1TmsWindow"
+        }
+      },
+      "required": [
+        "external_slot_id",
+        "window"
+      ]
+    },
+    "v1TmsTripPlan": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "description": "Идентификатор события у отправителя; ключ идемпотентности (R-04)."
+        },
+        "external_trip_id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string",
+          "format": "int64",
+          "description": "Монотонная ревизия записи рейса в ТМС."
+        },
+        "desk_code": {
+          "type": "string",
+          "description": "Код диспетчерского участка (Desk.code)."
+        },
+        "status": {
+          "type": "string",
+          "title": "planned | in_progress | completed | cancelled"
+        },
+        "customer_name": {
+          "type": "string"
+        },
+        "supplier_name": {
+          "type": "string"
+        },
+        "gps_provider": {
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/definitions/v1TmsLocation"
+        },
+        "distance_km": {
+          "type": "number",
+          "format": "double"
+        },
+        "trip_start": {
+          "type": "string"
+        },
+        "visits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1TmsVisit"
+          }
+        }
+      },
+      "description": "Полный план рейса в ревизии ТМС (IF-02).",
+      "required": [
+        "event_id",
+        "external_trip_id",
+        "desk_code",
+        "origin",
+        "trip_start"
+      ]
+    },
+    "v1TmsVisit": {
+      "type": "object",
+      "properties": {
+        "external_visit_id": {
+          "type": "string",
+          "description": "Идентификатор посещения в ТМС, уникален внутри рейса (IF-03)."
+        },
+        "sequence": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Порядковый номер с 1; в плане номера уникальны и без пропусков."
+        },
+        "recipient": {
+          "$ref": "#/definitions/v1TmsRecipient"
+        },
+        "location": {
+          "$ref": "#/definitions/v1TmsLocation"
+        },
+        "planned_arrival": {
+          "type": "string",
+          "description": "Плановое время прибытия (ISO 8601 со смещением)."
+        },
+        "reception_window": {
+          "$ref": "#/definitions/v1TmsWindow"
+        },
+        "slot": {
+          "$ref": "#/definitions/v1TmsSlot",
+          "description": "Подтверждённый в ТМС слот, если уже есть."
+        }
+      },
+      "required": [
+        "external_visit_id",
+        "recipient",
+        "location",
+        "planned_arrival"
+      ]
+    },
+    "v1TmsVisitEvent": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string"
+        },
+        "external_trip_id": {
+          "type": "string"
+        },
+        "external_visit_id": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/definitions/v1TmsVisitEventType"
+        },
+        "occurred_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_id",
+        "external_trip_id",
+        "external_visit_id",
+        "occurred_at"
+      ]
+    },
+    "v1TmsVisitEventType": {
+      "type": "string",
+      "enum": [
+        "TMS_VISIT_EVENT_TYPE_ARRIVED",
+        "TMS_VISIT_EVENT_TYPE_UNLOADING_STARTED",
+        "TMS_VISIT_EVENT_TYPE_DEPARTED",
+        "TMS_VISIT_EVENT_TYPE_SKIPPED",
+        "TMS_VISIT_EVENT_TYPE_CANCELLED"
+      ],
+      "description": "Тип факта посещения в канонической модели."
+    },
+    "v1TmsWindow": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "string"
+        },
+        "end": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ]
+    },
+    "v1TransitionSource": {
+      "type": "string",
+      "enum": [
+        "TRANSITION_SOURCE_SUBMIT_RESPONSE",
+        "TRANSITION_SOURCE_TMS_CALLBACK",
+        "TRANSITION_SOURCE_RECONCILIATION",
+        "TRANSITION_SOURCE_SYSTEM"
+      ],
+      "description": "Источник перехода состояния операции.\n\n - TRANSITION_SOURCE_SUBMIT_RESPONSE: Синхронный ответ ТМС на отправку.\n - TRANSITION_SOURCE_TMS_CALLBACK: Входящее уведомление ТМС (PublishOperationUpdates).\n - TRANSITION_SOURCE_RECONCILIATION: Сверка по запросу статуса.\n - TRANSITION_SOURCE_SYSTEM: Внутренний переход (рестарт, исчерпание попыток)."
+    },
+    "v1Trip": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "external_trip_id": {
+          "type": "string",
+          "description": "Идентификатор рейса в ТМС (BookingID).",
+          "readOnly": true
+        },
+        "desk_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "status": {
+          "$ref": "#/definitions/v1TripStatus",
+          "readOnly": true
+        },
+        "customer_name": {
+          "type": "string",
+          "description": "Грузоотправитель / заказчик перевозки (customerNameCode) и поставщик (supplierNameCode).",
+          "readOnly": true
+        },
+        "supplier_name": {
+          "type": "string",
+          "readOnly": true
+        },
+        "gps_provider": {
+          "type": "string",
+          "description": "Провайдер GPS (GpsProvider).",
+          "readOnly": true
+        },
+        "origin": {
+          "$ref": "#/definitions/tripV1Location",
+          "readOnly": true
+        },
+        "distance_km": {
+          "type": "number",
+          "format": "double",
+          "description": "Плановая дистанция рейса, км.",
+          "readOnly": true
+        },
+        "trip_start": {
+          "$ref": "#/definitions/v1SourceTime",
+          "readOnly": true
+        },
+        "current_plan_version": {
+          "type": "string",
+          "format": "int64",
+          "description": "Номер текущей (последней принятой) версии плана.",
+          "readOnly": true
+        },
+        "freshness": {
+          "$ref": "#/definitions/v1DataFreshness",
+          "description": "Актуальность данных рейса (план, факты, телеметрия) — R-07.",
+          "readOnly": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "description": "Рейс (агрегат Trip)."
+    },
+    "v1TripAssessment": {
+      "type": "object",
+      "properties": {
+        "trip_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "status": {
+          "$ref": "#/definitions/v1TripAssessmentStatus",
+          "readOnly": true
+        },
+        "event": {
+          "$ref": "#/definitions/v1EventDefinition",
+          "description": "Событие, к которому относится value (отличается от события по точке).",
+          "readOnly": true
+        },
+        "method": {
+          "type": "string",
+          "description": "Метод получения: \"none\" | \"max_visit_probability\".",
+          "readOnly": true
+        },
+        "value": {
+          "type": "number",
+          "format": "double",
+          "description": "Значение оценки; заполнено только при status = AVAILABLE.",
+          "readOnly": true
+        },
+        "covered_visits": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Охват: число посещений с актуальным прогнозом / число ожидаемых посещений.",
+          "readOnly": true
+        },
+        "pending_visits": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        }
+      },
+      "description": "Общая оценка рейса (FR-04)."
+    },
+    "v1TripAssessmentStatus": {
+      "type": "string",
+      "enum": [
+        "TRIP_ASSESSMENT_STATUS_AVAILABLE",
+        "TRIP_ASSESSMENT_STATUS_METHOD_NOT_DEFINED",
+        "TRIP_ASSESSMENT_STATUS_INSUFFICIENT_DATA"
+      ],
+      "description": "Статус общей оценки рейса (FR-04).\n\n - TRIP_ASSESSMENT_STATUS_AVAILABLE: Оценка рассчитана выбранным методом.\n - TRIP_ASSESSMENT_STATUS_METHOD_NOT_DEFINED: Метод общей оценки не выбран (forecast.trip_assessment.method = none).\nВозвращается явно вместо суммы вероятностей.\n - TRIP_ASSESSMENT_STATUS_INSUFFICIENT_DATA: Недостаточно прогнозов по посещениям."
+    },
+    "v1TripSnapshot": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "trip_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "plan_version": {
+          "type": "string",
+          "format": "int64",
+          "readOnly": true
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Граница данных: в снимок входят только сведения, полученные до as_of.",
+          "readOnly": true
+        },
+        "reason": {
+          "$ref": "#/definitions/v1SnapshotReason",
+          "readOnly": true
+        },
+        "position": {
+          "$ref": "#/definitions/v1Position",
+          "description": "Последняя отметка телеметрии на as_of (может отсутствовать).",
+          "readOnly": true
+        },
+        "visits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Visit"
+          },
+          "description": "Посещения с фактами на as_of.",
+          "readOnly": true
+        },
+        "content_sha256": {
+          "type": "string",
+          "description": "SHA-256 канонического содержимого снимка.",
+          "readOnly": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "description": "Снимок рейса — неизменяемое состояние входных данных на момент as_of,\nпо которому строится прогноз (S-03, FR-13)."
+    },
+    "v1TripStatus": {
+      "type": "string",
+      "enum": [
+        "TRIP_STATUS_PLANNED",
+        "TRIP_STATUS_IN_PROGRESS",
+        "TRIP_STATUS_COMPLETED",
+        "TRIP_STATUS_CANCELLED"
+      ],
+      "description": "Состояние рейса по данным ТМС.\n\n - TRIP_STATUS_PLANNED: План получен, движение не началось.\n - TRIP_STATUS_IN_PROGRESS: Рейс выполняется (есть отметка начала или телеметрия после trip_start).\n - TRIP_STATUS_COMPLETED: Все посещения завершены, пропущены или отменены.\n - TRIP_STATUS_CANCELLED: Рейс отменён в ТМС."
+    },
+    "v1UploadVersionResponse": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "$ref": "#/definitions/v1DocumentVersion"
+        }
+      }
+    },
+    "v1User": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "login": {
+          "type": "string",
+          "readOnly": true
+        },
+        "display_name": {
+          "type": "string",
+          "readOnly": true
+        },
+        "role": {
+          "$ref": "#/definitions/v1Role",
+          "description": "Ровно одна пользовательская роль: DISPATCHER или ANALYST.",
+          "readOnly": true
+        },
+        "desks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Desk"
+          },
+          "description": "Участки диспетчера. Для аналитика пусто (доступ на чтение ко всем).",
+          "readOnly": true
+        },
+        "time_zone": {
+          "type": "string",
+          "description": "Часовой пояс IANA для отображения времени пользователю.",
+          "readOnly": true
+        }
+      },
+      "description": "Профиль пользователя."
+    },
+    "v1VersionStatus": {
+      "type": "string",
+      "enum": [
+        "VERSION_STATUS_UPLOADED",
+        "VERSION_STATUS_INDEXING",
+        "VERSION_STATUS_INDEX_FAILED",
+        "VERSION_STATUS_INDEXED",
+        "VERSION_STATUS_REJECTED",
+        "VERSION_STATUS_PUBLISHED",
+        "VERSION_STATUS_WITHDRAWN"
+      ],
+      "description": "Жизненный цикл версии регламента.\n\n  UPLOADED -\u003e INDEXING -\u003e INDEXED -\u003e PUBLISHED -\u003e WITHDRAWN\n                 |  ^         |\n                 v  |         v\n           INDEX_FAILED    REJECTED\n\nПубликуется только INDEXED (неготовый индекс не используется как источник).\nСбой обработки новой версии не затрагивает ранее опубликованные (R-10).\n\n - VERSION_STATUS_UPLOADED: Оригинал сохранён в хранилище файлов, задание индексации ещё не принято.\n - VERSION_STATUS_INDEXING: Задание индексации опубликовано, ждём результата.\n - VERSION_STATUS_INDEX_FAILED: Индексация завершилась ошибкой; доступен повтор.\n - VERSION_STATUS_INDEXED: Индекс готов; версия ожидает проверки и публикации аналитиком.\n - VERSION_STATUS_REJECTED: Аналитик отклонил версию после проверки. Терминальный.\n - VERSION_STATUS_PUBLISHED: Опубликована: используется как источник в периоде действия.\n - VERSION_STATUS_WITHDRAWN: Снята с действия. Терминальный. Исторические решения сохраняют ссылки."
+    },
+    "v1Visit": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "trip_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "external_visit_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "sequence": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Порядковый номер в текущей версии плана, начиная с 1.",
+          "readOnly": true
+        },
+        "recipient": {
+          "$ref": "#/definitions/v1RecipientRef",
+          "readOnly": true
+        },
+        "location": {
+          "$ref": "#/definitions/tripV1Location",
+          "readOnly": true
+        },
+        "planned_arrival": {
+          "$ref": "#/definitions/v1SourceTime",
+          "description": "Плановое время прибытия (Planned_ETA) в текущей версии плана.",
+          "readOnly": true
+        },
+        "reception_window": {
+          "$ref": "#/definitions/v1TimeWindow",
+          "description": "Окно приёмки получателя, если известно.",
+          "readOnly": true
+        },
+        "slot": {
+          "$ref": "#/definitions/v1ConfirmedSlot",
+          "readOnly": true
+        },
+        "status": {
+          "$ref": "#/definitions/v1VisitStatus",
+          "readOnly": true
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1VisitFact"
+          },
+          "description": "Факты в хронологическом порядке.",
+          "readOnly": true
+        }
+      },
+      "description": "Посещение точки в рамках рейса (FR-02).\n\nИдентичность посещения стабильна между версиями плана: ключ —\n(trip_id, external_visit_id). Два посещения одного адреса — два разных\nпосещения с разными id."
+    },
+    "v1VisitFact": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "type": {
+          "$ref": "#/definitions/v1VisitFactType",
+          "readOnly": true
+        },
+        "occurred_at": {
+          "$ref": "#/definitions/v1SourceTime",
+          "readOnly": true
+        },
+        "received_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "description": "Факт по посещению из ТМС."
+    },
+    "v1VisitFactType": {
+      "type": "string",
+      "enum": [
+        "VISIT_FACT_TYPE_ARRIVED",
+        "VISIT_FACT_TYPE_UNLOADING_STARTED",
+        "VISIT_FACT_TYPE_DEPARTED",
+        "VISIT_FACT_TYPE_SKIPPED",
+        "VISIT_FACT_TYPE_CANCELLED"
+      ],
+      "description": "Тип факта по посещению."
+    },
+    "v1VisitForecast": {
+      "type": "object",
+      "properties": {
+        "visit_id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "availability": {
+          "$ref": "#/definitions/v1ForecastAvailability",
+          "readOnly": true
+        },
+        "reason_code": {
+          "type": "string",
+          "description": "Машинная причина недоступности/неприменимости, например\nprediction_service_unavailable, visit_completed, no_telemetry.",
+          "readOnly": true
+        },
+        "reason_message": {
+          "type": "string",
+          "description": "Текст причины для пользователя (U-09).",
+          "readOnly": true
+        },
+        "prediction": {
+          "$ref": "#/definitions/v1Prediction",
+          "description": "Актуальный прогноз (status = CURRENT), если есть. При PENDING/UNAVAILABLE\nздесь может быть предыдущий прогноз — сравнивайте snapshot_id.",
+          "readOnly": true
+        }
+      },
+      "description": "Прогнозное состояние посещения."
+    },
+    "v1VisitPlanChange": {
+      "type": "object",
+      "properties": {
+        "visit_id": {
+          "type": "string"
+        },
+        "new_planned_arrival": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Новое плановое время прибытия."
+        },
+        "new_sequence": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Новый порядковый номер (\u003e= 1) в рейсе."
+        },
+        "cancel": {
+          "type": "boolean",
+          "description": "Исключить посещение из рейса."
+        }
+      },
+      "description": "Изменение одного посещения в запросе изменения плана.",
+      "required": [
+        "visit_id"
+      ]
+    },
+    "v1VisitRecord": {
+      "type": "object",
+      "properties": {
+        "trip_id": {
+          "type": "string"
+        },
+        "external_trip_id": {
+          "type": "string"
+        },
+        "visit_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "recipient_code": {
+          "type": "string"
+        },
+        "planned_arrival": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "actual_arrival": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "delayed": {
+          "type": "boolean",
+          "description": "Опоздание относительно плана; не заполнено без факта прибытия."
+        },
+        "last_delay_probability": {
+          "type": "number",
+          "format": "double",
+          "description": "Последний принятый прогноз до фактического прибытия."
+        },
+        "last_model_version": {
+          "type": "string"
+        },
+        "decisions": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "last_operation_state": {
+          "type": "string"
+        }
+      },
+      "description": "Одна строка выборки (денормализованное посещение)."
+    },
+    "v1VisitStatus": {
+      "type": "string",
+      "enum": [
+        "VISIT_STATUS_PENDING",
+        "VISIT_STATUS_ARRIVED",
+        "VISIT_STATUS_COMPLETED",
+        "VISIT_STATUS_SKIPPED",
+        "VISIT_STATUS_CANCELLED"
+      ],
+      "description": "Состояние посещения точки.\n\n - VISIT_STATUS_PENDING: Ожидается прибытие.\n - VISIT_STATUS_ARRIVED: Зафиксировано прибытие.\n - VISIT_STATUS_COMPLETED: Разгрузка завершена / убытие.\n - VISIT_STATUS_SKIPPED: Посещение пропущено.\n - VISIT_STATUS_CANCELLED: Посещение отменено (в том числе исключено новой версией плана)."
+    },
+    "v1WithdrawVersionResponse": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "$ref": "#/definitions/v1DocumentVersion"
+        }
+      }
+    }
+  },
+  "securityDefinitions": {
+    "BearerAuth": {
+      "type": "apiKey",
+      "description": "Токен сеанса или API-ключ интеграции: `Bearer \u003ctoken\u003e`.",
+      "name": "Authorization",
+      "in": "header"
+    }
+  },
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ]
+}

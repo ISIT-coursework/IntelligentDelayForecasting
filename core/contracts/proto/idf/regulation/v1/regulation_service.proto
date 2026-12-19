@@ -1,0 +1,505 @@
+syntax = "proto3";
+
+package idf.regulation.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/api/httpbody.proto";
+import "google/type/date.proto";
+import "idf/access/v1/access.proto";
+import "idf/common/v1/common.proto";
+import "idf/regulation/v1/regulation.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+// Управление регламентами получателей (FR-06).
+//
+// Изменения — только аналитик. Диспетчер читает документы и ТОЛЬКО
+// опубликованные версии (остальные для него — regulation_version_not_found).
+service RegulationService {
+  rpc CreateDocument(CreateDocumentRequest) returns (CreateDocumentResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_ANALYST]
+    };
+    option (google.api.http) = {
+      post: "/v1/regulations"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Регламенты"
+      summary: "Создать регламент"
+      operation_id: "CreateRegulationDocument"
+    };
+  }
+
+  rpc ListDocuments(ListDocumentsRequest) returns (ListDocumentsResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/regulations"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Регламенты"
+      summary: "Список регламентов"
+      operation_id: "ListRegulationDocuments"
+    };
+  }
+
+  rpc GetDocument(GetDocumentRequest) returns (GetDocumentResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/regulations/{document_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Регламенты"
+      summary: "Регламент"
+      operation_id: "GetRegulationDocument"
+    };
+  }
+
+  // Загружает оригинал новой версии и ставит задание индексации.
+  // Тело — JSON, content — base64 (до 10 МиБ после декодирования, PH-08).
+  rpc UploadVersion(UploadVersionRequest) returns (UploadVersionResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_ANALYST]
+    };
+    option (google.api.http) = {
+      post: "/v1/regulations/{document_id}/versions"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Регламенты"
+      summary: "Загрузить версию"
+      operation_id: "UploadRegulationVersion"
+    };
+  }
+
+  rpc ListVersions(ListVersionsRequest) returns (ListVersionsResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/regulations/{document_id}/versions"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Регламенты"
+      summary: "Версии регламента"
+      operation_id: "ListRegulationVersions"
+    };
+  }
+
+  rpc GetVersion(GetVersionRequest) returns (GetVersionResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/regulations/{document_id}/versions/{version_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Регламенты"
+      summary: "Версия регламента"
+      operation_id: "GetRegulationVersion"
+    };
+  }
+
+  // Отдаёт оригинал версии как есть (Content-Type из StoredFile.media_type).
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  // buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
+  rpc DownloadVersionFile(DownloadVersionFileRequest) returns (google.api.HttpBody) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [
+        ROLE_DISPATCHER,
+        ROLE_ANALYST
+      ]
+    };
+    option (google.api.http) = {get: "/v1/regulations/{document_id}/versions/{version_id}/file"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Регламенты"
+      summary: "Скачать оригинал версии"
+      operation_id: "DownloadRegulationVersionFile"
+      produces: "application/octet-stream"
+    };
+  }
+
+  // INDEXED -> PUBLISHED. Проверяет непересечение периодов действия
+  // опубликованных версий документа (см. правило в regulation.md).
+  rpc PublishVersion(PublishVersionRequest) returns (PublishVersionResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_ANALYST]
+    };
+    option (google.api.http) = {
+      post: "/v1/regulations/{document_id}/versions/{version_id}/publish"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Регламенты"
+      summary: "Опубликовать версию"
+      operation_id: "PublishRegulationVersion"
+    };
+  }
+
+  // INDEXED -> REJECTED.
+  rpc RejectVersion(RejectVersionRequest) returns (RejectVersionResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_ANALYST]
+    };
+    option (google.api.http) = {
+      post: "/v1/regulations/{document_id}/versions/{version_id}/reject"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Регламенты"
+      summary: "Отклонить версию"
+      operation_id: "RejectRegulationVersion"
+    };
+  }
+
+  // PUBLISHED -> WITHDRAWN.
+  rpc WithdrawVersion(WithdrawVersionRequest) returns (WithdrawVersionResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_ANALYST]
+    };
+    option (google.api.http) = {
+      post: "/v1/regulations/{document_id}/versions/{version_id}/withdraw"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Регламенты"
+      summary: "Снять версию с действия"
+      operation_id: "WithdrawRegulationVersion"
+    };
+  }
+
+  // INDEX_FAILED | UPLOADED -> INDEXING (новое задание, attempt + 1).
+  rpc RetryIndexing(RetryIndexingRequest) returns (RetryIndexingResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_ANALYST]
+    };
+    option (google.api.http) = {
+      post: "/v1/regulations/{document_id}/versions/{version_id}/reindex"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Регламенты"
+      summary: "Повторить индексацию"
+      operation_id: "RetryRegulationIndexing"
+    };
+  }
+
+  rpc ListIssues(ListIssuesRequest) returns (ListIssuesResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_ANALYST]
+    };
+    option (google.api.http) = {get: "/v1/regulation-issues"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Регламенты"
+      summary: "Проблемы регламентов"
+      operation_id: "ListRegulationIssues"
+    };
+  }
+
+  rpc ResolveIssue(ResolveIssueRequest) returns (ResolveIssueResponse) {
+    option (idf.access.v1.access) = {
+      authentication: AUTHENTICATION_REQUIRED
+      roles: [ROLE_ANALYST]
+    };
+    option (google.api.http) = {
+      post: "/v1/regulation-issues/{issue_id}/resolve"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Регламенты"
+      summary: "Закрыть проблему"
+      operation_id: "ResolveRegulationIssue"
+    };
+  }
+}
+
+message CreateDocumentRequest {
+  string title = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 500
+    }
+  ];
+  // Локальный UUID получателя.
+  string recipient_id = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  string document_type = 3 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 100
+      pattern: "^[a-z][a-z0-9_]*$"
+    }
+  ];
+  string scope_description = 4 [(validate.rules).string.max_len = 2000];
+}
+
+message CreateDocumentResponse {
+  Document document = 1;
+}
+
+message ListDocumentsRequest {
+  idf.common.v1.PageRequest page = 1;
+  string recipient_id = 2 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+  string document_type = 3 [(validate.rules).string.max_len = 100];
+  // Поиск по подстроке названия, без учёта регистра.
+  string title_query = 4 [(validate.rules).string.max_len = 200];
+}
+
+message ListDocumentsResponse {
+  repeated Document documents = 1;
+  idf.common.v1.PageResponse page = 2;
+}
+
+message GetDocumentRequest {
+  string document_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+}
+
+message GetDocumentResponse {
+  Document document = 1;
+}
+
+message UploadVersionRequest {
+  string document_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  string label = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 200
+    }
+  ];
+  google.type.Date effective_from = 3 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).message.required = true
+  ];
+  // Пусто — бессрочно. Если задано, effective_to >= effective_from.
+  google.type.Date effective_to = 4;
+
+  string file_name = 5 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 255
+    }
+  ];
+  // Заявленный формат. Сервер дополнительно проверяет сигнатуру содержимого.
+  DocumentFormat format = 6 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // Содержимое файла; в JSON — base64. Максимум 10 МиБ.
+  bytes content = 7 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).bytes = {
+      min_len: 1
+      max_len: 10485760
+    }
+  ];
+  string notes = 8 [(validate.rules).string.max_len = 2000];
+}
+
+message UploadVersionResponse {
+  DocumentVersion version = 1;
+}
+
+message ListVersionsRequest {
+  string document_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  idf.common.v1.PageRequest page = 2;
+  // Фильтр по статусам (любой из). Для диспетчера принудительно PUBLISHED.
+  repeated VersionStatus statuses = 3 [(validate.rules).repeated = {
+    max_items: 7
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+}
+
+message ListVersionsResponse {
+  // От новых к старым по number.
+  repeated DocumentVersion versions = 1;
+  idf.common.v1.PageResponse page = 2;
+}
+
+message GetVersionRequest {
+  string document_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  string version_id = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+}
+
+message GetVersionResponse {
+  DocumentVersion version = 1;
+}
+
+message DownloadVersionFileRequest {
+  string document_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  string version_id = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+}
+
+message PublishVersionRequest {
+  string document_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  string version_id = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+}
+
+message PublishVersionResponse {
+  DocumentVersion version = 1;
+  // Версия, у которой при публикации был автоматически закрыт период действия.
+  DocumentVersion closed_previous = 2;
+}
+
+message RejectVersionRequest {
+  string document_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  string version_id = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  string reason = 3 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 2000
+    }
+  ];
+}
+
+message RejectVersionResponse {
+  DocumentVersion version = 1;
+}
+
+message WithdrawVersionRequest {
+  string document_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  string version_id = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  string reason = 3 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 2000
+    }
+  ];
+}
+
+message WithdrawVersionResponse {
+  DocumentVersion version = 1;
+}
+
+message RetryIndexingRequest {
+  string document_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  string version_id = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+}
+
+message RetryIndexingResponse {
+  DocumentVersion version = 1;
+}
+
+message ListIssuesRequest {
+  idf.common.v1.PageRequest page = 1;
+  repeated IssueStatus statuses = 2 [(validate.rules).repeated = {
+    max_items: 2
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+  string recipient_id = 3 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+}
+
+message ListIssuesResponse {
+  repeated RegulationIssue issues = 1;
+  idf.common.v1.PageResponse page = 2;
+}
+
+message ResolveIssueRequest {
+  string issue_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string.uuid = true
+  ];
+  string resolution = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 2000
+    }
+  ];
+}
+
+message ResolveIssueResponse {
+  RegulationIssue issue = 1;
+}

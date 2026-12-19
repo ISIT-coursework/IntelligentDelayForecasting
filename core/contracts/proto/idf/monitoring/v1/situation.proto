@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package idf.monitoring.v1;
+
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "idf/common/v1/common.proto";
+
+// Жизненный цикл ситуации.
+enum SituationStatus {
+  SITUATION_STATUS_UNSPECIFIED = 0;
+  // Требует рассмотрения диспетчером.
+  SITUATION_STATUS_OPEN = 1;
+  // Диспетчер принял решение; ждём результата операции ТМС (если есть).
+  SITUATION_STATUS_DECIDED = 2;
+  // Закрыта: решение без операции, операция завершена, посещение завершено/отменено.
+  SITUATION_STATUS_CLOSED = 3;
+}
+
+// Уровень приоритета (производный от score).
+enum PriorityLevel {
+  PRIORITY_LEVEL_UNSPECIFIED = 0;
+  PRIORITY_LEVEL_LOW = 1;
+  PRIORITY_LEVEL_MEDIUM = 2;
+  PRIORITY_LEVEL_HIGH = 3;
+  PRIORITY_LEVEL_CRITICAL = 4;
+}
+
+// Причина приоритета (U-04). Код — стабильный машинный идентификатор правила.
+//
+// Встроенные коды (core/docs/agents/03-domain/monitoring.md):
+//   high_delay_risk, prediction_unavailable, stale_data,
+//   operation_unknown_outcome, operation_rejected, plan_changed,
+//   reception_window_soon, slot_not_confirmed.
+message PriorityReason {
+  string code = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Пояснение для пользователя на русском языке.
+  string message = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Вклад правила в score.
+  int32 weight = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Ситуация — единица работы диспетчера по одному посещению.
+//
+// Идентификатор ситуации — сквозной correlation_id от прогноза до
+// результата операции ТМС (S-03). На одно посещение одновременно
+// существует не более одной незакрытой ситуации.
+message Situation {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string trip_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string external_trip_id = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string visit_id = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 visit_sequence = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string desk_id = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  idf.common.v1.RecipientRef recipient = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  SituationStatus status = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Сумма весов сработавших правил; сортировка списка — по убыванию score.
+  int32 priority_score = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+  PriorityLevel priority_level = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+  repeated PriorityReason reasons = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Последняя известная вероятность и её версия модели (для строки списка).
+  // Отсутствует, если прогноза нет.
+  optional double delay_probability = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string model_version = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  idf.common.v1.SourceTime planned_arrival = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+  idf.common.v1.DataFreshness freshness = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  google.protobuf.Timestamp opened_at = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp updated_at = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp closed_at = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+}

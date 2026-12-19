@@ -1,0 +1,46 @@
+version: v2
+
+# Генерация Go-кода, gRPC-серверов, HTTP-гейтвея, валидаторов и OpenAPI.
+# Запуск: make -C core proto-generate (из корня репозитория)
+# или `buf generate` из каталога core/contracts.
+inputs:
+  - directory: proto
+
+managed:
+  enabled: true
+  override:
+    # Только собственные контракты: idf/trip/v1/*.proto -> .../gen/go/idf/trip/v1;tripv1.
+    # Сторонние proto (google/*, validate/*, protoc-gen-openapiv2/*) сохраняют свои go_package.
+    - file_option: go_package_prefix
+      path: idf
+      value: github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go
+
+plugins:
+  - local: protoc-gen-go
+    out: ../golang/gen/go
+    opt:
+      - paths=source_relative
+  - local: protoc-gen-go-grpc
+    out: ../golang/gen/go
+    opt:
+      - paths=source_relative
+  - local: protoc-gen-validate
+    out: ../golang/gen/go
+    opt:
+      - lang=go
+      - paths=source_relative
+  - local: protoc-gen-grpc-gateway
+    out: ../golang/gen/go
+    opt:
+      - paths=source_relative
+      - generate_unbound_methods=false
+  - local: protoc-gen-openapiv2
+    out: ../golang/gen/openapi
+    strategy: all
+    opt:
+      - allow_merge=true
+      - merge_file_name=idf
+      - disable_service_tags=true
+      - json_names_for_fields=false
+      - enums_as_ints=false
+      - omit_enum_default_value=true
