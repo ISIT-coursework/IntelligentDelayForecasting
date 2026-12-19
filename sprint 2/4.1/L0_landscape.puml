@@ -1,0 +1,2 @@
+' Представление экспортируется из workspace.dsl. Менять модель нужно в DSL.
+!include build/plantuml/structurizr-L0_Landscape.puml

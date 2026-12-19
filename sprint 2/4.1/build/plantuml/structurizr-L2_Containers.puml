@@ -1,0 +1,168 @@
+@startuml
+title <size:24>L2 — контейнеры общей системы — backend</size>\n<size:24>Общие 12 контейнеров проекта; основной API выделен как центр операционной логики.</size>
+
+set separator none
+top to bottom direction
+skinparam ranksep 20
+skinparam nodesep 5
+hide stereotype
+
+<style>
+  root {
+    BackgroundColor: #ffffff;
+    FontColor: #444444;
+  }
+  // Element
+  .Element-RWxlbWVudA== {
+    BackgroundColor: #336699;
+    LineColor: #23476b;
+    LineStyle: 0;
+    LineThickness: 2;
+    FontColor: #ffffff;
+    FontSize: 24;
+    HorizontalAlignment: center;
+    Shadowing: 0;
+    MaximumWidth: 450;
+  }
+  // Element,Backend
+  .Element-RWxlbWVudCxCYWNrZW5k {
+    BackgroundColor: #0f766e;
+    LineColor: #064e3b;
+    LineStyle: 0;
+    LineThickness: 2;
+    FontColor: #ffffff;
+    FontSize: 24;
+    HorizontalAlignment: center;
+    Shadowing: 0;
+    MaximumWidth: 450;
+  }
+  // Element,Broker
+  .Element-RWxlbWVudCxCcm9rZXI= {
+    BackgroundColor: #785c3d;
+    LineColor: #54402a;
+    LineStyle: 0;
+    LineThickness: 2;
+    FontColor: #ffffff;
+    FontSize: 24;
+    HorizontalAlignment: center;
+    Shadowing: 0;
+    MaximumWidth: 450;
+  }
+  // Element,Database
+  .Element-RWxlbWVudCxEYXRhYmFzZQ== {
+    BackgroundColor: #496579;
+    LineColor: #334654;
+    LineStyle: 0;
+    LineThickness: 2;
+    FontColor: #ffffff;
+    FontSize: 24;
+    HorizontalAlignment: center;
+    Shadowing: 0;
+    MaximumWidth: 450;
+  }
+  // Element,External
+  .Element-RWxlbWVudCxFeHRlcm5hbA== {
+    BackgroundColor: #6b7280;
+    LineColor: #4a4f59;
+    LineStyle: 0;
+    LineThickness: 2;
+    FontColor: #ffffff;
+    FontSize: 24;
+    HorizontalAlignment: center;
+    Shadowing: 0;
+    MaximumWidth: 450;
+  }
+  // Element,Person
+  .Element-RWxlbWVudCxQZXJzb24= {
+    BackgroundColor: #17324d;
+    LineColor: #102335;
+    LineStyle: 0;
+    LineThickness: 2;
+    FontColor: #ffffff;
+    FontSize: 24;
+    HorizontalAlignment: center;
+    Shadowing: 0;
+    MaximumWidth: 450;
+  }
+  // Element,Storage
+  .Element-RWxlbWVudCxTdG9yYWdl {
+    BackgroundColor: #496579;
+    LineColor: #334654;
+    LineStyle: 0;
+    LineThickness: 2;
+    FontColor: #ffffff;
+    FontSize: 24;
+    HorizontalAlignment: center;
+    Shadowing: 0;
+    MaximumWidth: 450;
+  }
+  // Relationship
+  .Relationship-UmVsYXRpb25zaGlw {
+    LineThickness: 2;
+    LineStyle: 10-10;
+    LineColor: #596579;
+    FontColor: #596579;
+    FontSize: 24;
+    MaximumWidth: 200;
+  }
+  // Контроль грузовых перевозок
+  .Boundary-0JrQvtC90YLRgNC+0LvRjCDQs9GA0YPQt9C+0LLRi9GFINC/0LXRgNC10LLQvtC30L7Qug== {
+    BackgroundColor: #ffffff;
+    LineColor: #23476b;
+    LineStyle: 0;
+    LineThickness: 2;
+    FontColor: #ffffff;
+    FontSize: 24;
+    HorizontalAlignment: center;
+    Shadowing: 0;
+  }
+</style>
+
+person "==Диспетчер\n<size:16>[Person]</size>\n\nКонтролирует рейсы и точки, рассматривает риск и регламенты, подтверждает действия и проверяет результат." <<Element-RWxlbWVudCxQZXJzb24=>> as Диспетчер
+person "==Аналитик\n<size:16>[Person]</size>\n\nЗагружает и актуализирует регламенты, анализирует перевозки и качество прогнозов." <<Element-RWxlbWVudCxQZXJzb24=>> as Аналитик
+rectangle "==Система учёта перевозок — TMS\n<size:16>[Software System]</size>\n\nПредоставляет планы, точки и факты; принимает поддерживаемые запросы изменения плана и переноса приёмки." <<Element-RWxlbWVudCxFeHRlcm5hbA==>> as СистемаучётаперевозокTMS
+rectangle "==Мониторинг транспорта\n<size:16>[Software System]</size>\n\nПередаёт координаты, время наблюдения и доступные статусы транспорта." <<Element-RWxlbWVudCxFeHRlcm5hbA==>> as Мониторингтранспорта
+rectangle "==Мессенджер\n<size:16>[Software System]</size>\n\nДополнительный канал доставки уведомлений диспетчеру; конкретный сервис выбирается при реализации." <<Element-RWxlbWVudCxFeHRlcm5hbA==>> as Мессенджер
+rectangle "==Провайдер LLM API\n<size:16>[Software System]</size>\n\nГенерирует ответ по вопросу и найденным фрагментам; конкретный провайдер не закреплён." <<Element-RWxlbWVudCxFeHRlcm5hbA==>> as ПровайдерLLMAPI
+
+rectangle "Контроль грузовых перевозок\n<size:16>[Software System]</size>" <<Boundary-0JrQvtC90YLRgNC+0LvRjCDQs9GA0YPQt9C+0LLRi9GFINC/0LXRgNC10LLQvtC30L7Qug==>> {
+  database "==Операционная база данных\n<size:16>[Container: PostgreSQL]</size>\n\nПользователи, рейсы и точки, снимки, прогнозы, версии документов, решения, запросы, аудит и outbox." <<Element-RWxlbWVudCxEYXRhYmFzZQ==>> as Контрольгрузовыхперевозок.Операционнаябазаданных
+  rectangle "==Брокер событий\n<size:16>[Container: Apache Kafka]</size>\n\nСобытия снимков рейсов, задания и результаты прогноза и индексации; развязывает API и фоновую обработку." <<Element-RWxlbWVudCxCcm9rZXI=>> as Контрольгрузовыхперевозок.Брокерсобытий
+  database "==Аналитическое хранилище\n<size:16>[Container: ClickHouse]</size>\n\nАналитическая копия явно сохранённой истории для отчётов и подготовки обучающих выборок." <<Element-RWxlbWVudCxEYXRhYmFzZQ==>> as Контрольгрузовыхперевозок.Аналитическоехранилище
+  rectangle "==Репликация данных\n<size:16>[Container: PeerDB]</size>\n\nПереносит изменения выбранных таблиц PostgreSQL в ClickHouse; не создаёт историю, отсутствующую в источнике." <<Element-RWxlbWVudA==>> as Контрольгрузовыхперевозок.Репликацияданных
+  rectangle "==Прогноз задержки\n<size:16>[Container: Python, CatBoost]</size>\n\nОбрабатывает снимки и возвращает доступные вероятности задержки с идентификаторами объектов, снимка и версии модели." <<Element-RWxlbWVudA==>> as Контрольгрузовыхперевозок.Прогноззадержки
+  rectangle "==Пакетное обучение\n<size:16>[Container: Python, CatBoost, scikit-learn]</size>\n\nГотовит выборки, обучает и оценивает модель; сохраняет версионированные артефакты для отдельного управляемого внедрения." <<Element-RWxlbWVudA==>> as Контрольгрузовыхперевозок.Пакетноеобучение
+  rectangle "==Индексация регламентов\n<size:16>[Container: Python, Sentence Transformers]</size>\n\nОбрабатывает версии PDF, DOCX и XML, создаёт фрагменты и эмбеддинги, публикует результат индексации." <<Element-RWxlbWVudA==>> as Контрольгрузовыхперевозок.Индексациярегламентов
+  rectangle "==RAG-сервис\n<size:16>[Container: Python, FastAPI, Sentence Transformers]</size>\n\nПолучает разрешённый контекст от API, ищет фрагменты и запрашивает текстовый ответ с источниками у LLM." <<Element-RWxlbWVudA==>> as Контрольгрузовыхперевозок.RAGсервис
+  database "==Векторный индекс\n<size:16>[Container: Qdrant]</size>\n\nВекторы и тексты фрагментов, идентификаторы документов и версий, получателей и мест приёмки." <<Element-RWxlbWVudCxEYXRhYmFzZQ==>> as Контрольгрузовыхперевозок.Векторныйиндекс
+  database "==Хранилище файлов и моделей\n<size:16>[Container: SeaweedFS, S3 API]</size>\n\nОригиналы регламентов, схемы признаков, модели и отчёты обучения; доступ через S3 API." <<Element-RWxlbWVudCxTdG9yYWdl>> as Контрольгрузовыхперевозок.Хранилищефайловимоделей
+  rectangle "==Веб-приложение\n<size:16>[Container: React, TypeScript]</size>\n\nРабочие представления диспетчера и аналитика: рейсы и точки, вопросы по регламентам, решения, документы и отчёты." <<Element-RWxlbWVudA==>> as Контрольгрузовыхперевозок.Вебприложение
+  rectangle "==Основной API\n<size:16>[Container: Go, net/http]</size>\n\nАвторизация и доступ, рейсы и снимки, решения и запросы к ТМС, метаданные документов, координация событий и обращений к RAG." <<Element-RWxlbWVudCxCYWNrZW5k>> as Контрольгрузовыхперевозок.ОсновнойAPI
+}
+
+Мессенджер --> Диспетчер <<Relationship-UmVsYXRpb25zaGlw>> : "Доставляет уведомление\n<size:16>[Канал мессенджера]</size>"
+Диспетчер --> Контрольгрузовыхперевозок.Вебприложение <<Relationship-UmVsYXRpb25zaGlw>> : "Рассматривает рейсы и точки, вопросы, рекомендации и результаты действий\n<size:16>[HTTPS]</size>"
+Аналитик --> Контрольгрузовыхперевозок.Вебприложение <<Relationship-UmVsYXRpb25zaGlw>> : "Загружает и проверяет регламенты, просматривает отчёты\n<size:16>[HTTPS]</size>"
+Контрольгрузовыхперевозок.Вебприложение --> Контрольгрузовыхперевозок.ОсновнойAPI <<Relationship-UmVsYXRpb25zaGlw>> : "Передаёт пользовательские запросы, решения и файлы; получает данные и статусы\n<size:16>[HTTPS / JSON, multipart]</size>"
+СистемаучётаперевозокTMS --> Контрольгрузовыхперевозок.ОсновнойAPI <<Relationship-UmVsYXRpb25zaGlw>> : "Передаёт планы, точки, обновления и фактические результаты\n<size:16>[HTTPS / JSON]</size>"
+Мониторингтранспорта --> Контрольгрузовыхперевозок.ОсновнойAPI <<Relationship-UmVsYXRpb25zaGlw>> : "Передаёт координаты и время наблюдения\n<size:16>[HTTPS / JSON]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI --> СистемаучётаперевозокTMS <<Relationship-UmVsYXRpb25zaGlw>> : "Читает контекст, передаёт изменения и запросы переноса, уточняет результат\n<size:16>[HTTPS / JSON]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI --> Контрольгрузовыхперевозок.Операционнаябазаданных <<Relationship-UmVsYXRpb25zaGlw>> : "Транзакционно сохраняет данные, решения, аудит и outbox; читает операционное состояние\n<size:16>[PostgreSQL wire protocol / TCP]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI --> Контрольгрузовыхперевозок.Хранилищефайловимоделей <<Relationship-UmVsYXRpb25zaGlw>> : "Сохраняет оригиналы регламентов и читает разрешённые источники\n<size:16>[S3 API / HTTPS]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI --> Контрольгрузовыхперевозок.Брокерсобытий <<Relationship-UmVsYXRpb25zaGlw>> : "Публикует снимки и задания; получает прогнозы и статусы индексации\n<size:16>[Kafka protocol / TCP]</size>"
+Контрольгрузовыхперевозок.Прогноззадержки --> Контрольгрузовыхперевозок.Брокерсобытий <<Relationship-UmVsYXRpb25zaGlw>> : "Читает снимки рейсов; публикует прогнозы с версиями\n<size:16>[Kafka protocol / TCP]</size>"
+Контрольгрузовыхперевозок.Индексациярегламентов --> Контрольгрузовыхперевозок.Брокерсобытий <<Relationship-UmVsYXRpb25zaGlw>> : "Читает задания индексации; публикует результат обработки версии\n<size:16>[Kafka protocol / TCP]</size>"
+Контрольгрузовыхперевозок.Репликацияданных --> Контрольгрузовыхперевозок.Операционнаябазаданных <<Relationship-UmVsYXRpb25zaGlw>> : "Читает изменения выбранных таблиц через CDC\n<size:16>[PostgreSQL logical replication / TCP]</size>"
+Контрольгрузовыхперевозок.Репликацияданных --> Контрольгрузовыхперевозок.Аналитическоехранилище <<Relationship-UmVsYXRpb25zaGlw>> : "Реплицирует выбранные данные через коннектор ClickHouse\n<size:16>[ClickHouse connector / TCP]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI --> Контрольгрузовыхперевозок.Аналитическоехранилище <<Relationship-UmVsYXRpb25zaGlw>> : "Получает агрегаты для отчётов; учитывает задержку репликации\n<size:16>[ClickHouse native protocol / TCP]</size>"
+Контрольгрузовыхперевозок.Прогноззадержки --> Контрольгрузовыхперевозок.Хранилищефайловимоделей <<Relationship-UmVsYXRpb25zaGlw>> : "Загружает утверждённую версию модели и схему признаков\n<size:16>[S3 API / HTTPS]</size>"
+Контрольгрузовыхперевозок.Пакетноеобучение --> Контрольгрузовыхперевозок.Аналитическоехранилище <<Relationship-UmVsYXRpb25zaGlw>> : "Читает историю снимков и фактических результатов для обучения\n<size:16>[ClickHouse native protocol / TCP]</size>"
+Контрольгрузовыхперевозок.Пакетноеобучение --> Контрольгрузовыхперевозок.Хранилищефайловимоделей <<Relationship-UmVsYXRpb25zaGlw>> : "Сохраняет модели, схемы признаков и результаты оценки\n<size:16>[S3 API / HTTPS]</size>"
+Контрольгрузовыхперевозок.Индексациярегламентов --> Контрольгрузовыхперевозок.Хранилищефайловимоделей <<Relationship-UmVsYXRpb25zaGlw>> : "Читает оригинал конкретной версии регламента\n<size:16>[S3 API / HTTPS]</size>"
+Контрольгрузовыхперевозок.Индексациярегламентов --> Контрольгрузовыхперевозок.Векторныйиндекс <<Relationship-UmVsYXRpb25zaGlw>> : "Записывает фрагменты, векторы и метаданные версий\n<size:16>[HTTP / JSON]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI --> Контрольгрузовыхперевозок.RAGсервис <<Relationship-UmVsYXRpb25zaGlw>> : "Передаёт вопрос, контекст и разрешённые версии; получает ответ и источники\n<size:16>[HTTP / JSON]</size>"
+Контрольгрузовыхперевозок.RAGсервис --> Контрольгрузовыхперевозок.Векторныйиндекс <<Relationship-UmVsYXRpb25zaGlw>> : "Ищет фрагменты по разрешённым получателям, местам приёмки и версиям\n<size:16>[HTTP / JSON]</size>"
+Контрольгрузовыхперевозок.RAGсервис --> ПровайдерLLMAPI <<Relationship-UmVsYXRpb25zaGlw>> : "Запрашивает текст ответа по найденным фрагментам\n<size:16>[HTTPS / JSON]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI --> Мессенджер <<Relationship-UmVsYXRpb25zaGlw>> : "Передаёт разрешённые уведомления диспетчеру\n<size:16>[HTTPS / Bot API]</size>"
+
+@enduml

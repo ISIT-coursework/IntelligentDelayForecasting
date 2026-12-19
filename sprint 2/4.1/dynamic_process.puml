@@ -1,0 +1,78 @@
+@startuml dynamic_process_backend
+title Подтверждение решения диспетчера и обмен с ТМС
+autonumber
+hide footbox
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+
+actor "Диспетчер" as dispatcher
+participant "web\nВеб-приложение" as web
+box "backend — один контейнер Go API" #EAF2FA
+participant "HTTP API" as httpApi
+participant "Контроль доступа" as accessGuard
+participant "Решения и операции ТМС" as decisionService
+participant "Репозиторий и транзакции" as repository
+participant "Адаптер ТМС" as tmsAdapter
+end box
+database "database\nPostgreSQL" as database
+participant "tms\nСимулятор ТМС на стенде" as tms
+
+dispatcher -> web : Подтверждает действие и параметры
+web -> httpApi : POST /api/v1/decisions\nrecommendation_id, plan_version, параметры, ключ
+httpApi -> accessGuard : Проверить роль dispatcher и доступ к рейсу
+alt Доступ запрещён или структура неверна
+    httpApi --> web : 403 / 400; внешнего запроса нет
+else Проверки доступа успешны
+    httpApi -> decisionService : Зарегистрировать подтверждённое решение
+    decisionService -> repository : Проверить актуальную версию плана\nи существующую операцию по ключу
+    repository -> database : SELECT плана и операции
+    database --> repository : Версия и сохранённая операция, если есть
+    repository --> decisionService : Результат проверки
+    alt Повтор с тем же ключом и теми же параметрами
+        decisionService --> httpApi : Ранее сохранённая операция
+        httpApi --> web : Текущее состояние; повторной отправки нет
+    else Версия плана изменилась или ключ использован иначе
+        decisionService --> httpApi : Конфликт данных
+        httpApi --> web : 409; обновить контекст и подтвердить заново
+    else Новая допустимая операция
+        decisionService -> repository : В одной транзакции сохранить решение,\nоперацию created и аудит
+        repository -> database : BEGIN; INSERT; COMMIT
+        database --> repository : Данные зафиксированы
+        repository --> decisionService : operation_id, request_id
+        decisionService -> tmsAdapter : Исполнить зарегистрированную операцию
+        tmsAdapter -> tms : Запрос изменения / переноса\nrequest_id, idempotency_key, внешние ID
+        alt ТМС вернула связанный ответ
+            tms --> tmsAdapter : accepted / executed / rejected
+            tmsAdapter --> decisionService : Нормализованный внешний статус
+            decisionService -> repository : Сохранить статус и аудит
+            repository -> database : UPDATE операции; INSERT аудита
+        else Тайм-аут после отправки
+            tmsAdapter --> decisionService : Внешний исход не определён
+            decisionService -> repository : Сохранить unknown и аудит
+            repository -> database : UPDATE операции; INSERT аудита
+            note over decisionService,tms
+              Решение сохраняется. Изменяющий запрос не повторяется
+              до сверки по request_id / внешнему ключу.
+            end note
+            ... восстановление связи / фоновая сверка ...
+            decisionService -> tmsAdapter : Уточнить результат операции
+            tmsAdapter -> tms : Запрос статуса по идентификатору
+            tms --> tmsAdapter : Статус либо исход всё ещё неизвестен
+            tmsAdapter --> decisionService : Результат сверки
+            decisionService -> repository : Обновить статус и аудит
+            repository -> database : UPDATE операции; INSERT аудита
+        end
+        decisionService --> httpApi : operation_id и сохранённое состояние
+        httpApi --> web : Ответ с состоянием операции
+    end
+end
+web --> dispatcher : Показывает результат и основания
+
+note over web,tms
+  accepted означает технический приём запроса, а не согласованный перенос.
+  Слот подтверждается только связанным подтверждением ТМС (IF-07).
+  На стенде проверяются три повтора с одним ключом (R-03).
+  В реальной ТМС гарантии зависят от поддерживаемого контракта.
+end note
+@enduml

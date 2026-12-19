@@ -1,0 +1,71 @@
+@startuml L4_backend_code
+title L4 — проектная структура сценария подтверждения решения в Go
+skinparam classAttributeIconSize 0
+hide empty members
+
+class DecisionCommand <<Go struct>> {
+  +RecommendationID: UUID
+  +PlanVersion: string
+  +IdempotencyKey: string
+  +Action: ActionParameters
+}
+class DecisionService <<Go struct>> {
+  -repository: DecisionRepository
+  -tms: TMSClient
+  +Confirm(ctx, actor, command): Operation, error
+  +Reconcile(ctx, operationID): Operation, error
+}
+interface DecisionRepository <<Go interface>> {
+  +RegisterConfirmed(ctx, actor, command): Registration, error
+  +RecordResult(ctx, operationID, result): error
+  +FindPending(ctx, limit): []Operation, error
+}
+interface TMSClient <<Go interface>> {
+  +Submit(ctx, request): ExternalResult, error
+  +Lookup(ctx, requestID): ExternalResult, error
+}
+class PostgresDecisionRepository <<Go struct>> {
+  -db: SQLPool
+  +RegisterConfirmed(ctx, actor, command): Registration, error
+  +RecordResult(ctx, operationID, result): error
+  +FindPending(ctx, limit): []Operation, error
+}
+class HTTPTMSAdapter <<Go struct>> {
+  -client: HTTPClient
+  +Submit(ctx, request): ExternalResult, error
+  +Lookup(ctx, requestID): ExternalResult, error
+}
+class Operation <<Go struct>> {
+  +ID: UUID
+  +DecisionID: UUID
+  +RequestID: string
+  +State: OperationState
+}
+class ExternalResult <<Go struct>> {
+  +RequestID: string
+  +State: OperationState
+  +ConfirmedSlotID: string
+}
+
+DecisionService ..> DecisionCommand : принимает
+DecisionService --> DecisionRepository : использует
+DecisionService --> TMSClient : использует
+PostgresDecisionRepository ..|> DecisionRepository
+HTTPTMSAdapter ..|> TMSClient
+DecisionService ..> Operation : возвращает
+TMSClient ..> ExternalResult : возвращает
+note bottom of PostgresDecisionRepository
+  RegisterConfirmed атомарно проверяет версию и ключ,
+  сохраняет решение, операцию и аудит.
+  Регистрация отличает новую операцию от повтора.
+end note
+note bottom of DecisionService
+  HTTP-вызов выполняется после фиксации транзакции.
+  Незавершённая операция восстанавливается для сверки.
+  Сетевое обращение не удерживает транзакцию БД.
+end note
+note bottom
+  Это проектная структура типов и контрактов.
+  Реализованный Go-код в текущем репозитории не заявляется.
+end note
+@enduml
