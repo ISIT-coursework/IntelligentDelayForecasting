@@ -1,0 +1,11 @@
+experiment_id: controls
+scope: published
+collection: controls
+chunking:
+  tokenizer: offline_bytes
+retrieval:
+  dense_enabled: false
+fusion:
+  enabled: false
+reranking:
+  enabled: false

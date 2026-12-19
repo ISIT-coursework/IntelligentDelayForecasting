@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.cbm binary
+*.png binary
+*.pdf binary
+
+# Preserve Markdown hard line breaks in generated documents.
+*.md whitespace=-blank-at-eol
+*.md.jinja2 whitespace=-blank-at-eol

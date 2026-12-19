@@ -1,0 +1,15 @@
+experiment_id: BM25_global_bytes
+scope: offline_draft
+collection: smoke
+chunking:
+  tokenizer: offline_bytes
+  child_max_tokens: 1500
+  child_target_tokens: 1000
+retrieval:
+  dense_enabled: false
+fusion:
+  enabled: false
+reranking:
+  enabled: false
+metadata_filtering:
+  enabled: false

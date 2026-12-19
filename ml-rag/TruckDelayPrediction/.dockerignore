@@ -1,0 +1,8 @@
+**
+!requirements-api.txt
+!ml_api/
+!ml_api/*.py
+!Experiments/
+!Experiments/train_v2.py
+!Models/
+!Models/final_model_v2.cbm

@@ -1,0 +1,15 @@
+{
+  "seed": 42,
+  "documents": 6,
+  "mode": "assistant_review",
+  "generation": {
+    "model": "ChatGPT",
+    "openrouter_requests": 0
+  },
+  "template_sha256": {
+    "regulation.jinja2": "cc4fb6aad3eab780612118a31afeaea6ebee0b9f54e70df329763df6afc1a287",
+    "document.md.jinja2": "238c51a1b81f1bf515e90082d9d066eb66c396a00885b6c9071448fd90112c2f",
+    "system": "ea0dae488d3dcf5bde07c577d9f8efe55adc0ed10cf3077550360ebe1b335f5f"
+  },
+  "prompts_sha256": "7a083a81b59237ea7da6d16e7643ad97fea289efaa3089e4c161ebfb7dc8c597"
+}

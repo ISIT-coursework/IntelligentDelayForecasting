@@ -1,0 +1,13 @@
+experiment_id: B4
+scope: offline_draft
+retrieval:
+  dense_enabled: true
+  sparse_enabled: true
+fusion:
+  enabled: true
+reranking:
+  enabled: true
+context:
+  parent_expansion: false
+metadata_filtering:
+  enabled: false

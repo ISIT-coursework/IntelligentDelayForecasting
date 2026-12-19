@@ -1,0 +1,24 @@
+services:
+  ml:
+    build: ../TruckDelayPrediction
+    ports:
+      - "127.0.0.1:8001:8001"
+  rag:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      RAG_CONFIG: configs/default.yaml
+      HF_HOME: /models
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openrouter/free}
+    volumes:
+      - models:/models
+      - processed:/service/data/processed
+      - ./results:/service/results
+    depends_on:
+      - qdrant
+volumes:
+  models:
+  processed:

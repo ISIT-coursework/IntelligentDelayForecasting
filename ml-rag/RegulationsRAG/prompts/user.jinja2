@@ -1,0 +1,12 @@
+Подтверждённые данные и вопрос
+{{ request | tojson }}
+Источники
+{% for s in sources %}
+[{{ s.citation_id }}]
+Документ — {{ s.title }}
+ID — {{ s.document_id }}
+Версия — {{ s.get('version') or 'не задана' }}
+Раздел — {{ s.section_path | join(' / ') }}
+Применимость — {{ s.metadata | tojson }}
+{{ s.text }}
+{% endfor %}

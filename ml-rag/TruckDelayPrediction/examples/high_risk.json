@@ -1,0 +1,18 @@
+{
+  "trip_id": "AEIBK2027139",
+  "visit_id": "visit-01",
+  "recipient_id": "ERCEXPUNTG",
+  "customer_name": "Ericsson india private limited",
+  "supplier_name": "IMPRINTS INFRASTUCTURE AND LOGISTICS LTD.",
+  "gps_provider": "CONSENT TRACK",
+  "origin_location": "Shive, Pune, Maharashtra",
+  "destination_location": "Guruvoyal, Tiruvallur, Tamil Nadu",
+  "distance_km": 1275.0,
+  "trip_start": "2020-08-24T21:53:00",
+  "planned_eta": "2020-08-28T14:51:00",
+  "gps_time": "2020-08-28T11:30:07",
+  "current_lat": 14.406332,
+  "current_lon": 79.020294,
+  "destination_lat": 13.202214,
+  "destination_lon": 80.131693
+}

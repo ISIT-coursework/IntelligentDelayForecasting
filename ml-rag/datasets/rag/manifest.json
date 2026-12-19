@@ -1,0 +1,22 @@
+{
+  "seed": 42,
+  "documents": 90,
+  "mode": "openrouter",
+  "generation": {
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "temperature": 0.3,
+    "max_tokens": 8192,
+    "timeout_seconds": 120,
+    "batch_size": 3,
+    "concurrency": 1,
+    "requests_per_minute": 3,
+    "max_retries": 3
+  },
+  "template_sha256": {
+    "regulation.jinja2": "cc4fb6aad3eab780612118a31afeaea6ebee0b9f54e70df329763df6afc1a287",
+    "document.md.jinja2": "238c51a1b81f1bf515e90082d9d066eb66c396a00885b6c9071448fd90112c2f",
+    "system": "ea0dae488d3dcf5bde07c577d9f8efe55adc0ed10cf3077550360ebe1b335f5f"
+  },
+  "prompts_sha256": "5450df606e63c719a335faeb00c30171a5bf2bd74823b4c5cd3bcc6705e79478",
+  "wording_revision": 1
+}
