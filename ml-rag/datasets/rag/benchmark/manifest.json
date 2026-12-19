@@ -1,0 +1,22 @@
+{
+  "corpus_sha256": "1733ff66b0eda8183659004c9e56546b803af5c74ea05a7c7f9b5a277380974b",
+  "seed": 42,
+  "receivers": 30,
+  "documents": 90,
+  "rules": 348,
+  "generator": "logistics_templates_v1",
+  "scope": "offline_draft",
+  "queries": 300,
+  "answerable": 240,
+  "qrels": 366,
+  "types": {
+    "version-aware": 30,
+    "semantic": 38,
+    "conditional": 52,
+    "multi-hop": 30,
+    "factoid": 38,
+    "exception": 52,
+    "unanswerable": 30,
+    "ambiguous": 30
+  }
+}

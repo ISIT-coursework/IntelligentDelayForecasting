@@ -1,0 +1,62 @@
+experiment_id: service
+scope: offline_draft
+collection: regulation_chunks
+directory: data/processed
+seed: 42
+warmup: 1
+chunking:
+  child_target_tokens: 300
+  child_max_tokens: 450
+  child_overlap_tokens: 50
+  parent_target_tokens: 1000
+  parent_max_tokens: 1500
+  tokenizer: model
+embedding:
+  model: BAAI/bge-m3
+  revision: null
+  device: cpu
+  batch_size: 8
+  normalize: true
+  cache: true
+retrieval:
+  dense_enabled: true
+  sparse_enabled: true
+  dense_top_k: 50
+  sparse_top_k: 50
+bm25:
+  backend: local_unicode
+  k1: 1.2
+  b: 0.75
+fusion:
+  enabled: true
+  method: rrf
+  k: 60
+  top_k: 50
+reranking:
+  enabled: true
+  model: BAAI/bge-reranker-v2-m3
+  revision: null
+  device: cpu
+  batch_size: 4
+  max_length: 512
+  input_top_k: 50
+  output_top_k: 5
+context:
+  parent_expansion: false
+  max_sources: 5
+  max_context_tokens: 6000
+metadata_filtering:
+  enabled: true
+generation:
+  enabled: true
+  provider: openrouter
+  model: openrouter/free
+  free_only: true
+  temperature: 0.0
+  max_tokens: 1200
+  timeout_seconds: 90.0
+  max_retries: 2
+  max_requests_per_minute: 10
+  daily_request_budget: 40
+  cache: true
+  prompt_version: '1'

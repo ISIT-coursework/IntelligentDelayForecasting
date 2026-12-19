@@ -1,0 +1,18 @@
+{
+  "trip_id": "AEIBK2026418",
+  "visit_id": "visit-01",
+  "recipient_id": "CMHEXPUNMB",
+  "customer_name": "Cummins technologies india pvt ltd",
+  "supplier_name": "EASTERN TRANSPORT AGENCY",
+  "gps_provider": "NUEVASTECH",
+  "origin_location": "Gobindpur Housing Colony, East Singhbhum, Jharkhand",
+  "destination_location": "Shukarwar Peth Phaltan, Satara, Maharashtra",
+  "distance_km": 1711.0,
+  "trip_start": "2020-08-19T10:00:00",
+  "planned_eta": "2020-08-22T20:02:42.000",
+  "gps_time": "2020-08-19T18:40:18.000",
+  "current_lat": 18.012975,
+  "current_lon": 74.341758,
+  "destination_lat": 17.942449,
+  "destination_lon": 74.546328
+}

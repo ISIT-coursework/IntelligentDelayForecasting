@@ -1,0 +1,344 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Logistics ML",
+    "description": "Риск опоздания активного рейса относительно плана на момент GPS-отметки.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/predict": {
+      "post": {
+        "summary": "Прогноз для одного визита",
+        "operationId": "forecast_v1_predict_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Visit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prediction"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "model_sha256": {
+            "type": "string",
+            "title": "Model Sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "model_version",
+          "model_sha256"
+        ],
+        "title": "Health"
+      },
+      "Prediction": {
+        "properties": {
+          "trip_id": {
+            "type": "string",
+            "title": "Trip Id"
+          },
+          "visit_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visit Id"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "delay_probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Delay Probability"
+          },
+          "shipment_context": {
+            "$ref": "#/components/schemas/ShipmentContext"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trip_id",
+          "visit_id",
+          "model_version",
+          "delay_probability",
+          "shipment_context"
+        ],
+        "title": "Prediction"
+      },
+      "ShipmentContext": {
+        "properties": {
+          "recipient_id": {
+            "type": "string",
+            "title": "Recipient Id"
+          },
+          "planned_eta": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Planned Eta"
+          },
+          "delay_probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Delay Probability"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipient_id",
+          "planned_eta",
+          "delay_probability"
+        ],
+        "title": "ShipmentContext"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "Visit": {
+        "properties": {
+          "trip_id": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Trip Id"
+          },
+          "visit_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512,
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visit Id"
+          },
+          "recipient_id": {
+            "type": "string",
+            "maxLength": 512,
+            "pattern": "^[a-zA-Z0-9_-]+$",
+            "title": "Recipient Id"
+          },
+          "customer_name": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Customer Name"
+          },
+          "supplier_name": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Supplier Name"
+          },
+          "gps_provider": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Gps Provider"
+          },
+          "origin_location": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Origin Location"
+          },
+          "destination_location": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Destination Location"
+          },
+          "distance_km": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Distance Km"
+          },
+          "trip_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Trip Start"
+          },
+          "planned_eta": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Planned Eta"
+          },
+          "gps_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Gps Time"
+          },
+          "current_lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Current Lat"
+          },
+          "current_lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Current Lon"
+          },
+          "destination_lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Destination Lat"
+          },
+          "destination_lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Destination Lon"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trip_id",
+          "recipient_id",
+          "customer_name",
+          "supplier_name",
+          "gps_provider",
+          "origin_location",
+          "destination_location",
+          "distance_km",
+          "trip_start",
+          "planned_eta",
+          "gps_time",
+          "current_lat",
+          "current_lon",
+          "destination_lat",
+          "destination_lon"
+        ],
+        "title": "Visit"
+      }
+    }
+  }
+}

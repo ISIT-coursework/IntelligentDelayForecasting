@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "regulations-rag"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115,<1", "uvicorn>=0.30,<1", "pydantic>=2.10,<3", "pydantic-settings>=2.7,<3",
+  "qdrant-client>=1.14,<1.16", "sentence-transformers>=5.1,<6", "torch>=2.5,<3",
+  "transformers>=4.48,<5", "httpx>=0.28,<1", "jinja2>=3.1,<4", "PyYAML>=6,<7", "pypdf>=5,<8"
+]
+[project.optional-dependencies]
+reports = ["matplotlib>=3.8,<4", "reportlab>=4,<5"]
+dev = ["pytest>=8,<10", "ruff>=0.11"]
+[tool.setuptools.packages.find]
+where = ["src"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["models: real CPU inference", "docker: real Qdrant server"]
+[tool.ruff]
+line-length = 108
+target-version = "py311"

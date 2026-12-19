@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "synthetic_policy": true,
+  "receiver_id": "ALLEXCHE45",
+  "receiver_name": "Ashok leyland limited",
+  "acceptance": {
+    "minutes_before_plan": 30,
+    "minutes_after_plan": 15,
+    "early_arrival_action": "wait_until_open",
+    "late_arrival_action": "request_approval"
+  },
+  "notification": {
+    "trigger": "expected_after_close",
+    "advance_minutes": 60,
+    "channel": "email",
+    "recipient": "receiving_desk",
+    "fallback_channel": "phone",
+    "escalate_after_minutes": 15
+  },
+  "rescheduling": {
+    "allowed": true,
+    "request_channel": "portal",
+    "min_notice_minutes": 30,
+    "redelivery": "next_workday_by_agreement"
+  }
+}

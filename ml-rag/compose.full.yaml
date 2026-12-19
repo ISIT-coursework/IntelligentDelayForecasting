@@ -1,0 +1,4 @@
+services:
+  rag:
+    environment:
+      RAG_CONFIG: configs/B6_full.yaml

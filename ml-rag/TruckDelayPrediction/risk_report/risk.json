@@ -1,0 +1,57 @@
+{
+  "validation_start": "2020-07-01 00:00:00",
+  "test_start": "2020-07-31 09:52:08",
+  "model_sha256": "528f19f6487055179f1daf9e6e7dd14af0922880fb08c4eb79d35ef4d894ef7a",
+  "train_n": 179,
+  "validation_n": 223,
+  "test_n": 991,
+  "criterion": "maximum validation F1, highest threshold on ties",
+  "validation": {
+    "threshold": 0.53,
+    "tp": 35,
+    "fp": 21,
+    "fn": 16,
+    "tn": 151,
+    "precision": 0.625,
+    "recall": 0.6862745098039216,
+    "f1": 0.6542056074766355
+  },
+  "tied_thresholds": [
+    0.47,
+    0.48,
+    0.49,
+    0.5,
+    0.51,
+    0.52,
+    0.53
+  ],
+  "test": [
+    {
+      "threshold": 0.5,
+      "tp": 60,
+      "fp": 46,
+      "fn": 18,
+      "tn": 867,
+      "precision": 0.5660377358490566,
+      "recall": 0.7692307692307693,
+      "f1": 0.6521739130434783
+    },
+    {
+      "threshold": 0.53,
+      "tp": 60,
+      "fp": 41,
+      "fn": 18,
+      "tn": 872,
+      "precision": 0.594059405940594,
+      "recall": 0.7692307692307693,
+      "f1": 0.6703910614525139
+    }
+  ],
+  "test_mean_probability": 0.12806488733923832,
+  "test_base_rate": 0.07870837537840565,
+  "brier": 0.0461252026173239,
+  "log_loss": 0.1637745313370091,
+  "roc_auc": 0.9298171707810262,
+  "ap": 0.7302893306060128,
+  "ece10": 0.049356511960832655
+}

@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.egg-info/
+.cache/
+.idea/
+.pytest_cache/
+.venv*/
+Data/clean_delivery_truck_trip_data_v2.csv
+TruckDelayPrediction/Datasets/
+*.bundle

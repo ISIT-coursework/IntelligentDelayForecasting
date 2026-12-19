@@ -1,0 +1,28 @@
+{
+  "run": "ba7713449cd4400fb26e1ef3925fbc8f",
+  "predictions_sha256": "65f8173209687f9b93478f2aa6b1db02a5112f2cfa7b6a1b22c70c17da55c58e",
+  "all": {
+    "n": 20,
+    "valid": 17,
+    "correct": 15,
+    "both": 11
+  },
+  "answerable": {
+    "n": 15,
+    "valid": 12,
+    "correct": 11,
+    "both": 9
+  },
+  "ambiguous": {
+    "n": 2,
+    "valid": 2,
+    "correct": 1,
+    "both": 0
+  },
+  "unanswerable": {
+    "n": 3,
+    "valid": 3,
+    "correct": 3,
+    "both": 2
+  }
+}
