@@ -42,7 +42,9 @@ agents/
 │   ├── glossary.md            единый язык
 │   ├── layering.md            clean architecture, правила импорта, шаблон модуля
 │   ├── go-style.md            стиль Go-кода, ошибки, время, ID, логирование
-│   └── testing.md             обязательные тесты по слоям
+│   ├── testing.md             обязательные тесты по слоям
+│   ├── linting.md             линтеры Go, buf, фронтенда; версии инструментов
+│   └── ci.md                  пайплайн: проверки → сборка; требования к приложениям и Dockerfile
 ├── 01-system/
 │   ├── decisions.md           ADR: почему так, а не иначе
 │   ├── module-map.md          модули, таблицы, фасады, события
@@ -102,7 +104,7 @@ agents/
 ## Определение готовности (DoD) для любой задачи
 
 - [ ] Контракты обновлены, `make -C core proto-generate` проходит без изменений в чужих файлах.
-- [ ] `go build ./... && go vet ./... && golangci-lint run` чисто (включая depguard-правила слоёв).
+- [ ] `make -C core lint test proto-check` проходит локально (то же выполняет CI, [ci.md](00-conventions/ci.md)).
 - [ ] Обязательные тесты из [testing.md](00-conventions/testing.md) для затронутых слоёв написаны и проходят.
 - [ ] Новые коды ошибок внесены в [error-catalog.md](02-contracts/error-catalog.md).
 - [ ] Новые таблицы/колонки — миграция goose + раздел в [postgres.md](04-infrastructure/postgres.md).

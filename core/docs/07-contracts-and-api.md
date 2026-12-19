@@ -52,6 +52,26 @@ make -C core proto-breaking
 Сгенерированный код в `golang/gen/` руками не правится. Нужен установленный `buf`; сторонние proto
 (googleapis, protoc-gen-validate, openapiv2) лежат в `contracts/vendor` и работают без сети.
 
+## Проверки и CI
+
+Каждый pull request проходит два этапа: сначала линтеры и юнит-тесты бэкенда и фронтенда (параллельно), затем
+сборка Docker-образов. Из `main` образы публикуются в GitHub Container Registry.
+
+```mermaid
+flowchart LR
+  be[Бэкенд: контракты, линтеры Go, юнит-тесты] --> b[Сборка образов]
+  fe[Фронтенд: линтеры, юнит-тесты] --> b
+```
+
+Те же проверки локально:
+
+```bash
+make -C core tools lint test proto-check
+```
+
+Подробно — [agents/00-conventions/ci.md](agents/00-conventions/ci.md), правила линтеров —
+[agents/00-conventions/linting.md](agents/00-conventions/linting.md).
+
 ## Как вызывать API
 
 HTTP/JSON на порту 8080, gRPC на 9090. Все пути начинаются с `/v1/`. Имена полей JSON — как в proto (`snake_case`).

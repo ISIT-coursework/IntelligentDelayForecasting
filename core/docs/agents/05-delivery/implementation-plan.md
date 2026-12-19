@@ -8,6 +8,7 @@
 
 - [x] proto `idf/*/v1`, политика доступа, события, OpenAPI исходящего обмена с ТМС.
 - [x] `buf lint` STANDARD, генерация Go/gateway/validate/OpenAPI, сборка модуля.
+- [x] Линтеры (`core/.golangci.yml`), закреплённые версии инструментов, CI: проверки → сборка ([ci.md](../00-conventions/ci.md)).
 
 ## Этап 1. Платформа
 

@@ -3,18 +3,24 @@
 S-02 требует три отдельных набора автопроверок: **импорт рейсов, расчёт прогноза, обмен с ТМС**.
 Они реализуются как e2e-наборы (см. ниже) и запускаются отдельными целями Makefile.
 
+Сейчас в CI ([ci.md](ci.md)) выполняются **юнит-тесты** бэкенда и фронтенда и линтеры ([linting.md](linting.md));
+интеграционные и e2e-тесты описаны здесь как обязательные для реализации, но в пайплайн добавляются позже
+([ci.md §6](ci.md#6-что-пока-не-входит-в-ci)).
+
 ## Уровни и обязательность
 
-| Уровень | Где | Инструменты | Обязательно для |
-| --- | --- | --- | --- |
-| Unit: domain | `domain/*_test.go` | `testing`, table-driven | Каждый инвариант и каждый переход машины состояний (включая запрещённые) |
-| Unit: app | `app/*_test.go` | фейки портов (ручные, в `app/fakes_test.go`) | Каждый use case: успех, каждая ошибка из спецификации модуля, проверка области доступа |
-| Integration: postgres | `adapters/postgres/*_test.go`, build tag `integration` | testcontainers PostgreSQL 17 + миграции | Каждый метод репозитория; блокировки и UNIQUE-ограничения |
-| Integration: внешние клиенты | `adapters/<ext>/*_test.go` | `httptest.Server` с записанными ответами | Маппинг всех статусов (2xx, 4xx, 5xx, тайм-аут) |
-| Contract: transport | `transport/grpc/*_test.go` | bufconn + реальные интерсепторы, фейковые use case | Маппинг proto↔DTO, коды ошибок, политика доступа |
-| Architecture | `internal/bootstrap/architecture_test.go` | `go/packages` | Матрица импорта из [layering.md](layering.md) |
-| Access policy | `internal/platform/grpcserver/access_test.go` | реестр protoregistry | Каждый RPC имеет правило; REQUIRED ⇒ roles не пусто |
-| E2E | `core/golang/test/e2e/...`, build tag `e2e` | docker compose стенд + симулятор ТМС (или `httptest`-фейк) + фейк ML/RAG | Сценарии ниже |
+| Уровень | Где | Инструменты | Обязательно для | В CI |
+| --- | --- | --- | --- | --- |
+| Unit: domain | `domain/*_test.go` | `testing`, table-driven | Каждый инвариант и каждый переход машины состояний (включая запрещённые) | ✅ |
+| Unit: app | `app/*_test.go` | фейки портов (ручные, в `app/fakes_test.go`) | Каждый use case: успех, каждая ошибка из спецификации модуля, проверка области доступа | ✅ |
+| Integration: postgres | `adapters/postgres/*_test.go`, build tag `integration` | testcontainers PostgreSQL 17 + миграции | Каждый метод репозитория; блокировки и UNIQUE-ограничения | позже |
+| Integration: внешние клиенты | `adapters/<ext>/*_test.go` | `httptest.Server` с записанными ответами | Маппинг всех статусов (2xx, 4xx, 5xx, тайм-аут) | ✅ |
+| Contract: transport | `transport/grpc/*_test.go` | bufconn + реальные интерсепторы, фейковые use case | Маппинг proto↔DTO, коды ошибок, политика доступа | ✅ |
+| Architecture | `internal/bootstrap/architecture_test.go` | `go/packages` | Матрица импорта из [layering.md](layering.md) | ✅ |
+| Access policy | `internal/platform/grpcserver/access_test.go` | реестр protoregistry | Каждый RPC имеет правило; REQUIRED ⇒ roles не пусто | ✅ |
+| E2E | `core/golang/test/e2e/...`, build tag `e2e` | docker compose стенд + симулятор ТМС (или `httptest`-фейк) + фейк ML/RAG | Сценарии ниже | позже |
+| Unit: фронтенд | `web/src/**/*.test.ts(x)`, `core/telemetry/console/web/src/**` | Vitest, Testing Library (jsdom), MSW | Состояния экранов и форм, отображение статусов (U-05, U-09), обработка ошибок API | ✅ |
+| Unit: модуль телеметрии | `core/telemetry/**/*_test.go` | `consumertest`, `clock.Fake` | T-01…T-12 ([verification.md](../06-telemetry-module/verification.md)) | ✅ |
 
 ## Обязательные e2e-наборы
 
@@ -36,6 +42,26 @@ S-02 требует три отдельных набора автопровер�
 со `SpanRecorder` и проверкой запрещённых атрибутов. Тесты модуля приоритизации —
 [06-telemetry-module/verification.md](../06-telemetry-module/verification.md).
 
+## Что такое юнит-тест
+
+Юнит-тест (`make -C core test`, `npm test`) выполняется **без Docker, сети и внешних процессов** за секунды:
+PostgreSQL, Kafka, ТМС, ML и RAG заменены фейками портов или `httptest.Server`. Всё, что требует контейнеров,
+помечается build tag `integration` или `e2e` и в `make test` не попадает.
+
+Go:
+
+- `go test -race -count=1 -shuffle=on` — тесты не зависят от порядка и общего состояния; гонки — ошибка.
+- Table-driven: одна таблица на правило спецификации, имя случая — код требования или перехода (`"R-03 повтор с тем же ключом"`).
+- `t.Parallel()` для тестов без общего состояния; `t.Cleanup` вместо `defer` в хелперах.
+- `require` для предусловий и `assert` только для независимых проверок (`testifylint`).
+- Фейки портов — ручные, рядом с тестами; моки-генераторы не используются.
+
+Фронтенд:
+
+- Компоненты тестируются через поведение (роль, текст), не через структуру DOM и не снимками.
+- Запросы к API — MSW-обработчики на типах из OpenAPI; реальные запросы в тестах запрещены.
+- Время — фейковые таймеры Vitest.
+
 ## Правила
 
 - Тесты не ходят в интернет. ML/RAG/ТМС — фейки (`httptest`) или симулятор на стенде.
@@ -45,10 +71,11 @@ S-02 требует три отдельных набора автопровер�
 - Тест, воспроизводящий баг, добавляется до исправления.
 - Покрытие не является целью; целью является покрытие каждого правила из спецификации модуля.
 
-## Цели Makefile (добавляются при реализации)
+## Цели Makefile
 
 ```
-make test               # unit + contract + architecture
-make test-integration   # + testcontainers (tag integration)
-make test-e2e-import | test-e2e-forecast | test-e2e-tms | test-e2e   # tag e2e, требует стенда
+make -C core test               # ✅ есть: юнит-тесты обоих Go-модулей (unit + contract + architecture)
+make -C core lint               # ✅ есть: buf lint + golangci-lint
+make -C core test-integration   # добавляется с адаптерами: + testcontainers (tag integration)
+make -C core test-e2e-import | test-e2e-forecast | test-e2e-tms | test-e2e   # добавляется с этапом 6: tag e2e, требует стенда
 ```

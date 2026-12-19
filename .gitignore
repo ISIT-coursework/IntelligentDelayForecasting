@@ -1,2 +1,4 @@
 /build/diagrams/
 /scripts/__pycache__/
+/core/.bin/
+.DS_Store

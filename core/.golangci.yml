@@ -1,0 +1,157 @@
+# golangci-lint v2 — общая конфигурация Go-модулей core/golang и core/telemetry.
+# Запуск: make -C core lint (версия линтера закреплена в core/tools/lint/go.mod).
+# Описание правил: core/docs/agents/00-conventions/linting.md
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: standard # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - bodyclose # закрытие тел HTTP-ответов (клиенты ТМС, ML, RAG)
+    - depguard # границы слоёв и модулей (layering.md)
+    - errorlint # errors.Is/As вместо сравнения и приведения
+    - exhaustive # все значения enum в switch — машины состояний
+    - forbidigo # запрещённые вызовы: время, UUID, печать, глобальный логгер
+    - gosec # базовая безопасность
+    - nilerr # возврат nil при ненулевой ошибке
+    - noctx # HTTP-запросы и SQL только с контекстом
+    - rowserrcheck # rows.Err() после обхода
+    - sloglint # slog только с контекстом
+    - sqlclosecheck # закрытие rows/stmt
+    - testifylint # корректное использование testify
+    - unconvert # лишние преобразования типов
+    - usestdlibvars # http.MethodGet вместо "GET"
+
+  settings:
+    exhaustive:
+      default-signifies-exhaustive: false # default не заменяет перечисление состояний
+
+    sloglint:
+      context: all # только InfoContext(ctx, …): trace_id и span_id (tracing.md §8)
+      no-global: all # только логгер из ctx/зависимостей
+      no-mixed-args: true
+
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^time\.Now$
+          msg: "время — через platform/clock (тесты на фейковых часах)"
+        - pattern: ^uuid\.(New|NewRandom|NewV7|Must)$
+          msg: "идентификаторы — через platform/xid"
+        - pattern: ^(fmt\.Print.*|print|println)$
+          msg: "вывод — через slog"
+        - pattern: ^log\.(Print|Fatal|Panic).*$
+          msg: "логирование — через slog"
+        - pattern: ^os\.Exit$
+          msg: "завершение процесса — только в cmd/"
+
+    gosec:
+      excludes:
+        - G104 # дублирует errcheck
+
+    depguard:
+      rules:
+        # --- core/golang: слои модуля (layering.md) ---
+        domain:
+          list-mode: strict
+          files:
+            - "**/internal/modules/*/domain/**"
+          allow:
+            - $gostd
+            - github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/internal/platform/apperr
+            - github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/internal/platform/xid
+            - github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/internal/platform/civil
+        app:
+          list-mode: lax
+          files:
+            - "**/internal/modules/*/app/**"
+          deny:
+            - pkg: github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen
+              desc: "app не знает о proto — преобразование в transport"
+            - pkg: github.com/jackc/pgx
+              desc: "SQL только в adapters/postgres"
+            - pkg: github.com/twmb/franz-go
+              desc: "Kafka только в transport/kafka и platform"
+            - pkg: net/http
+              desc: "HTTP только в adapters"
+        advisory-no-tms:
+          list-mode: lax
+          files:
+            - "**/internal/modules/advisory/**"
+          deny:
+            - pkg: github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/internal/modules/decision
+              desc: "IM-07: рекомендации не имеют доступа к операциям ТМС"
+        platform:
+          list-mode: lax
+          files:
+            - "**/internal/platform/**"
+          deny:
+            - pkg: github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/internal/modules
+              desc: "platform не зависит от модулей"
+        core-no-telemetry:
+          list-mode: lax
+          files:
+            - "**/core/golang/**"
+          deny:
+            - pkg: github.com/ISIT-coursework/IntelligentDelayForecasting/core/telemetry
+              desc: "D-25: модуль телеметрии независим от core"
+
+        # --- core/telemetry (06-telemetry-module/README.md §5) ---
+        telemetry-no-core:
+          list-mode: lax
+          files:
+            - "**/core/telemetry/**"
+          deny:
+            - pkg: github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang
+              desc: "D-25: модуль телеметрии не зависит от core"
+        telemetry-rules:
+          list-mode: lax
+          files:
+            - "**/core/telemetry/rules/**"
+          deny:
+            - pkg: github.com/ISIT-coursework/IntelligentDelayForecasting/core/telemetry/processor
+              desc: "rules — общий пакет, не зависит от процессора"
+            - pkg: github.com/ISIT-coursework/IntelligentDelayForecasting/core/telemetry/console
+              desc: "rules — общий пакет, не зависит от консоли"
+        telemetry-console:
+          list-mode: lax
+          files:
+            - "**/core/telemetry/console/**"
+          deny:
+            - pkg: github.com/ISIT-coursework/IntelligentDelayForecasting/core/telemetry/processor
+              desc: "консоль общается с процессором только по контракту"
+
+  exclusions:
+    generated: strict # код с заголовком "Code generated … DO NOT EDIT" не проверяется
+    paths:
+      - gen/
+    rules:
+      # Единственные места, где разрешены запрещённые вызовы.
+      - path: internal/platform/clock/
+        linters: [forbidigo]
+        text: time\.Now
+      - path: internal/platform/xid/
+        linters: [forbidigo]
+        text: uuid\.
+      - path: (^|/)cmd/
+        linters: [forbidigo]
+        text: (os\.Exit|fmt\.Print)
+      # В тестах допускаются небезопасные для продакшена приёмы.
+      - path: _test\.go
+        linters: [gosec, noctx, bodyclose]
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/ISIT-coursework/IntelligentDelayForecasting
+  exclusions:
+    generated: strict
+    paths:
+      - gen/

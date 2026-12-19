@@ -5,7 +5,10 @@
 
 ```
 core/
-├── Makefile                                   [есть]   proto-lint, proto-generate, build, test
+├── Makefile                                   [есть]   tools, lint, test, build, proto-* (make -C core help)
+├── .golangci.yml                             [есть]   линтеры Go для обоих модулей (linting.md)
+├── .bin/                                      [ген]    инструменты из tools/, в .gitignore
+├── tools/{proto,lint}/go.mod                  [есть]   закреплённые версии buf, protoc-gen-*, golangci-lint (директива tool)
 ├── contracts/                                 [есть]
 │   ├── buf.yaml, buf.gen.yaml                 [есть]   buf.gen.yaml генерирует всё, кроме idf/telemetry
 │   ├── buf.gen.telemetry.yaml                 [есть]   idf/telemetry → core/telemetry/gen
@@ -87,6 +90,9 @@ core/
         ├── e2e/{import,forecast,tms,access,regulation}/   [создать] build tag e2e
         └── testdata/                                      фикстуры, демо-набор (S-07)
 ```
+
+Вне `core`: [`.github/workflows/ci.yml`](../../../../.github/workflows/ci.yml) — CI ([ci.md](../00-conventions/ci.md));
+`web/` — веб-приложение диспетчера и аналитика (React, TypeScript), подключается к CI по контракту ci.md §4.
 
 Модуль приоритизации телеметрии — отдельный Go-модуль `core/telemetry` ([раскладка](../06-telemetry-module/README.md#5-раскладка-кода-coretelemetry-отдельный-go-модуль)):
 `go.mod` и `gen/` уже созданы, остальное — трек Т плана реализации.
