@@ -1,0 +1,1603 @@
+{
+  "configuration" : { },
+  "description" : "Общая архитектура проекта с акцентом на Go API, операционные данные, события и интеграции. L1, L2 и компоненты Go API L3.",
+  "documentation" : { },
+  "id" : 0,
+  "model" : {
+    "deploymentNodes" : [ {
+      "containerInstances" : [ {
+        "containerId" : "8",
+        "environment" : "Prototype",
+        "id" : "77",
+        "instanceId" : 1,
+        "properties" : {
+          "structurizr.dsl.identifier" : "e83d3fde-f1e3-4c62-a118-65fa131a1128"
+        },
+        "relationships" : [ {
+          "description" : "Передаёт пользовательские запросы, решения и файлы; получает данные и статусы",
+          "destinationId" : "81",
+          "id" : "82",
+          "linkedRelationshipId" : "39",
+          "sourceId" : "77",
+          "technology" : "HTTPS / JSON, multipart"
+        } ],
+        "tags" : "Container Instance"
+      } ],
+      "description" : "Компьютер диспетчера или аналитика",
+      "environment" : "Prototype",
+      "id" : "76",
+      "instances" : "1",
+      "name" : "Рабочее место",
+      "properties" : {
+        "structurizr.dsl.identifier" : "2dab3855-8a66-40f7-8a14-3aaec19477ad"
+      },
+      "tags" : "Element,Deployment Node",
+      "technology" : "Браузер, 1920x1080"
+    }, {
+      "children" : [ {
+        "containerInstances" : [ {
+          "containerId" : "9",
+          "environment" : "Prototype",
+          "id" : "81",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "0246aedb-90a5-4105-bd8a-4c2cfc87873c"
+          },
+          "relationships" : [ {
+            "description" : "Передаёт вопрос, контекст и разрешённые версии; получает ответ и источники",
+            "destinationId" : "85",
+            "id" : "86",
+            "linkedRelationshipId" : "56",
+            "sourceId" : "81",
+            "technology" : "HTTP / JSON"
+          }, {
+            "description" : "Транзакционно сохраняет данные, решения, аудит и outbox; читает операционное состояние",
+            "destinationId" : "89",
+            "id" : "90",
+            "linkedRelationshipId" : "43",
+            "sourceId" : "81",
+            "technology" : "PostgreSQL wire protocol / TCP"
+          }, {
+            "description" : "Публикует снимки и задания; получает прогнозы и статусы индексации",
+            "destinationId" : "91",
+            "id" : "92",
+            "linkedRelationshipId" : "45",
+            "sourceId" : "81",
+            "technology" : "Kafka protocol / TCP"
+          }, {
+            "description" : "Получает агрегаты для отчётов; учитывает задержку репликации",
+            "destinationId" : "95",
+            "id" : "96",
+            "linkedRelationshipId" : "50",
+            "sourceId" : "81",
+            "technology" : "ClickHouse native protocol / TCP"
+          }, {
+            "description" : "Сохраняет оригиналы регламентов и читает разрешённые источники",
+            "destinationId" : "104",
+            "id" : "105",
+            "linkedRelationshipId" : "44",
+            "sourceId" : "81",
+            "technology" : "S3 API / HTTPS"
+          } ],
+          "tags" : "Container Instance"
+        }, {
+          "containerId" : "23",
+          "environment" : "Prototype",
+          "id" : "83",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "1a4f7add-71ab-4f32-b983-af362cd357f0"
+          },
+          "relationships" : [ {
+            "description" : "Читает снимки рейсов; публикует прогнозы с версиями",
+            "destinationId" : "91",
+            "id" : "93",
+            "linkedRelationshipId" : "46",
+            "sourceId" : "83",
+            "technology" : "Kafka protocol / TCP"
+          }, {
+            "description" : "Загружает утверждённую версию модели и схему признаков",
+            "destinationId" : "104",
+            "id" : "106",
+            "linkedRelationshipId" : "51",
+            "sourceId" : "83",
+            "technology" : "S3 API / HTTPS"
+          } ],
+          "tags" : "Container Instance"
+        }, {
+          "containerId" : "25",
+          "environment" : "Prototype",
+          "id" : "84",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "a3a413d9-513e-4306-9c55-4e1d00b188d6"
+          },
+          "relationships" : [ {
+            "description" : "Читает задания индексации; публикует результат обработки версии",
+            "destinationId" : "91",
+            "id" : "94",
+            "linkedRelationshipId" : "47",
+            "sourceId" : "84",
+            "technology" : "Kafka protocol / TCP"
+          }, {
+            "description" : "Записывает фрагменты, векторы и метаданные версий",
+            "destinationId" : "101",
+            "id" : "102",
+            "linkedRelationshipId" : "55",
+            "sourceId" : "84",
+            "technology" : "HTTP / JSON"
+          }, {
+            "description" : "Читает оригинал конкретной версии регламента",
+            "destinationId" : "104",
+            "id" : "107",
+            "linkedRelationshipId" : "54",
+            "sourceId" : "84",
+            "technology" : "S3 API / HTTPS"
+          } ],
+          "tags" : "Container Instance"
+        }, {
+          "containerId" : "26",
+          "environment" : "Prototype",
+          "id" : "85",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "f264741f-2e81-4ec5-8e81-dcbc55df3e31"
+          },
+          "relationships" : [ {
+            "description" : "Ищет фрагменты по разрешённым получателям, местам приёмки и версиям",
+            "destinationId" : "101",
+            "id" : "103",
+            "linkedRelationshipId" : "57",
+            "sourceId" : "85",
+            "technology" : "HTTP / JSON"
+          } ],
+          "tags" : "Container Instance"
+        }, {
+          "containerId" : "24",
+          "environment" : "Prototype",
+          "id" : "87",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "5f997ea1-0174-48aa-af7b-3d44d9419672"
+          },
+          "relationships" : [ {
+            "description" : "Читает историю снимков и фактических результатов для обучения",
+            "destinationId" : "95",
+            "id" : "97",
+            "linkedRelationshipId" : "52",
+            "sourceId" : "87",
+            "technology" : "ClickHouse native protocol / TCP"
+          }, {
+            "description" : "Сохраняет модели, схемы признаков и результаты оценки",
+            "destinationId" : "104",
+            "id" : "108",
+            "linkedRelationshipId" : "53",
+            "sourceId" : "87",
+            "technology" : "S3 API / HTTPS"
+          } ],
+          "tags" : "Container Instance"
+        } ],
+        "description" : "Один стенд; группы не являются отдельными ВМ",
+        "environment" : "Prototype",
+        "id" : "80",
+        "instances" : "1",
+        "name" : "Процессы приложения",
+        "properties" : {
+          "structurizr.dsl.identifier" : "55b814fb-f843-48f0-9f29-1bc6197231c5"
+        },
+        "tags" : "Element,Deployment Node",
+        "technology" : "Контейнеры / процессы"
+      }, {
+        "containerInstances" : [ {
+          "containerId" : "19",
+          "environment" : "Prototype",
+          "id" : "89",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "2d9c05d2-77a1-49d1-847d-b287e2f299f8"
+          },
+          "tags" : "Container Instance"
+        }, {
+          "containerId" : "20",
+          "environment" : "Prototype",
+          "id" : "91",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "3137a042-9d32-40f8-afe5-e96ad5a68270"
+          },
+          "tags" : "Container Instance"
+        }, {
+          "containerId" : "21",
+          "environment" : "Prototype",
+          "id" : "95",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "ed534739-e6b3-4241-aaad-73b25b344b61"
+          },
+          "tags" : "Container Instance"
+        }, {
+          "containerId" : "22",
+          "environment" : "Prototype",
+          "id" : "98",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "5debe113-9df2-43d4-8c3c-d20ebfb9201b"
+          },
+          "relationships" : [ {
+            "description" : "Читает изменения выбранных таблиц через CDC",
+            "destinationId" : "89",
+            "id" : "99",
+            "linkedRelationshipId" : "48",
+            "sourceId" : "98",
+            "technology" : "PostgreSQL logical replication / TCP"
+          }, {
+            "description" : "Реплицирует выбранные данные через коннектор ClickHouse",
+            "destinationId" : "95",
+            "id" : "100",
+            "linkedRelationshipId" : "49",
+            "sourceId" : "98",
+            "technology" : "ClickHouse connector / TCP"
+          } ],
+          "tags" : "Container Instance"
+        }, {
+          "containerId" : "27",
+          "environment" : "Prototype",
+          "id" : "101",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "56152b4f-4fa4-487f-9496-3958cbe93e41"
+          },
+          "tags" : "Container Instance"
+        }, {
+          "containerId" : "28",
+          "environment" : "Prototype",
+          "id" : "104",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "c478b323-0471-4cc3-8b61-45a31b4f1f76"
+          },
+          "tags" : "Container Instance"
+        } ],
+        "description" : "Постоянные тома; конкуренция за ресурсы измеряется",
+        "environment" : "Prototype",
+        "id" : "88",
+        "instances" : "1",
+        "name" : "Данные и обмен",
+        "properties" : {
+          "structurizr.dsl.identifier" : "fdd3a224-3844-4946-8f4c-8dd8c85664c6"
+        },
+        "tags" : "Element,Deployment Node",
+        "technology" : "Контейнеры"
+      } ],
+      "description" : "4 vCPU, 8 ГБ RAM; 20 ГБ; без GPU. PH-01, PH-02, PH-05",
+      "environment" : "Prototype",
+      "id" : "78",
+      "infrastructureNodes" : [ {
+        "description" : "Точка входа и выдача web; инфраструктурный элемент",
+        "environment" : "Prototype",
+        "id" : "79",
+        "name" : "HTTPS reverse proxy",
+        "properties" : {
+          "structurizr.dsl.identifier" : "40b5e215-f4a1-4f23-929e-bf0ca495baa5"
+        },
+        "tags" : "Element,Infrastructure Node",
+        "technology" : "HTTPS 443"
+      }, {
+        "description" : "Воспроизведение исторических рейсов и исходов; реализация внешней зависимости tms",
+        "environment" : "Prototype",
+        "id" : "109",
+        "name" : "Симулятор ТМС",
+        "properties" : {
+          "structurizr.dsl.identifier" : "79277384-f286-4b17-af00-45dd9b208741"
+        },
+        "tags" : "Element,Infrastructure Node",
+        "technology" : "HTTP / JSON"
+      }, {
+        "description" : "PH-10; проверка восстановления при отключённом томе БД; общий физический узел",
+        "environment" : "Prototype",
+        "id" : "110",
+        "name" : "Отдельный резервный том",
+        "properties" : {
+          "structurizr.dsl.identifier" : "274ebf31-8b90-4090-a3ae-676904ca0ddf"
+        },
+        "tags" : "Element,Infrastructure Node",
+        "technology" : "Файловый том"
+      } ],
+      "instances" : "1",
+      "name" : "H1 — учебный стенд",
+      "properties" : {
+        "structurizr.dsl.identifier" : "316120d9-80cb-44d4-a0fe-aec0ce1e6e82"
+      },
+      "tags" : "Element,Deployment Node",
+      "technology" : "Docker host, Linux"
+    } ],
+    "people" : [ {
+      "description" : "Контролирует рейсы и точки, рассматривает риск и регламенты, подтверждает действия и проверяет результат.",
+      "id" : "1",
+      "name" : "Диспетчер",
+      "properties" : {
+        "structurizr.dsl.identifier" : "dispatcher"
+      },
+      "relationships" : [ {
+        "description" : "Контролирует рейсы и точки, получает рекомендации и подтверждает действия",
+        "destinationId" : "7",
+        "id" : "29",
+        "sourceId" : "1",
+        "tags" : "Relationship",
+        "technology" : "HTTPS"
+      }, {
+        "description" : "Рассматривает рейсы и точки, вопросы, рекомендации и результаты действий",
+        "destinationId" : "8",
+        "id" : "37",
+        "sourceId" : "1",
+        "tags" : "Relationship",
+        "technology" : "HTTPS"
+      } ],
+      "tags" : "Element,Person"
+    }, {
+      "description" : "Загружает и актуализирует регламенты, анализирует перевозки и качество прогнозов.",
+      "id" : "2",
+      "name" : "Аналитик",
+      "properties" : {
+        "structurizr.dsl.identifier" : "analyst"
+      },
+      "relationships" : [ {
+        "description" : "Загружает регламенты и получает отчёты по перевозкам и прогнозам",
+        "destinationId" : "7",
+        "id" : "30",
+        "sourceId" : "2",
+        "tags" : "Relationship",
+        "technology" : "HTTPS"
+      }, {
+        "description" : "Загружает и проверяет регламенты, просматривает отчёты",
+        "destinationId" : "8",
+        "id" : "38",
+        "sourceId" : "2",
+        "tags" : "Relationship",
+        "technology" : "HTTPS"
+      } ],
+      "tags" : "Element,Person"
+    } ],
+    "softwareSystems" : [ {
+      "description" : "Предоставляет планы, точки и факты; принимает поддерживаемые запросы изменения плана и переноса приёмки.",
+      "documentation" : { },
+      "id" : "3",
+      "name" : "Система учёта перевозок — TMS",
+      "properties" : {
+        "structurizr.dsl.identifier" : "tms"
+      },
+      "relationships" : [ {
+        "description" : "Передаёт изменения планов, статусы и фактические результаты",
+        "destinationId" : "7",
+        "id" : "31",
+        "sourceId" : "3",
+        "tags" : "Relationship",
+        "technology" : "HTTPS / JSON"
+      }, {
+        "description" : "Передаёт планы, точки, обновления и фактические результаты",
+        "destinationId" : "9",
+        "id" : "40",
+        "sourceId" : "3",
+        "tags" : "Relationship",
+        "technology" : "HTTPS / JSON"
+      } ],
+      "tags" : "Element,Software System,External"
+    }, {
+      "description" : "Передаёт координаты, время наблюдения и доступные статусы транспорта.",
+      "documentation" : { },
+      "id" : "4",
+      "name" : "Мониторинг транспорта",
+      "properties" : {
+        "structurizr.dsl.identifier" : "telematics"
+      },
+      "relationships" : [ {
+        "description" : "Передаёт координаты и время наблюдения",
+        "destinationId" : "7",
+        "id" : "33",
+        "sourceId" : "4",
+        "tags" : "Relationship",
+        "technology" : "HTTPS / JSON"
+      }, {
+        "description" : "Передаёт координаты и время наблюдения",
+        "destinationId" : "9",
+        "id" : "41",
+        "sourceId" : "4",
+        "tags" : "Relationship",
+        "technology" : "HTTPS / JSON"
+      } ],
+      "tags" : "Element,Software System,External"
+    }, {
+      "description" : "Дополнительный канал доставки уведомлений диспетчеру; конкретный сервис выбирается при реализации.",
+      "documentation" : { },
+      "id" : "5",
+      "name" : "Мессенджер",
+      "properties" : {
+        "structurizr.dsl.identifier" : "telegram"
+      },
+      "relationships" : [ {
+        "description" : "Доставляет уведомление",
+        "destinationId" : "1",
+        "id" : "36",
+        "sourceId" : "5",
+        "tags" : "Relationship",
+        "technology" : "Канал мессенджера"
+      } ],
+      "tags" : "Element,Software System,External"
+    }, {
+      "description" : "Генерирует ответ по вопросу и найденным фрагментам; конкретный провайдер не закреплён.",
+      "documentation" : { },
+      "id" : "6",
+      "name" : "Провайдер LLM API",
+      "properties" : {
+        "structurizr.dsl.identifier" : "llmProvider"
+      },
+      "tags" : "Element,Software System,External"
+    }, {
+      "containers" : [ {
+        "description" : "Рабочие представления диспетчера и аналитика: рейсы и точки, вопросы по регламентам, решения, документы и отчёты.",
+        "documentation" : { },
+        "id" : "8",
+        "name" : "Веб-приложение",
+        "properties" : {
+          "structurizr.dsl.identifier" : "web"
+        },
+        "relationships" : [ {
+          "description" : "Передаёт пользовательские запросы, решения и файлы; получает данные и статусы",
+          "destinationId" : "9",
+          "id" : "39",
+          "sourceId" : "8",
+          "tags" : "Relationship",
+          "technology" : "HTTPS / JSON, multipart"
+        }, {
+          "description" : "Вызывает прикладные операции",
+          "destinationId" : "10",
+          "id" : "60",
+          "sourceId" : "8",
+          "tags" : "Relationship",
+          "technology" : "HTTPS / JSON, multipart"
+        } ],
+        "tags" : "Element,Container",
+        "technology" : "React, TypeScript"
+      }, {
+        "components" : [ {
+          "description" : "Принимает запросы интерфейса; проверяет структуру сообщений; возвращает статусы и ошибки.",
+          "documentation" : { },
+          "id" : "10",
+          "name" : "HTTP API",
+          "properties" : {
+            "structurizr.dsl.identifier" : "httpApi"
+          },
+          "relationships" : [ {
+            "description" : "Проверяет роль и объект",
+            "destinationId" : "11",
+            "id" : "61",
+            "sourceId" : "10",
+            "tags" : "Relationship",
+            "technology" : "Go call"
+          }, {
+            "description" : "Читает контекст рейса",
+            "destinationId" : "12",
+            "id" : "62",
+            "sourceId" : "10",
+            "tags" : "Relationship",
+            "technology" : "Go call"
+          }, {
+            "description" : "Подтверждает решение; читает состояние операции",
+            "destinationId" : "13",
+            "id" : "63",
+            "sourceId" : "10",
+            "tags" : "Relationship",
+            "technology" : "Go call"
+          }, {
+            "description" : "Управляет версиями документов",
+            "destinationId" : "14",
+            "id" : "64",
+            "sourceId" : "10",
+            "tags" : "Relationship",
+            "technology" : "Go call"
+          }, {
+            "description" : "Запрашивает ответ по разрешённым источникам",
+            "destinationId" : "15",
+            "id" : "65",
+            "sourceId" : "10",
+            "tags" : "Relationship",
+            "technology" : "Go call"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "Go, net/http"
+        }, {
+          "description" : "Проверяет сеанс, роль dispatcher или analyst и область доступа к объекту.",
+          "documentation" : { },
+          "id" : "11",
+          "name" : "Контроль доступа",
+          "properties" : {
+            "structurizr.dsl.identifier" : "accessGuard"
+          },
+          "tags" : "Element,Component",
+          "technology" : "Go"
+        }, {
+          "description" : "Версии плана, посещения, снимки и приоритетные ситуации.",
+          "documentation" : { },
+          "id" : "12",
+          "name" : "Контекст рейса",
+          "properties" : {
+            "structurizr.dsl.identifier" : "tripService"
+          },
+          "relationships" : [ {
+            "description" : "Читает и сохраняет рейсы и снимки",
+            "destinationId" : "18",
+            "id" : "66",
+            "sourceId" : "12",
+            "tags" : "Relationship",
+            "technology" : "Go call"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "Go"
+        }, {
+          "description" : "Проверяет подтверждение и версию плана; регистрирует операцию и сопровождает её состояние.",
+          "documentation" : { },
+          "id" : "13",
+          "name" : "Решения и операции ТМС",
+          "properties" : {
+            "structurizr.dsl.identifier" : "decisionService"
+          },
+          "relationships" : [ {
+            "description" : "Сохраняет решение, операцию и аудит транзакционно",
+            "destinationId" : "18",
+            "id" : "67",
+            "sourceId" : "13",
+            "tags" : "Relationship",
+            "technology" : "Go call"
+          }, {
+            "description" : "Отправляет запрос; сверяет исход",
+            "destinationId" : "16",
+            "id" : "68",
+            "sourceId" : "13",
+            "tags" : "Relationship",
+            "technology" : "Go call"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "Go"
+        }, {
+          "description" : "Загрузка, проверка, публикация и применимость версий; постановка заданий индексации.",
+          "documentation" : { },
+          "id" : "14",
+          "name" : "Версии регламентов",
+          "properties" : {
+            "structurizr.dsl.identifier" : "regulationService"
+          },
+          "relationships" : [ {
+            "description" : "Сохраняет метаданные, публикацию и outbox",
+            "destinationId" : "18",
+            "id" : "69",
+            "sourceId" : "14",
+            "tags" : "Relationship",
+            "technology" : "Go call"
+          }, {
+            "description" : "Сохраняет оригинал версии",
+            "destinationId" : "28",
+            "id" : "70",
+            "sourceId" : "14",
+            "tags" : "Relationship",
+            "technology" : "S3 API / HTTPS"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "Go"
+        }, {
+          "description" : "Передаёт разрешённые версии и контекст; проверяет источники ответа.",
+          "documentation" : { },
+          "id" : "15",
+          "name" : "Клиент RAG",
+          "properties" : {
+            "structurizr.dsl.identifier" : "ragClient"
+          },
+          "relationships" : [ {
+            "description" : "Передаёт вопрос и разрешённый контекст",
+            "destinationId" : "26",
+            "id" : "71",
+            "sourceId" : "15",
+            "tags" : "Relationship",
+            "technology" : "HTTP / JSON"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "Go, HTTP client"
+        }, {
+          "description" : "Преобразует контракт; отправляет подтверждённые запросы; сверяет неизвестный исход.",
+          "documentation" : { },
+          "id" : "16",
+          "name" : "Адаптер ТМС",
+          "properties" : {
+            "structurizr.dsl.identifier" : "tmsAdapter"
+          },
+          "relationships" : [ {
+            "description" : "Передаёт request_id и ключ; проверяет внешний статус",
+            "destinationId" : "3",
+            "id" : "72",
+            "sourceId" : "16",
+            "tags" : "Relationship",
+            "technology" : "HTTPS / JSON"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "Go, HTTP client"
+        }, {
+          "description" : "Публикует зафиксированные задания; принимает прогнозы и статусы с контролем повторов.",
+          "documentation" : { },
+          "id" : "17",
+          "name" : "Outbox и обработка событий",
+          "properties" : {
+            "structurizr.dsl.identifier" : "eventWorker"
+          },
+          "relationships" : [ {
+            "description" : "Читает outbox; сохраняет результаты и обработанные события",
+            "destinationId" : "18",
+            "id" : "73",
+            "sourceId" : "17",
+            "tags" : "Relationship",
+            "technology" : "Go call"
+          }, {
+            "description" : "Публикует задания и читает результаты",
+            "destinationId" : "20",
+            "id" : "74",
+            "sourceId" : "17",
+            "tags" : "Relationship",
+            "technology" : "Kafka protocol / TCP"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "Go, Kafka client"
+        }, {
+          "description" : "Операционные данные, решения, версии, аудит и outbox.",
+          "documentation" : { },
+          "id" : "18",
+          "name" : "Репозиторий и транзакции",
+          "properties" : {
+            "structurizr.dsl.identifier" : "repository"
+          },
+          "relationships" : [ {
+            "description" : "Выполняет запросы и транзакции",
+            "destinationId" : "19",
+            "id" : "75",
+            "sourceId" : "18",
+            "tags" : "Relationship",
+            "technology" : "PostgreSQL wire protocol / TCP"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "Go, SQL"
+        } ],
+        "description" : "Авторизация и доступ, рейсы и снимки, решения и запросы к ТМС, метаданные документов, координация событий и обращений к RAG.",
+        "documentation" : { },
+        "id" : "9",
+        "name" : "Основной API",
+        "properties" : {
+          "structurizr.dsl.identifier" : "backend"
+        },
+        "relationships" : [ {
+          "description" : "Читает контекст, передаёт изменения и запросы переноса, уточняет результат",
+          "destinationId" : "3",
+          "id" : "42",
+          "sourceId" : "9",
+          "tags" : "Relationship",
+          "technology" : "HTTPS / JSON"
+        }, {
+          "description" : "Транзакционно сохраняет данные, решения, аудит и outbox; читает операционное состояние",
+          "destinationId" : "19",
+          "id" : "43",
+          "sourceId" : "9",
+          "tags" : "Relationship",
+          "technology" : "PostgreSQL wire protocol / TCP"
+        }, {
+          "description" : "Сохраняет оригиналы регламентов и читает разрешённые источники",
+          "destinationId" : "28",
+          "id" : "44",
+          "sourceId" : "9",
+          "tags" : "Relationship",
+          "technology" : "S3 API / HTTPS"
+        }, {
+          "description" : "Публикует снимки и задания; получает прогнозы и статусы индексации",
+          "destinationId" : "20",
+          "id" : "45",
+          "sourceId" : "9",
+          "tags" : "Relationship",
+          "technology" : "Kafka protocol / TCP"
+        }, {
+          "description" : "Получает агрегаты для отчётов; учитывает задержку репликации",
+          "destinationId" : "21",
+          "id" : "50",
+          "sourceId" : "9",
+          "tags" : "Relationship",
+          "technology" : "ClickHouse native protocol / TCP"
+        }, {
+          "description" : "Передаёт вопрос, контекст и разрешённые версии; получает ответ и источники",
+          "destinationId" : "26",
+          "id" : "56",
+          "sourceId" : "9",
+          "tags" : "Relationship",
+          "technology" : "HTTP / JSON"
+        }, {
+          "description" : "Передаёт разрешённые уведомления диспетчеру",
+          "destinationId" : "5",
+          "id" : "59",
+          "sourceId" : "9",
+          "tags" : "Relationship",
+          "technology" : "HTTPS / Bot API"
+        } ],
+        "tags" : "Element,Container,Backend",
+        "technology" : "Go, net/http"
+      }, {
+        "description" : "Пользователи, рейсы и точки, снимки, прогнозы, версии документов, решения, запросы, аудит и outbox.",
+        "documentation" : { },
+        "id" : "19",
+        "name" : "Операционная база данных",
+        "properties" : {
+          "structurizr.dsl.identifier" : "database"
+        },
+        "tags" : "Element,Container,Database",
+        "technology" : "PostgreSQL"
+      }, {
+        "description" : "События снимков рейсов, задания и результаты прогноза и индексации; развязывает API и фоновую обработку.",
+        "documentation" : { },
+        "id" : "20",
+        "name" : "Брокер событий",
+        "properties" : {
+          "structurizr.dsl.identifier" : "kafka"
+        },
+        "tags" : "Element,Container,Broker",
+        "technology" : "Apache Kafka"
+      }, {
+        "description" : "Аналитическая копия явно сохранённой истории для отчётов и подготовки обучающих выборок.",
+        "documentation" : { },
+        "id" : "21",
+        "name" : "Аналитическое хранилище",
+        "properties" : {
+          "structurizr.dsl.identifier" : "analytics"
+        },
+        "tags" : "Element,Container,Database",
+        "technology" : "ClickHouse"
+      }, {
+        "description" : "Переносит изменения выбранных таблиц PostgreSQL в ClickHouse; не создаёт историю, отсутствующую в источнике.",
+        "documentation" : { },
+        "id" : "22",
+        "name" : "Репликация данных",
+        "properties" : {
+          "structurizr.dsl.identifier" : "peerdb"
+        },
+        "relationships" : [ {
+          "description" : "Читает изменения выбранных таблиц через CDC",
+          "destinationId" : "19",
+          "id" : "48",
+          "sourceId" : "22",
+          "tags" : "Relationship",
+          "technology" : "PostgreSQL logical replication / TCP"
+        }, {
+          "description" : "Реплицирует выбранные данные через коннектор ClickHouse",
+          "destinationId" : "21",
+          "id" : "49",
+          "sourceId" : "22",
+          "tags" : "Relationship",
+          "technology" : "ClickHouse connector / TCP"
+        } ],
+        "tags" : "Element,Container",
+        "technology" : "PeerDB"
+      }, {
+        "description" : "Обрабатывает снимки и возвращает доступные вероятности задержки с идентификаторами объектов, снимка и версии модели.",
+        "documentation" : { },
+        "id" : "23",
+        "name" : "Прогноз задержки",
+        "properties" : {
+          "structurizr.dsl.identifier" : "prediction"
+        },
+        "relationships" : [ {
+          "description" : "Читает снимки рейсов; публикует прогнозы с версиями",
+          "destinationId" : "20",
+          "id" : "46",
+          "sourceId" : "23",
+          "tags" : "Relationship",
+          "technology" : "Kafka protocol / TCP"
+        }, {
+          "description" : "Загружает утверждённую версию модели и схему признаков",
+          "destinationId" : "28",
+          "id" : "51",
+          "sourceId" : "23",
+          "tags" : "Relationship",
+          "technology" : "S3 API / HTTPS"
+        } ],
+        "tags" : "Element,Container",
+        "technology" : "Python, CatBoost"
+      }, {
+        "description" : "Готовит выборки, обучает и оценивает модель; сохраняет версионированные артефакты для отдельного управляемого внедрения.",
+        "documentation" : { },
+        "id" : "24",
+        "name" : "Пакетное обучение",
+        "properties" : {
+          "structurizr.dsl.identifier" : "training"
+        },
+        "relationships" : [ {
+          "description" : "Читает историю снимков и фактических результатов для обучения",
+          "destinationId" : "21",
+          "id" : "52",
+          "sourceId" : "24",
+          "tags" : "Relationship",
+          "technology" : "ClickHouse native protocol / TCP"
+        }, {
+          "description" : "Сохраняет модели, схемы признаков и результаты оценки",
+          "destinationId" : "28",
+          "id" : "53",
+          "sourceId" : "24",
+          "tags" : "Relationship",
+          "technology" : "S3 API / HTTPS"
+        } ],
+        "tags" : "Element,Container",
+        "technology" : "Python, CatBoost, scikit-learn"
+      }, {
+        "description" : "Обрабатывает версии PDF, DOCX и XML, создаёт фрагменты и эмбеддинги, публикует результат индексации.",
+        "documentation" : { },
+        "id" : "25",
+        "name" : "Индексация регламентов",
+        "properties" : {
+          "structurizr.dsl.identifier" : "indexing"
+        },
+        "relationships" : [ {
+          "description" : "Читает задания индексации; публикует результат обработки версии",
+          "destinationId" : "20",
+          "id" : "47",
+          "sourceId" : "25",
+          "tags" : "Relationship",
+          "technology" : "Kafka protocol / TCP"
+        }, {
+          "description" : "Читает оригинал конкретной версии регламента",
+          "destinationId" : "28",
+          "id" : "54",
+          "sourceId" : "25",
+          "tags" : "Relationship",
+          "technology" : "S3 API / HTTPS"
+        }, {
+          "description" : "Записывает фрагменты, векторы и метаданные версий",
+          "destinationId" : "27",
+          "id" : "55",
+          "sourceId" : "25",
+          "tags" : "Relationship",
+          "technology" : "HTTP / JSON"
+        } ],
+        "tags" : "Element,Container",
+        "technology" : "Python, Sentence Transformers"
+      }, {
+        "description" : "Получает разрешённый контекст от API, ищет фрагменты и запрашивает текстовый ответ с источниками у LLM.",
+        "documentation" : { },
+        "id" : "26",
+        "name" : "RAG-сервис",
+        "properties" : {
+          "structurizr.dsl.identifier" : "rag"
+        },
+        "relationships" : [ {
+          "description" : "Ищет фрагменты по разрешённым получателям, местам приёмки и версиям",
+          "destinationId" : "27",
+          "id" : "57",
+          "sourceId" : "26",
+          "tags" : "Relationship",
+          "technology" : "HTTP / JSON"
+        }, {
+          "description" : "Запрашивает текст ответа по найденным фрагментам",
+          "destinationId" : "6",
+          "id" : "58",
+          "sourceId" : "26",
+          "tags" : "Relationship",
+          "technology" : "HTTPS / JSON"
+        } ],
+        "tags" : "Element,Container",
+        "technology" : "Python, FastAPI, Sentence Transformers"
+      }, {
+        "description" : "Векторы и тексты фрагментов, идентификаторы документов и версий, получателей и мест приёмки.",
+        "documentation" : { },
+        "id" : "27",
+        "name" : "Векторный индекс",
+        "properties" : {
+          "structurizr.dsl.identifier" : "vectors"
+        },
+        "tags" : "Element,Container,Database",
+        "technology" : "Qdrant"
+      }, {
+        "description" : "Оригиналы регламентов, схемы признаков, модели и отчёты обучения; доступ через S3 API.",
+        "documentation" : { },
+        "id" : "28",
+        "name" : "Хранилище файлов и моделей",
+        "properties" : {
+          "structurizr.dsl.identifier" : "objects"
+        },
+        "tags" : "Element,Container,Storage",
+        "technology" : "SeaweedFS, S3 API"
+      } ],
+      "description" : "Поддерживает диспетчера логистического оператора: контекст рейса, прогноз риска, регламенты и сопровождение решений через API ТМС.",
+      "documentation" : { },
+      "id" : "7",
+      "name" : "Контроль грузовых перевозок",
+      "properties" : {
+        "structurizr.dsl.identifier" : "system"
+      },
+      "relationships" : [ {
+        "description" : "Читает доступный контекст и передаёт подтверждённые запросы изменений",
+        "destinationId" : "3",
+        "id" : "32",
+        "sourceId" : "7",
+        "tags" : "Relationship",
+        "technology" : "HTTPS / JSON"
+      }, {
+        "description" : "Передаёт уведомления диспетчеру",
+        "destinationId" : "5",
+        "id" : "34",
+        "sourceId" : "7",
+        "tags" : "Relationship",
+        "technology" : "HTTPS / Bot API"
+      }, {
+        "description" : "Запрашивает ответ по разрешённому контексту регламентов",
+        "destinationId" : "6",
+        "id" : "35",
+        "sourceId" : "7",
+        "tags" : "Relationship",
+        "technology" : "HTTPS / JSON"
+      } ],
+      "tags" : "Element,Software System"
+    } ]
+  },
+  "name" : "Контроль грузовых перевозок — backend",
+  "properties" : {
+    "structurizr.inspection.error" : "6",
+    "structurizr.dsl" : "d29ya3NwYWNlICLQmtC+0L3RgtGA0L7Qu9GMINCz0YDRg9C30L7QstGL0YUg0L/QtdGA0LXQstC+0LfQvtC6IOKAlCBiYWNrZW5kIiAi0J7QsdGJ0LDRjyDQsNGA0YXQuNGC0LXQutGC0YPRgNCwINC/0YDQvtC10LrRgtCwINGBINCw0LrRhtC10L3RgtC+0Lwg0L3QsCBHbyBBUEksINC+0L/QtdGA0LDRhtC40L7QvdC90YvQtSDQtNCw0L3QvdGL0LUsINGB0L7QsdGL0YLQuNGPINC4INC40L3RgtC10LPRgNCw0YbQuNC4LiBMMSwgTDIg0Lgg0LrQvtC80L/QvtC90LXQvdGC0YsgR28gQVBJIEwzLiIgewogICAgIWltcGxpZWRSZWxhdGlvbnNoaXBzIGZhbHNlCgogICAgbW9kZWwgewogICAgICAgIGRpc3BhdGNoZXIgPSBwZXJzb24gItCU0LjRgdC/0LXRgtGH0LXRgCIgItCa0L7QvdGC0YDQvtC70LjRgNGD0LXRgiDRgNC10LnRgdGLINC4INGC0L7Rh9C60LgsINGA0LDRgdGB0LzQsNGC0YDQuNCy0LDQtdGCINGA0LjRgdC6INC4INGA0LXQs9C70LDQvNC10L3RgtGLLCDQv9C+0LTRgtCy0LXRgNC20LTQsNC10YIg0LTQtdC50YHRgtCy0LjRjyDQuCDQv9GA0L7QstC10YDRj9C10YIg0YDQtdC30YPQu9GM0YLQsNGCLiIKICAgICAgICBhbmFseXN0ID0gcGVyc29uICLQkNC90LDQu9C40YLQuNC6IiAi0JfQsNCz0YDRg9C20LDQtdGCINC4INCw0LrRgtGD0LDQu9C40LfQuNGA0YPQtdGCINGA0LXQs9C70LDQvNC10L3RgtGLLCDQsNC90LDQu9C40LfQuNGA0YPQtdGCINC/0LXRgNC10LLQvtC30LrQuCDQuCDQutCw0YfQtdGB0YLQstC+INC/0YDQvtCz0L3QvtC30L7Qsi4iCgogICAgICAgIHRtcyA9IHNvZnR3YXJlU3lzdGVtICLQodC40YHRgtC10LzQsCDRg9GH0ZHRgtCwINC/0LXRgNC10LLQvtC30L7QuiDigJQgVE1TIiAi0J/RgNC10LTQvtGB0YLQsNCy0LvRj9C10YIg0L/Qu9Cw0L3Riywg0YLQvtGH0LrQuCDQuCDRhNCw0LrRgtGLOyDQv9GA0LjQvdC40LzQsNC10YIg0L/QvtC00LTQtdGA0LbQuNCy0LDQtdC80YvQtSDQt9Cw0L/RgNC+0YHRiyDQuNC30LzQtdC90LXQvdC40Y8g0L/Qu9Cw0L3QsCDQuCDQv9C10YDQtdC90L7RgdCwINC/0YDQuNGR0LzQutC4LiIgewogICAgICAgICAgICB0YWdzICJFeHRlcm5hbCIKICAgICAgICB9CiAgICAgICAgdGVsZW1hdGljcyA9IHNvZnR3YXJlU3lzdGVtICLQnNC+0L3QuNGC0L7RgNC40L3QsyDRgtGA0LDQvdGB0L/QvtGA0YLQsCIgItCf0LXRgNC10LTQsNGR0YIg0LrQvtC+0YDQtNC40L3QsNGC0YssINCy0YDQtdC80Y8g0L3QsNCx0LvRjtC00LXQvdC40Y8g0Lgg0LTQvtGB0YLRg9C/0L3Ri9C1INGB0YLQsNGC0YPRgdGLINGC0YDQsNC90YHQv9C+0YDRgtCwLiIgewogICAgICAgICAgICB0YWdzICJFeHRlcm5hbCIKICAgICAgICB9CiAgICAgICAgdGVsZWdyYW0gPSBzb2Z0d2FyZVN5c3RlbSAi0JzQtdGB0YHQtdC90LTQttC10YAiICLQlNC+0L/QvtC70L3QuNGC0LXQu9GM0L3Ri9C5INC60LDQvdCw0Lsg0LTQvtGB0YLQsNCy0LrQuCDRg9Cy0LXQtNC+0LzQu9C10L3QuNC5INC00LjRgdC/0LXRgtGH0LXRgNGDOyDQutC+0L3QutGA0LXRgtC90YvQuSDRgdC10YDQstC40YEg0LLRi9Cx0LjRgNCw0LXRgtGB0Y8g0L/RgNC4INGA0LXQsNC70LjQt9Cw0YbQuNC4LiIgewogICAgICAgICAgICB0YWdzICJFeHRlcm5hbCIKICAgICAgICB9CiAgICAgICAgbGxtUHJvdmlkZXIgPSBzb2Z0d2FyZVN5c3RlbSAi0J/RgNC+0LLQsNC50LTQtdGAIExMTSBBUEkiICLQk9C10L3QtdGA0LjRgNGD0LXRgiDQvtGC0LLQtdGCINC/0L4g0LLQvtC/0YDQvtGB0YMg0Lgg0L3QsNC50LTQtdC90L3Ri9C8INGE0YDQsNCz0LzQtdC90YLQsNC8OyDQutC+0L3QutGA0LXRgtC90YvQuSDQv9GA0L7QstCw0LnQtNC10YAg0L3QtSDQt9Cw0LrRgNC10L/Qu9GR0L0uIiB7CiAgICAgICAgICAgIHRhZ3MgIkV4dGVybmFsIgogICAgICAgIH0KCiAgICAgICAgc3lzdGVtID0gc29mdHdhcmVTeXN0ZW0gItCa0L7QvdGC0YDQvtC70Ywg0LPRgNGD0LfQvtCy0YvRhSDQv9C10YDQtdCy0L7Qt9C+0LoiICLQn9C+0LTQtNC10YDQttC40LLQsNC10YIg0LTQuNGB0L/QtdGC0YfQtdGA0LAg0LvQvtCz0LjRgdGC0LjRh9C10YHQutC+0LPQviDQvtC/0LXRgNCw0YLQvtGA0LA6INC60L7QvdGC0LXQutGB0YIg0YDQtdC50YHQsCwg0L/RgNC+0LPQvdC+0Lcg0YDQuNGB0LrQsCwg0YDQtdCz0LvQsNC80LXQvdGC0Ysg0Lgg0YHQvtC/0YDQvtCy0L7QttC00LXQvdC40LUg0YDQtdGI0LXQvdC40Lkg0YfQtdGA0LXQtyBBUEkg0KLQnNChLiIgewogICAgICAgICAgICAgICAgd2ViID0gY29udGFpbmVyICLQktC10LEt0L/RgNC40LvQvtC20LXQvdC40LUiICLQoNCw0LHQvtGH0LjQtSDQv9GA0LXQtNGB0YLQsNCy0LvQtdC90LjRjyDQtNC40YHQv9C10YLRh9C10YDQsCDQuCDQsNC90LDQu9C40YLQuNC60LA6INGA0LXQudGB0Ysg0Lgg0YLQvtGH0LrQuCwg0LLQvtC/0YDQvtGB0Ysg0L/QviDRgNC10LPQu9Cw0LzQtdC90YLQsNC8LCDRgNC10YjQtdC90LjRjywg0LTQvtC60YPQvNC10L3RgtGLINC4INC+0YLRh9GR0YLRiy4iICJSZWFjdCwgVHlwZVNjcmlwdCIKCiAgICAgICAgICAgICAgICBiYWNrZW5kID0gY29udGFpbmVyICLQntGB0L3QvtCy0L3QvtC5IEFQSSIgItCQ0LLRgtC+0YDQuNC30LDRhtC40Y8g0Lgg0LTQvtGB0YLRg9C/LCDRgNC10LnRgdGLINC4INGB0L3QuNC80LrQuCwg0YDQtdGI0LXQvdC40Y8g0Lgg0LfQsNC/0YDQvtGB0Ysg0Log0KLQnNChLCDQvNC10YLQsNC00LDQvdC90YvQtSDQtNC+0LrRg9C80LXQvdGC0L7Qsiwg0LrQvtC+0YDQtNC40L3QsNGG0LjRjyDRgdC+0LHRi9GC0LjQuSDQuCDQvtCx0YDQsNGJ0LXQvdC40Lkg0LogUkFHLiIgIkdvLCBuZXQvaHR0cCIgewogICAgICAgICAgICAgICAgICAgIHRhZ3MgIkJhY2tlbmQiCiAgICAgICAgICAgICAgICBodHRwQXBpID0gY29tcG9uZW50ICJIVFRQIEFQSSIgItCf0YDQuNC90LjQvNCw0LXRgiDQt9Cw0L/RgNC+0YHRiyDQuNC90YLQtdGA0YTQtdC50YHQsDsg0L/RgNC+0LLQtdGA0Y/QtdGCINGB0YLRgNGD0LrRgtGD0YDRgyDRgdC+0L7QsdGJ0LXQvdC40Lk7INCy0L7Qt9Cy0YDQsNGJ0LDQtdGCINGB0YLQsNGC0YPRgdGLINC4INC+0YjQuNCx0LrQuC4iICJHbywgbmV0L2h0dHAiCiAgICAgICAgICAgICAgICBhY2Nlc3NHdWFyZCA9IGNvbXBvbmVudCAi0JrQvtC90YLRgNC+0LvRjCDQtNC+0YHRgtGD0L/QsCIgItCf0YDQvtCy0LXRgNGP0LXRgiDRgdC10LDQvdGBLCDRgNC+0LvRjCBkaXNwYXRjaGVyINC40LvQuCBhbmFseXN0INC4INC+0LHQu9Cw0YHRgtGMINC00L7RgdGC0YPQv9CwINC6INC+0LHRitC10LrRgtGDLiIgIkdvIgogICAgICAgICAgICAgICAgdHJpcFNlcnZpY2UgPSBjb21wb25lbnQgItCa0L7QvdGC0LXQutGB0YIg0YDQtdC50YHQsCIgItCS0LXRgNGB0LjQuCDQv9C70LDQvdCwLCDQv9C+0YHQtdGJ0LXQvdC40Y8sINGB0L3QuNC80LrQuCDQuCDQv9GA0LjQvtGA0LjRgtC10YLQvdGL0LUg0YHQuNGC0YPQsNGG0LjQuC4iICJHbyIKICAgICAgICAgICAgICAgIGRlY2lzaW9uU2VydmljZSA9IGNvbXBvbmVudCAi0KDQtdGI0LXQvdC40Y8g0Lgg0L7Qv9C10YDQsNGG0LjQuCDQotCc0KEiICLQn9GA0L7QstC10YDRj9C10YIg0L/QvtC00YLQstC10YDQttC00LXQvdC40LUg0Lgg0LLQtdGA0YHQuNGOINC/0LvQsNC90LA7INGA0LXQs9C40YHRgtGA0LjRgNGD0LXRgiDQvtC/0LXRgNCw0YbQuNGOINC4INGB0L7Qv9GA0L7QstC+0LbQtNCw0LXRgiDQtdGRINGB0L7RgdGC0L7Rj9C90LjQtS4iICJHbyIKICAgICAgICAgICAgICAgIHJlZ3VsYXRpb25TZXJ2aWNlID0gY29tcG9uZW50ICLQktC10YDRgdC40Lgg0YDQtdCz0LvQsNC80LXQvdGC0L7QsiIgItCX0LDQs9GA0YPQt9C60LAsINC/0YDQvtCy0LXRgNC60LAsINC/0YPQsdC70LjQutCw0YbQuNGPINC4INC/0YDQuNC80LXQvdC40LzQvtGB0YLRjCDQstC10YDRgdC40Lk7INC/0L7RgdGC0LDQvdC+0LLQutCwINC30LDQtNCw0L3QuNC5INC40L3QtNC10LrRgdCw0YbQuNC4LiIgIkdvIgogICAgICAgICAgICAgICAgcmFnQ2xpZW50ID0gY29tcG9uZW50ICLQmtC70LjQtdC90YIgUkFHIiAi0J/QtdGA0LXQtNCw0ZHRgiDRgNCw0LfRgNC10YjRkdC90L3Ri9C1INCy0LXRgNGB0LjQuCDQuCDQutC+0L3RgtC10LrRgdGCOyDQv9GA0L7QstC10YDRj9C10YIg0LjRgdGC0L7Rh9C90LjQutC4INC+0YLQstC10YLQsC4iICJHbywgSFRUUCBjbGllbnQiCiAgICAgICAgICAgICAgICB0bXNBZGFwdGVyID0gY29tcG9uZW50ICLQkNC00LDQv9GC0LXRgCDQotCc0KEiICLQn9GA0LXQvtCx0YDQsNC30YPQtdGCINC60L7QvdGC0YDQsNC60YI7INC+0YLQv9GA0LDQstC70Y/QtdGCINC/0L7QtNGC0LLQtdGA0LbQtNGR0L3QvdGL0LUg0LfQsNC/0YDQvtGB0Ys7INGB0LLQtdGA0Y/QtdGCINC90LXQuNC30LLQtdGB0YLQvdGL0Lkg0LjRgdGF0L7QtC4iICJHbywgSFRUUCBjbGllbnQiCiAgICAgICAgICAgICAgICBldmVudFdvcmtlciA9IGNvbXBvbmVudCAiT3V0Ym94INC4INC+0LHRgNCw0LHQvtGC0LrQsCDRgdC+0LHRi9GC0LjQuSIgItCf0YPQsdC70LjQutGD0LXRgiDQt9Cw0YTQuNC60YHQuNGA0L7QstCw0L3QvdGL0LUg0LfQsNC00LDQvdC40Y87INC/0YDQuNC90LjQvNCw0LXRgiDQv9GA0L7Qs9C90L7Qt9GLINC4INGB0YLQsNGC0YPRgdGLINGBINC60L7QvdGC0YDQvtC70LXQvCDQv9C+0LLRgtC+0YDQvtCyLiIgIkdvLCBLYWZrYSBjbGllbnQiCiAgICAgICAgICAgICAgICByZXBvc2l0b3J5ID0gY29tcG9uZW50ICLQoNC10L/QvtC30LjRgtC+0YDQuNC5INC4INGC0YDQsNC90LfQsNC60YbQuNC4IiAi0J7Qv9C10YDQsNGG0LjQvtC90L3Ri9C1INC00LDQvdC90YvQtSwg0YDQtdGI0LXQvdC40Y8sINCy0LXRgNGB0LjQuCwg0LDRg9C00LjRgiDQuCBvdXRib3guIiAiR28sIFNRTCIKCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICBkYXRhYmFzZSA9IGNvbnRhaW5lciAi0J7Qv9C10YDQsNGG0LjQvtC90L3QsNGPINCx0LDQt9CwINC00LDQvdC90YvRhSIgItCf0L7Qu9GM0LfQvtCy0LDRgtC10LvQuCwg0YDQtdC50YHRiyDQuCDRgtC+0YfQutC4LCDRgdC90LjQvNC60LgsINC/0YDQvtCz0L3QvtC30YssINCy0LXRgNGB0LjQuCDQtNC+0LrRg9C80LXQvdGC0L7Qsiwg0YDQtdGI0LXQvdC40Y8sINC30LDQv9GA0L7RgdGLLCDQsNGD0LTQuNGCINC4IG91dGJveC4iICJQb3N0Z3JlU1FMIiB7CiAgICAgICAgICAgICAgICAgICAgdGFncyAiRGF0YWJhc2UiCiAgICAgICAgICAgICAgICB9CgogICAgICAgICAgICAgICAga2Fma2EgPSBjb250YWluZXIgItCR0YDQvtC60LXRgCDRgdC+0LHRi9GC0LjQuSIgItCh0L7QsdGL0YLQuNGPINGB0L3QuNC80LrQvtCyINGA0LXQudGB0L7Qsiwg0LfQsNC00LDQvdC40Y8g0Lgg0YDQtdC30YPQu9GM0YLQsNGC0Ysg0L/RgNC+0LPQvdC+0LfQsCDQuCDQuNC90LTQtdC60YHQsNGG0LjQuDsg0YDQsNC30LLRj9C30YvQstCw0LXRgiBBUEkg0Lgg0YTQvtC90L7QstGD0Y4g0L7QsdGA0LDQsdC+0YLQutGDLiIgIkFwYWNoZSBLYWZrYSIgewogICAgICAgICAgICAgICAgICAgIHRhZ3MgIkJyb2tlciIKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIGFuYWx5dGljcyA9IGNvbnRhaW5lciAi0JDQvdCw0LvQuNGC0LjRh9C10YHQutC+0LUg0YXRgNCw0L3QuNC70LjRidC1IiAi0JDQvdCw0LvQuNGC0LjRh9C10YHQutCw0Y8g0LrQvtC/0LjRjyDRj9Cy0L3QviDRgdC+0YXRgNCw0L3RkdC90L3QvtC5INC40YHRgtC+0YDQuNC4INC00LvRjyDQvtGC0YfRkdGC0L7QsiDQuCDQv9C+0LTQs9C+0YLQvtCy0LrQuCDQvtCx0YPRh9Cw0Y7RidC40YUg0LLRi9Cx0L7RgNC+0LouIiAiQ2xpY2tIb3VzZSIgewogICAgICAgICAgICAgICAgICAgIHRhZ3MgIkRhdGFiYXNlIgogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgcGVlcmRiID0gY29udGFpbmVyICLQoNC10L/Qu9C40LrQsNGG0LjRjyDQtNCw0L3QvdGL0YUiICLQn9C10YDQtdC90L7RgdC40YIg0LjQt9C80LXQvdC10L3QuNGPINCy0YvQsdGA0LDQvdC90YvRhSDRgtCw0LHQu9C40YYgUG9zdGdyZVNRTCDQsiBDbGlja0hvdXNlOyDQvdC1INGB0L7Qt9C00LDRkdGCINC40YHRgtC+0YDQuNGOLCDQvtGC0YHRg9GC0YHRgtCy0YPRjtGJ0YPRjiDQsiDQuNGB0YLQvtGH0L3QuNC60LUuIiAiUGVlckRCIgoKICAgICAgICAgICAgICAgIHByZWRpY3Rpb24gPSBjb250YWluZXIgItCf0YDQvtCz0L3QvtC3INC30LDQtNC10YDQttC60LgiICLQntCx0YDQsNCx0LDRgtGL0LLQsNC10YIg0YHQvdC40LzQutC4INC4INCy0L7Qt9Cy0YDQsNGJ0LDQtdGCINC00L7RgdGC0YPQv9C90YvQtSDQstC10YDQvtGP0YLQvdC+0YHRgtC4INC30LDQtNC10YDQttC60Lgg0YEg0LjQtNC10L3RgtC40YTQuNC60LDRgtC+0YDQsNC80Lgg0L7QsdGK0LXQutGC0L7Qsiwg0YHQvdC40LzQutCwINC4INCy0LXRgNGB0LjQuCDQvNC+0LTQtdC70LguIiAiUHl0aG9uLCBDYXRCb29zdCIKICAgICAgICAgICAgICAgIHRyYWluaW5nID0gY29udGFpbmVyICLQn9Cw0LrQtdGC0L3QvtC1INC+0LHRg9GH0LXQvdC40LUiICLQk9C+0YLQvtCy0LjRgiDQstGL0LHQvtGA0LrQuCwg0L7QsdGD0YfQsNC10YIg0Lgg0L7RhtC10L3QuNCy0LDQtdGCINC80L7QtNC10LvRjDsg0YHQvtGF0YDQsNC90Y/QtdGCINCy0LXRgNGB0LjQvtC90LjRgNC+0LLQsNC90L3Ri9C1INCw0YDRgtC10YTQsNC60YLRiyDQtNC70Y8g0L7RgtC00LXQu9GM0L3QvtCz0L4g0YPQv9GA0LDQstC70Y/QtdC80L7Qs9C+INCy0L3QtdC00YDQtdC90LjRjy4iICJQeXRob24sIENhdEJvb3N0LCBzY2lraXQtbGVhcm4iCiAgICAgICAgICAgICAgICBpbmRleGluZyA9IGNvbnRhaW5lciAi0JjQvdC00LXQutGB0LDRhtC40Y8g0YDQtdCz0LvQsNC80LXQvdGC0L7QsiIgItCe0LHRgNCw0LHQsNGC0YvQstCw0LXRgiDQstC10YDRgdC40LggUERGLCBET0NYINC4IFhNTCwg0YHQvtC30LTQsNGR0YIg0YTRgNCw0LPQvNC10L3RgtGLINC4INGN0LzQsdC10LTQtNC40L3Qs9C4LCDQv9GD0LHQu9C40LrRg9C10YIg0YDQtdC30YPQu9GM0YLQsNGCINC40L3QtNC10LrRgdCw0YbQuNC4LiIgIlB5dGhvbiwgU2VudGVuY2UgVHJhbnNmb3JtZXJzIgogICAgICAgICAgICAgICAgcmFnID0gY29udGFpbmVyICJSQUct0YHQtdGA0LLQuNGBIiAi0J/QvtC70YPRh9Cw0LXRgiDRgNCw0LfRgNC10YjRkdC90L3Ri9C5INC60L7QvdGC0LXQutGB0YIg0L7RgiBBUEksINC40YnQtdGCINGE0YDQsNCz0LzQtdC90YLRiyDQuCDQt9Cw0L/RgNCw0YjQuNCy0LDQtdGCINGC0LXQutGB0YLQvtCy0YvQuSDQvtGC0LLQtdGCINGBINC40YHRgtC+0YfQvdC40LrQsNC80Lgg0YMgTExNLiIgIlB5dGhvbiwgRmFzdEFQSSwgU2VudGVuY2UgVHJhbnNmb3JtZXJzIgogICAgICAgICAgICAgICAgdmVjdG9ycyA9IGNvbnRhaW5lciAi0JLQtdC60YLQvtGA0L3Ri9C5INC40L3QtNC10LrRgSIgItCS0LXQutGC0L7RgNGLINC4INGC0LXQutGB0YLRiyDRhNGA0LDQs9C80LXQvdGC0L7Qsiwg0LjQtNC10L3RgtC40YTQuNC60LDRgtC+0YDRiyDQtNC+0LrRg9C80LXQvdGC0L7QsiDQuCDQstC10YDRgdC40LksINC/0L7Qu9GD0YfQsNGC0LXQu9C10Lkg0Lgg0LzQtdGB0YIg0L/RgNC40ZHQvNC60LguIiAiUWRyYW50IiB7CiAgICAgICAgICAgICAgICAgICAgdGFncyAiRGF0YWJhc2UiCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICBvYmplY3RzID0gY29udGFpbmVyICLQpdGA0LDQvdC40LvQuNGJ0LUg0YTQsNC50LvQvtCyINC4INC80L7QtNC10LvQtdC5IiAi0J7RgNC40LPQuNC90LDQu9GLINGA0LXQs9C70LDQvNC10L3RgtC+0LIsINGB0YXQtdC80Ysg0L/RgNC40LfQvdCw0LrQvtCyLCDQvNC+0LTQtdC70Lgg0Lgg0L7RgtGH0ZHRgtGLINC+0LHRg9GH0LXQvdC40Y87INC00L7RgdGC0YPQvyDRh9C10YDQtdC3IFMzIEFQSS4iICJTZWF3ZWVkRlMsIFMzIEFQSSIgewogICAgICAgICAgICAgICAgICAgIHRhZ3MgIlN0b3JhZ2UiCiAgICAgICAgICAgICAgICB9CiAgICAgICAgfQoKICAgICAgICAvLyBMMTog0L7RgtCy0LXRgiDQvdCwINC30LDQv9GA0L7RgSDQvtC/0LjRgdGL0LLQsNC10YLRgdGPINGC0L7QuSDQttC1INGB0LLRj9C30YzRjiwg0LAg0L3QtSDQvtGC0LTQtdC70YzQvdC+0Lkg0YHRgtGA0LXQu9C60L7QuSDQuiDQv9C+0LvRjNC30L7QstCw0YLQtdC70Y4uCiAgICAgICAgZGlzcGF0Y2hlciAtPiBzeXN0ZW0gItCa0L7QvdGC0YDQvtC70LjRgNGD0LXRgiDRgNC10LnRgdGLINC4INGC0L7Rh9C60LgsINC/0L7Qu9GD0YfQsNC10YIg0YDQtdC60L7QvNC10L3QtNCw0YbQuNC4INC4INC/0L7QtNGC0LLQtdGA0LbQtNCw0LXRgiDQtNC10LnRgdGC0LLQuNGPIiAiSFRUUFMiCiAgICAgICAgYW5hbHlzdCAtPiBzeXN0ZW0gItCX0LDQs9GA0YPQttCw0LXRgiDRgNC10LPQu9Cw0LzQtdC90YLRiyDQuCDQv9C+0LvRg9GH0LDQtdGCINC+0YLRh9GR0YLRiyDQv9C+INC/0LXRgNC10LLQvtC30LrQsNC8INC4INC/0YDQvtCz0L3QvtC30LDQvCIgIkhUVFBTIgogICAgICAgIHRtcyAtPiBzeXN0ZW0gItCf0LXRgNC10LTQsNGR0YIg0LjQt9C80LXQvdC10L3QuNGPINC/0LvQsNC90L7Qsiwg0YHRgtCw0YLRg9GB0Ysg0Lgg0YTQsNC60YLQuNGH0LXRgdC60LjQtSDRgNC10LfRg9C70YzRgtCw0YLRiyIgIkhUVFBTIC8gSlNPTiIKICAgICAgICBzeXN0ZW0gLT4gdG1zICLQp9C40YLQsNC10YIg0LTQvtGB0YLRg9C/0L3Ri9C5INC60L7QvdGC0LXQutGB0YIg0Lgg0L/QtdGA0LXQtNCw0ZHRgiDQv9C+0LTRgtCy0LXRgNC20LTRkdC90L3Ri9C1INC30LDQv9GA0L7RgdGLINC40LfQvNC10L3QtdC90LjQuSIgIkhUVFBTIC8gSlNPTiIKICAgICAgICB0ZWxlbWF0aWNzIC0+IHN5c3RlbSAi0J/QtdGA0LXQtNCw0ZHRgiDQutC+0L7RgNC00LjQvdCw0YLRiyDQuCDQstGA0LXQvNGPINC90LDQsdC70Y7QtNC10L3QuNGPIiAiSFRUUFMgLyBKU09OIgogICAgICAgIHN5c3RlbSAtPiB0ZWxlZ3JhbSAi0J/QtdGA0LXQtNCw0ZHRgiDRg9Cy0LXQtNC+0LzQu9C10L3QuNGPINC00LjRgdC/0LXRgtGH0LXRgNGDIiAiSFRUUFMgLyBCb3QgQVBJIgogICAgICAgIHN5c3RlbSAtPiBsbG1Qcm92aWRlciAi0JfQsNC/0YDQsNGI0LjQstCw0LXRgiDQvtGC0LLQtdGCINC/0L4g0YDQsNC30YDQtdGI0ZHQvdC90L7QvNGDINC60L7QvdGC0LXQutGB0YLRgyDRgNC10LPQu9Cw0LzQtdC90YLQvtCyIiAiSFRUUFMgLyBKU09OIgogICAgICAgIHRlbGVncmFtIC0+IGRpc3BhdGNoZXIgItCU0L7RgdGC0LDQstC70Y/QtdGCINGD0LLQtdC00L7QvNC70LXQvdC40LUiICLQmtCw0L3QsNC7INC80LXRgdGB0LXQvdC00LbQtdGA0LAiCgogICAgICAgIC8vIEwyOiDRgtC1INC20LUg0L/QvtC70YzQt9C+0LLQsNGC0LXQu9C4INC4INCy0L3QtdGI0L3QuNC1INGB0LjRgdGC0LXQvNGLLCAxMiDQutC+0L3RgtC10LnQvdC10YDQvtCyINC+0LHRidC10Lkg0LDRgNGF0LjRgtC10LrRgtGD0YDRiy4KICAgICAgICBkaXNwYXRjaGVyIC0+IHdlYiAi0KDQsNGB0YHQvNCw0YLRgNC40LLQsNC10YIg0YDQtdC50YHRiyDQuCDRgtC+0YfQutC4LCDQstC+0L/RgNC+0YHRiywg0YDQtdC60L7QvNC10L3QtNCw0YbQuNC4INC4INGA0LXQt9GD0LvRjNGC0LDRgtGLINC00LXQudGB0YLQstC40LkiICJIVFRQUyIKICAgICAgICBhbmFseXN0IC0+IHdlYiAi0JfQsNCz0YDRg9C20LDQtdGCINC4INC/0YDQvtCy0LXRgNGP0LXRgiDRgNC10LPQu9Cw0LzQtdC90YLRiywg0L/RgNC+0YHQvNCw0YLRgNC40LLQsNC10YIg0L7RgtGH0ZHRgtGLIiAiSFRUUFMiCiAgICAgICAgd2ViIC0+IGJhY2tlbmQgItCf0LXRgNC10LTQsNGR0YIg0L/QvtC70YzQt9C+0LLQsNGC0LXQu9GM0YHQutC40LUg0LfQsNC/0YDQvtGB0YssINGA0LXRiNC10L3QuNGPINC4INGE0LDQudC70Ys7INC/0L7Qu9GD0YfQsNC10YIg0LTQsNC90L3Ri9C1INC4INGB0YLQsNGC0YPRgdGLIiAiSFRUUFMgLyBKU09OLCBtdWx0aXBhcnQiCiAgICAgICAgdG1zIC0+IGJhY2tlbmQgItCf0LXRgNC10LTQsNGR0YIg0L/Qu9Cw0L3Riywg0YLQvtGH0LrQuCwg0L7QsdC90L7QstC70LXQvdC40Y8g0Lgg0YTQsNC60YLQuNGH0LXRgdC60LjQtSDRgNC10LfRg9C70YzRgtCw0YLRiyIgIkhUVFBTIC8gSlNPTiIKICAgICAgICB0ZWxlbWF0aWNzIC0+IGJhY2tlbmQgItCf0LXRgNC10LTQsNGR0YIg0LrQvtC+0YDQtNC40L3QsNGC0Ysg0Lgg0LLRgNC10LzRjyDQvdCw0LHQu9GO0LTQtdC90LjRjyIgIkhUVFBTIC8gSlNPTiIKICAgICAgICBiYWNrZW5kIC0+IHRtcyAi0KfQuNGC0LDQtdGCINC60L7QvdGC0LXQutGB0YIsINC/0LXRgNC10LTQsNGR0YIg0LjQt9C80LXQvdC10L3QuNGPINC4INC30LDQv9GA0L7RgdGLINC/0LXRgNC10L3QvtGB0LAsINGD0YLQvtGH0L3Rj9C10YIg0YDQtdC30YPQu9GM0YLQsNGCIiAiSFRUUFMgLyBKU09OIgogICAgICAgIGJhY2tlbmQgLT4gZGF0YWJhc2UgItCi0YDQsNC90LfQsNC60YbQuNC+0L3QvdC+INGB0L7RhdGA0LDQvdGP0LXRgiDQtNCw0L3QvdGL0LUsINGA0LXRiNC10L3QuNGPLCDQsNGD0LTQuNGCINC4IG91dGJveDsg0YfQuNGC0LDQtdGCINC+0L/QtdGA0LDRhtC40L7QvdC90L7QtSDRgdC+0YHRgtC+0Y/QvdC40LUiICJQb3N0Z3JlU1FMIHdpcmUgcHJvdG9jb2wgLyBUQ1AiCiAgICAgICAgYmFja2VuZCAtPiBvYmplY3RzICLQodC+0YXRgNCw0L3Rj9C10YIg0L7RgNC40LPQuNC90LDQu9GLINGA0LXQs9C70LDQvNC10L3RgtC+0LIg0Lgg0YfQuNGC0LDQtdGCINGA0LDQt9GA0LXRiNGR0L3QvdGL0LUg0LjRgdGC0L7Rh9C90LjQutC4IiAiUzMgQVBJIC8gSFRUUFMiCiAgICAgICAgYmFja2VuZCAtPiBrYWZrYSAi0J/Rg9Cx0LvQuNC60YPQtdGCINGB0L3QuNC80LrQuCDQuCDQt9Cw0LTQsNC90LjRjzsg0L/QvtC70YPRh9Cw0LXRgiDQv9GA0L7Qs9C90L7Qt9GLINC4INGB0YLQsNGC0YPRgdGLINC40L3QtNC10LrRgdCw0YbQuNC4IiAiS2Fma2EgcHJvdG9jb2wgLyBUQ1AiCiAgICAgICAgcHJlZGljdGlvbiAtPiBrYWZrYSAi0KfQuNGC0LDQtdGCINGB0L3QuNC80LrQuCDRgNC10LnRgdC+0LI7INC/0YPQsdC70LjQutGD0LXRgiDQv9GA0L7Qs9C90L7Qt9GLINGBINCy0LXRgNGB0LjRj9C80LgiICJLYWZrYSBwcm90b2NvbCAvIFRDUCIKICAgICAgICBpbmRleGluZyAtPiBrYWZrYSAi0KfQuNGC0LDQtdGCINC30LDQtNCw0L3QuNGPINC40L3QtNC10LrRgdCw0YbQuNC4OyDQv9GD0LHQu9C40LrRg9C10YIg0YDQtdC30YPQu9GM0YLQsNGCINC+0LHRgNCw0LHQvtGC0LrQuCDQstC10YDRgdC40LgiICJLYWZrYSBwcm90b2NvbCAvIFRDUCIKICAgICAgICBwZWVyZGIgLT4gZGF0YWJhc2UgItCn0LjRgtCw0LXRgiDQuNC30LzQtdC90LXQvdC40Y8g0LLRi9Cx0YDQsNC90L3Ri9GFINGC0LDQsdC70LjRhiDRh9C10YDQtdC3IENEQyIgIlBvc3RncmVTUUwgbG9naWNhbCByZXBsaWNhdGlvbiAvIFRDUCIKICAgICAgICBwZWVyZGIgLT4gYW5hbHl0aWNzICLQoNC10L/Qu9C40YbQuNGA0YPQtdGCINCy0YvQsdGA0LDQvdC90YvQtSDQtNCw0L3QvdGL0LUg0YfQtdGA0LXQtyDQutC+0L3QvdC10LrRgtC+0YAgQ2xpY2tIb3VzZSIgIkNsaWNrSG91c2UgY29ubmVjdG9yIC8gVENQIgogICAgICAgIGJhY2tlbmQgLT4gYW5hbHl0aWNzICLQn9C+0LvRg9GH0LDQtdGCINCw0LPRgNC10LPQsNGC0Ysg0LTQu9GPINC+0YLRh9GR0YLQvtCyOyDRg9GH0LjRgtGL0LLQsNC10YIg0LfQsNC00LXRgNC20LrRgyDRgNC10L/Qu9C40LrQsNGG0LjQuCIgIkNsaWNrSG91c2UgbmF0aXZlIHByb3RvY29sIC8gVENQIgogICAgICAgIHByZWRpY3Rpb24gLT4gb2JqZWN0cyAi0JfQsNCz0YDRg9C20LDQtdGCINGD0YLQstC10YDQttC00ZHQvdC90YPRjiDQstC10YDRgdC40Y4g0LzQvtC00LXQu9C4INC4INGB0YXQtdC80YMg0L/RgNC40LfQvdCw0LrQvtCyIiAiUzMgQVBJIC8gSFRUUFMiCiAgICAgICAgdHJhaW5pbmcgLT4gYW5hbHl0aWNzICLQp9C40YLQsNC10YIg0LjRgdGC0L7RgNC40Y4g0YHQvdC40LzQutC+0LIg0Lgg0YTQsNC60YLQuNGH0LXRgdC60LjRhSDRgNC10LfRg9C70YzRgtCw0YLQvtCyINC00LvRjyDQvtCx0YPRh9C10L3QuNGPIiAiQ2xpY2tIb3VzZSBuYXRpdmUgcHJvdG9jb2wgLyBUQ1AiCiAgICAgICAgdHJhaW5pbmcgLT4gb2JqZWN0cyAi0KHQvtGF0YDQsNC90Y/QtdGCINC80L7QtNC10LvQuCwg0YHRhdC10LzRiyDQv9GA0LjQt9C90LDQutC+0LIg0Lgg0YDQtdC30YPQu9GM0YLQsNGC0Ysg0L7RhtC10L3QutC4IiAiUzMgQVBJIC8gSFRUUFMiCiAgICAgICAgaW5kZXhpbmcgLT4gb2JqZWN0cyAi0KfQuNGC0LDQtdGCINC+0YDQuNCz0LjQvdCw0Lsg0LrQvtC90LrRgNC10YLQvdC+0Lkg0LLQtdGA0YHQuNC4INGA0LXQs9C70LDQvNC10L3RgtCwIiAiUzMgQVBJIC8gSFRUUFMiCiAgICAgICAgaW5kZXhpbmcgLT4gdmVjdG9ycyAi0JfQsNC/0LjRgdGL0LLQsNC10YIg0YTRgNCw0LPQvNC10L3RgtGLLCDQstC10LrRgtC+0YDRiyDQuCDQvNC10YLQsNC00LDQvdC90YvQtSDQstC10YDRgdC40LkiICJIVFRQIC8gSlNPTiIKICAgICAgICBiYWNrZW5kIC0+IHJhZyAi0J/QtdGA0LXQtNCw0ZHRgiDQstC+0L/RgNC+0YEsINC60L7QvdGC0LXQutGB0YIg0Lgg0YDQsNC30YDQtdGI0ZHQvdC90YvQtSDQstC10YDRgdC40Lg7INC/0L7Qu9GD0YfQsNC10YIg0L7RgtCy0LXRgiDQuCDQuNGB0YLQvtGH0L3QuNC60LgiICJIVFRQIC8gSlNPTiIKICAgICAgICByYWcgLT4gdmVjdG9ycyAi0JjRidC10YIg0YTRgNCw0LPQvNC10L3RgtGLINC/0L4g0YDQsNC30YDQtdGI0ZHQvdC90YvQvCDQv9C+0LvRg9GH0LDRgtC10LvRj9C8LCDQvNC10YHRgtCw0Lwg0L/RgNC40ZHQvNC60Lgg0Lgg0LLQtdGA0YHQuNGP0LwiICJIVFRQIC8gSlNPTiIKICAgICAgICByYWcgLT4gbGxtUHJvdmlkZXIgItCX0LDQv9GA0LDRiNC40LLQsNC10YIg0YLQtdC60YHRgiDQvtGC0LLQtdGC0LAg0L/QviDQvdCw0LnQtNC10L3QvdGL0Lwg0YTRgNCw0LPQvNC10L3RgtCw0LwiICJIVFRQUyAvIEpTT04iCiAgICAgICAgYmFja2VuZCAtPiB0ZWxlZ3JhbSAi0J/QtdGA0LXQtNCw0ZHRgiDRgNCw0LfRgNC10YjRkdC90L3Ri9C1INGD0LLQtdC00L7QvNC70LXQvdC40Y8g0LTQuNGB0L/QtdGC0YfQtdGA0YMiICJIVFRQUyAvIEJvdCBBUEkiCiAgICAgICAgLy8g0KHQstGP0LfRjCB0ZWxlZ3JhbSAtPiBkaXNwYXRjaGVyINC+0L/RgNC10LTQtdC70LXQvdCwINC+0LTQuNC9INGA0LDQtyDQuCDQstC40LTQvdCwINC90LAg0L7QsdC+0LjRhSDRg9GA0L7QstC90Y/RhS4KCiAgICAgICAgd2ViIC0+IGh0dHBBcGkgItCS0YvQt9GL0LLQsNC10YIg0L/RgNC40LrQu9Cw0LTQvdGL0LUg0L7Qv9C10YDQsNGG0LjQuCIgIkhUVFBTIC8gSlNPTiwgbXVsdGlwYXJ0IgogICAgICAgIGh0dHBBcGkgLT4gYWNjZXNzR3VhcmQgItCf0YDQvtCy0LXRgNGP0LXRgiDRgNC+0LvRjCDQuCDQvtCx0YrQtdC60YIiICJHbyBjYWxsIgogICAgICAgIGh0dHBBcGkgLT4gdHJpcFNlcnZpY2UgItCn0LjRgtCw0LXRgiDQutC+0L3RgtC10LrRgdGCINGA0LXQudGB0LAiICJHbyBjYWxsIgogICAgICAgIGh0dHBBcGkgLT4gZGVjaXNpb25TZXJ2aWNlICLQn9C+0LTRgtCy0LXRgNC20LTQsNC10YIg0YDQtdGI0LXQvdC40LU7INGH0LjRgtCw0LXRgiDRgdC+0YHRgtC+0Y/QvdC40LUg0L7Qv9C10YDQsNGG0LjQuCIgIkdvIGNhbGwiCiAgICAgICAgaHR0cEFwaSAtPiByZWd1bGF0aW9uU2VydmljZSAi0KPQv9GA0LDQstC70Y/QtdGCINCy0LXRgNGB0LjRj9C80Lgg0LTQvtC60YPQvNC10L3RgtC+0LIiICJHbyBjYWxsIgogICAgICAgIGh0dHBBcGkgLT4gcmFnQ2xpZW50ICLQl9Cw0L/RgNCw0YjQuNCy0LDQtdGCINC+0YLQstC10YIg0L/QviDRgNCw0LfRgNC10YjRkdC90L3Ri9C8INC40YHRgtC+0YfQvdC40LrQsNC8IiAiR28gY2FsbCIKICAgICAgICB0cmlwU2VydmljZSAtPiByZXBvc2l0b3J5ICLQp9C40YLQsNC10YIg0Lgg0YHQvtGF0YDQsNC90Y/QtdGCINGA0LXQudGB0Ysg0Lgg0YHQvdC40LzQutC4IiAiR28gY2FsbCIKICAgICAgICBkZWNpc2lvblNlcnZpY2UgLT4gcmVwb3NpdG9yeSAi0KHQvtGF0YDQsNC90Y/QtdGCINGA0LXRiNC10L3QuNC1LCDQvtC/0LXRgNCw0YbQuNGOINC4INCw0YPQtNC40YIg0YLRgNCw0L3Qt9Cw0LrRhtC40L7QvdC90L4iICJHbyBjYWxsIgogICAgICAgIGRlY2lzaW9uU2VydmljZSAtPiB0bXNBZGFwdGVyICLQntGC0L/RgNCw0LLQu9GP0LXRgiDQt9Cw0L/RgNC+0YE7INGB0LLQtdGA0Y/QtdGCINC40YHRhdC+0LQiICJHbyBjYWxsIgogICAgICAgIHJlZ3VsYXRpb25TZXJ2aWNlIC0+IHJlcG9zaXRvcnkgItCh0L7RhdGA0LDQvdGP0LXRgiDQvNC10YLQsNC00LDQvdC90YvQtSwg0L/Rg9Cx0LvQuNC60LDRhtC40Y4g0Lggb3V0Ym94IiAiR28gY2FsbCIKICAgICAgICByZWd1bGF0aW9uU2VydmljZSAtPiBvYmplY3RzICLQodC+0YXRgNCw0L3Rj9C10YIg0L7RgNC40LPQuNC90LDQuyDQstC10YDRgdC40LgiICJTMyBBUEkgLyBIVFRQUyIKICAgICAgICByYWdDbGllbnQgLT4gcmFnICLQn9C10YDQtdC00LDRkdGCINCy0L7Qv9GA0L7RgSDQuCDRgNCw0LfRgNC10YjRkdC90L3Ri9C5INC60L7QvdGC0LXQutGB0YIiICJIVFRQIC8gSlNPTiIKICAgICAgICB0bXNBZGFwdGVyIC0+IHRtcyAi0J/QtdGA0LXQtNCw0ZHRgiByZXF1ZXN0X2lkINC4INC60LvRjtGHOyDQv9GA0L7QstC10YDRj9C10YIg0LLQvdC10YjQvdC40Lkg0YHRgtCw0YLRg9GBIiAiSFRUUFMgLyBKU09OIgogICAgICAgIGV2ZW50V29ya2VyIC0+IHJlcG9zaXRvcnkgItCn0LjRgtCw0LXRgiBvdXRib3g7INGB0L7RhdGA0LDQvdGP0LXRgiDRgNC10LfRg9C70YzRgtCw0YLRiyDQuCDQvtCx0YDQsNCx0L7RgtCw0L3QvdGL0LUg0YHQvtCx0YvRgtC40Y8iICJHbyBjYWxsIgogICAgICAgIGV2ZW50V29ya2VyIC0+IGthZmthICLQn9GD0LHQu9C40LrRg9C10YIg0LfQsNC00LDQvdC40Y8g0Lgg0YfQuNGC0LDQtdGCINGA0LXQt9GD0LvRjNGC0LDRgtGLIiAiS2Fma2EgcHJvdG9jb2wgLyBUQ1AiCiAgICAgICAgcmVwb3NpdG9yeSAtPiBkYXRhYmFzZSAi0JLRi9C/0L7Qu9C90Y/QtdGCINC30LDQv9GA0L7RgdGLINC4INGC0YDQsNC90LfQsNC60YbQuNC4IiAiUG9zdGdyZVNRTCB3aXJlIHByb3RvY29sIC8gVENQIgoKICAgICAgICBkZXBsb3ltZW50RW52aXJvbm1lbnQgIlByb3RvdHlwZSIgewogICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAi0KDQsNCx0L7Rh9C10LUg0LzQtdGB0YLQviIgItCa0L7QvNC/0YzRjtGC0LXRgCDQtNC40YHQv9C10YLRh9C10YDQsCDQuNC70Lgg0LDQvdCw0LvQuNGC0LjQutCwIiAi0JHRgNCw0YPQt9C10YAsIDE5MjB4MTA4MCIgewogICAgICAgICAgICAgICAgY29udGFpbmVySW5zdGFuY2Ugd2ViCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIkgxIOKAlCDRg9GH0LXQsdC90YvQuSDRgdGC0LXQvdC0IiAiNCB2Q1BVLCA4INCT0JEgUkFNOyAyMCDQk9CROyDQsdC10LcgR1BVLiBQSC0wMSwgUEgtMDIsIFBILTA1IiAiRG9ja2VyIGhvc3QsIExpbnV4IiB7CiAgICAgICAgICAgICAgICBpbmZyYXN0cnVjdHVyZU5vZGUgIkhUVFBTIHJldmVyc2UgcHJveHkiICLQotC+0YfQutCwINCy0YXQvtC00LAg0Lgg0LLRi9C00LDRh9CwIHdlYjsg0LjQvdGE0YDQsNGB0YLRgNGD0LrRgtGD0YDQvdGL0Lkg0Y3Qu9C10LzQtdC90YIiICJIVFRQUyA0NDMiCiAgICAgICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAi0J/RgNC+0YbQtdGB0YHRiyDQv9GA0LjQu9C+0LbQtdC90LjRjyIgItCe0LTQuNC9INGB0YLQtdC90LQ7INCz0YDRg9C/0L/RiyDQvdC1INGP0LLQu9GP0Y7RgtGB0Y8g0L7RgtC00LXQu9GM0L3Ri9C80Lgg0JLQnCIgItCa0L7QvdGC0LXQudC90LXRgNGLIC8g0L/RgNC+0YbQtdGB0YHRiyIgewogICAgICAgICAgICAgICAgICAgIGNvbnRhaW5lckluc3RhbmNlIGJhY2tlbmQKICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSBwcmVkaWN0aW9uCiAgICAgICAgICAgICAgICAgICAgY29udGFpbmVySW5zdGFuY2UgaW5kZXhpbmcKICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSByYWcKICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSB0cmFpbmluZwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgItCU0LDQvdC90YvQtSDQuCDQvtCx0LzQtdC9IiAi0J/QvtGB0YLQvtGP0L3QvdGL0LUg0YLQvtC80LA7INC60L7QvdC60YPRgNC10L3RhtC40Y8g0LfQsCDRgNC10YHRg9GA0YHRiyDQuNC30LzQtdGA0Y/QtdGC0YHRjyIgItCa0L7QvdGC0LXQudC90LXRgNGLIiB7CiAgICAgICAgICAgICAgICAgICAgY29udGFpbmVySW5zdGFuY2UgZGF0YWJhc2UKICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSBrYWZrYQogICAgICAgICAgICAgICAgICAgIGNvbnRhaW5lckluc3RhbmNlIGFuYWx5dGljcwogICAgICAgICAgICAgICAgICAgIGNvbnRhaW5lckluc3RhbmNlIHBlZXJkYgogICAgICAgICAgICAgICAgICAgIGNvbnRhaW5lckluc3RhbmNlIHZlY3RvcnMKICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSBvYmplY3RzCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICBpbmZyYXN0cnVjdHVyZU5vZGUgItCh0LjQvNGD0LvRj9GC0L7RgCDQotCc0KEiICLQktC+0YHQv9GA0L7QuNC30LLQtdC00LXQvdC40LUg0LjRgdGC0L7RgNC40YfQtdGB0LrQuNGFINGA0LXQudGB0L7QsiDQuCDQuNGB0YXQvtC00L7Qsjsg0YDQtdCw0LvQuNC30LDRhtC40Y8g0LLQvdC10YjQvdC10Lkg0LfQsNCy0LjRgdC40LzQvtGB0YLQuCB0bXMiICJIVFRQIC8gSlNPTiIKICAgICAgICAgICAgICAgIGluZnJhc3RydWN0dXJlTm9kZSAi0J7RgtC00LXQu9GM0L3Ri9C5INGA0LXQt9C10YDQstC90YvQuSDRgtC+0LwiICJQSC0xMDsg0L/RgNC+0LLQtdGA0LrQsCDQstC+0YHRgdGC0LDQvdC+0LLQu9C10L3QuNGPINC/0YDQuCDQvtGC0LrQu9GO0YfRkdC90L3QvtC8INGC0L7QvNC1INCR0JQ7INC+0LHRidC40Lkg0YTQuNC30LjRh9C10YHQutC40Lkg0YPQt9C10LsiICLQpNCw0LnQu9C+0LLRi9C5INGC0L7QvCIKICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH0KCiAgICB2aWV3cyB7CiAgICAgICAgc3lzdGVtQ29udGV4dCBzeXN0ZW0gIkwxX0NvbnRleHQiIHsKICAgICAgICAgICAgaW5jbHVkZSAqCiAgICAgICAgICAgIGF1dG9MYXlvdXQgbHIKICAgICAgICAgICAgdGl0bGUgIkwxIOKAlCDRgdC40YHRgtC10LzQvdGL0Lkg0LrQvtC90YLQtdC60YHRgiDigJQgYmFja2VuZCIKICAgICAgICAgICAgZGVzY3JpcHRpb24gItCU0LLQsCDQv9C+0LvRjNC30L7QstCw0YLQtdC70Y8sINGH0LXRgtGL0YDQtSDQstC90LXRiNC90LjQtSDRgdC40YHRgtC10LzRiyDQuCDQstC+0YHQtdC80Ywg0YHQstGP0LfQtdC5LiDQktC90YPRgtGA0LXQvdC90LjQtSDQutC+0L3RgtC10LnQvdC10YDRiyDRgdC60YDRi9GC0YsuIgogICAgICAgIH0KICAgICAgICBjb250YWluZXIgc3lzdGVtICJMMl9Db250YWluZXJzIiB7CiAgICAgICAgICAgIGluY2x1ZGUgKgogICAgICAgICAgICBhdXRvTGF5b3V0IHRiCiAgICAgICAgICAgIHRpdGxlICJMMiDigJQg0LrQvtC90YLQtdC50L3QtdGA0Ysg0L7QsdGJ0LXQuSDRgdC40YHRgtC10LzRiyDigJQgYmFja2VuZCIKICAgICAgICAgICAgZGVzY3JpcHRpb24gItCe0LHRidC40LUgMTIg0LrQvtC90YLQtdC50L3QtdGA0L7QsiDQv9GA0L7QtdC60YLQsDsg0L7RgdC90L7QstC90L7QuSBBUEkg0LLRi9C00LXQu9C10L0g0LrQsNC6INGG0LXQvdGC0YAg0L7Qv9C10YDQsNGG0LjQvtC90L3QvtC5INC70L7Qs9C40LrQuC4iCiAgICAgICAgfQoKICAgICAgICBjb21wb25lbnQgYmFja2VuZCAiTDNfQmFja2VuZCIgewogICAgICAgICAgICB0aXRsZSAiTDMg4oCUINC60L7QvNC/0L7QvdC10L3RgtGLIEdvIEFQSSIKICAgICAgICAgICAgaW5jbHVkZSAqCiAgICAgICAgICAgIGF1dG9MYXlvdXQgbHIKICAgICAgICB9CiAgICAgICAgY29udGFpbmVyIHN5c3RlbSAiTDJfQmFja2VuZEZvY3VzIiB7CiAgICAgICAgICAgIHRpdGxlICJMMiDigJQg0YHQtdCz0LzQtdC90YIg0L7RgdC90L7QstC90L7Qs9C+IEdvIEFQSSIKICAgICAgICAgICAgZGVzY3JpcHRpb24gItCk0L7QutGD0YEg0L3QsCDQv9GA0LjQutC70LDQtNC90L7QuSDQs9GA0LDQvdC40YbQtSwg0L7Qv9C10YDQsNGG0LjQvtC90L3QvtC5INCR0JQsINGB0L7QsdGL0YLQuNGP0YUsIFJBRyDQuCDQstC90LXRiNC90LXQuSDQotCc0KEuINCf0L7Qu9C90YvQuSDRgdC+0YHRgtCw0LIg0YHQuNGB0YLQtdC80Ysg0L/QvtC60LDQt9Cw0L0g0L7RgtC00LXQu9GM0L3QviDQvdCwIEwyX0NvbnRhaW5lcnMuIgogICAgICAgICAgICBpbmNsdWRlIHdlYiBiYWNrZW5kIGRhdGFiYXNlIGthZmthIHJhZyBvYmplY3RzIHRtcwogICAgICAgICAgICBhdXRvTGF5b3V0IHRiCiAgICAgICAgfQogICAgICAgIHN5c3RlbUxhbmRzY2FwZSAiTDBfTGFuZHNjYXBlIiB7CiAgICAgICAgICAgIHRpdGxlICJMMCDigJQgYmFja2VuZCDQsiDQvtC60YDRg9C20LXQvdC40Lgg0LvQvtCz0LjRgdGC0LjRh9C10YHQutC+0LPQviDQvtC/0LXRgNCw0YLQvtGA0LAiCiAgICAgICAgICAgIGluY2x1ZGUgKgogICAgICAgICAgICBhdXRvTGF5b3V0IGxyCiAgICAgICAgfQogICAgICAgIGR5bmFtaWMgYmFja2VuZCAiRHluYW1pY19UbXNEZWNpc2lvbiIgewogICAgICAgICAgICB0aXRsZSAi0J/QvtC00YLQstC10YDQttC00LXQvdC40LUg0YDQtdGI0LXQvdC40Y8g0Lgg0L7QsdC80LXQvSDRgSDQotCc0KEg4oCUINGD0YHQv9C10YjQvdCw0Y8g0LLQtdGC0LLRjCIKICAgICAgICAgICAgd2ViIC0+IGh0dHBBcGkgItCf0LXRgNC10LTQsNGR0YIg0L/QvtC00YLQstC10YDQttC00ZHQvdC90L7QtSDRgNC10YjQtdC90LjQtSIKICAgICAgICAgICAgaHR0cEFwaSAtPiBhY2Nlc3NHdWFyZCAi0J/RgNC+0LLQtdGA0Y/QtdGCINGA0L7Qu9GMIGRpc3BhdGNoZXIg0Lgg0L7QsdGK0LXQutGCIgogICAgICAgICAgICBodHRwQXBpIC0+IGRlY2lzaW9uU2VydmljZSAi0J/RgNC+0LLQtdGA0Y/QtdGCINCy0LXRgNGB0LjRjiDQv9C70LDQvdCwINC4INC/0LDRgNCw0LzQtdGC0YDRiyIKICAgICAgICAgICAgZGVjaXNpb25TZXJ2aWNlIC0+IHJlcG9zaXRvcnkgItCi0YDQsNC90LfQsNC60YbQuNC+0L3QvdC+INGB0L7RhdGA0LDQvdGP0LXRgiDRgNC10YjQtdC90LjQtSDQuCDRgdC+0LfQtNCw0L3QvdGD0Y4g0L7Qv9C10YDQsNGG0LjRjiIKICAgICAgICAgICAgZGVjaXNpb25TZXJ2aWNlIC0+IHRtc0FkYXB0ZXIgItCf0LXRgNC10LTQsNGR0YIg0LfQsNGA0LXQs9C40YHRgtGA0LjRgNC+0LLQsNC90L3Rg9GOINC+0L/QtdGA0LDRhtC40Y4iCiAgICAgICAgICAgIHRtc0FkYXB0ZXIgLT4gdG1zICLQntGC0L/RgNCw0LLQu9GP0LXRgiDQt9Cw0L/RgNC+0YEg0YEg0LrQu9GO0YfQvtC8INC40LTQtdC80L/QvtGC0LXQvdGC0L3QvtGB0YLQuCIKICAgICAgICAgICAgZGVjaXNpb25TZXJ2aWNlIC0+IHJlcG9zaXRvcnkgItCh0L7RhdGA0LDQvdGP0LXRgiDQv9C+0LvRg9GH0LXQvdC90YvQuSDQstC90LXRiNC90LjQuSDRgdGC0LDRgtGD0YEg0Lgg0LDRg9C00LjRgiIKICAgICAgICAgICAgaHR0cEFwaSAtPiBkZWNpc2lvblNlcnZpY2UgItCX0LDQv9GA0LDRiNC40LLQsNC10YIg0YHQvtGF0YDQsNC90ZHQvdC90L7QtSDRgdC+0YHRgtC+0Y/QvdC40LUiCiAgICAgICAgICAgIGF1dG9MYXlvdXQgbHIKICAgICAgICB9CiAgICAgICAgZGVwbG95bWVudCBzeXN0ZW0gIlByb3RvdHlwZSIgIkRlcGxveW1lbnRfQmFja2VuZCIgewogICAgICAgICAgICB0aXRsZSAi0J/RgNC+0YLQvtGC0LjQvyDigJQgYmFja2VuZCDQuCDQt9Cw0LLQuNGB0LjQvNC+0YHRgtC4INC90LAg0L7QtNC90L7QvCDRgdGC0LXQvdC00L7QstC+0Lwg0YPQt9C70LUiCiAgICAgICAgICAgIGluY2x1ZGUgKgogICAgICAgICAgICBleGNsdWRlICJyZWxhdGlvbnNoaXA9PSoiCiAgICAgICAgICAgIGF1dG9MYXlvdXQgdGIKICAgICAgICB9CgogICAgICAgIHN0eWxlcyB7CiAgICAgICAgICAgIGVsZW1lbnQgIkRlcGxveW1lbnQgTm9kZSIgewogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAiI2Y1ZjdmYSIKICAgICAgICAgICAgICAgIGNvbG9yICIjMjEzNTRiIgogICAgICAgICAgICAgICAgc3Ryb2tlICIjOWFhOGI3IgogICAgICAgICAgICAgICAgZm9udFNpemUgMjIKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJJbmZyYXN0cnVjdHVyZSBOb2RlIiB7CiAgICAgICAgICAgICAgICBiYWNrZ3JvdW5kICIjZTVlOWVmIgogICAgICAgICAgICAgICAgY29sb3IgIiMyMTM1NGIiCiAgICAgICAgICAgICAgICBmb250U2l6ZSAyMgogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIkVsZW1lbnQiIHsKICAgICAgICAgICAgICAgIGNvbG9yICIjZmZmZmZmIgogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAiIzMzNjY5OSIKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJQZXJzb24iIHsKICAgICAgICAgICAgICAgIHNoYXBlIFBlcnNvbgogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAiIzE3MzI0ZCIKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJFeHRlcm5hbCIgewogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAiIzZiNzI4MCIKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJCYWNrZW5kIiB7CiAgICAgICAgICAgICAgICBiYWNrZ3JvdW5kICIjMGY3NjZlIgogICAgICAgICAgICAgICAgc3Ryb2tlICIjMDY0ZTNiIgogICAgICAgICAgICAgICAgYm9yZGVyIFNvbGlkCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxlbWVudCAiRGF0YWJhc2UiIHsKICAgICAgICAgICAgICAgIHNoYXBlIEN5bGluZGVyCiAgICAgICAgICAgICAgICBiYWNrZ3JvdW5kICIjNDk2NTc5IgogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIlN0b3JhZ2UiIHsKICAgICAgICAgICAgICAgIHNoYXBlIEN5bGluZGVyCiAgICAgICAgICAgICAgICBiYWNrZ3JvdW5kICIjNDk2NTc5IgogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIkJyb2tlciIgewogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAiIzc4NWMzZCIKICAgICAgICAgICAgfQogICAgICAgICAgICByZWxhdGlvbnNoaXAgIlJlbGF0aW9uc2hpcCIgewogICAgICAgICAgICAgICAgY29sb3IgIiM1OTY1NzkiCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9Cn0=",
+    "structurizr.inspection.info" : "0",
+    "structurizr.inspection.ignore" : "0",
+    "structurizr.inspection.warning" : "0"
+  },
+  "views" : {
+    "componentViews" : [ {
+      "automaticLayout" : {
+        "edgeSeparation" : 50,
+        "nodeSeparation" : 50,
+        "rankDirection" : "LeftRight",
+        "rankSeparation" : 100,
+        "vertices" : true
+      },
+      "containerId" : "9",
+      "elements" : [ {
+        "id" : "3",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "8",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "10",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "11",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "12",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "13",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "14",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "15",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "16",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "17",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "18",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "19",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "20",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "26",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "28",
+        "x" : 0,
+        "y" : 0
+      } ],
+      "externalContainerBoundariesVisible" : false,
+      "key" : "L3_Backend",
+      "name" : "Component View: Контроль грузовых перевозок - Основной API",
+      "order" : 3,
+      "relationships" : [ {
+        "id" : "60"
+      }, {
+        "id" : "61"
+      }, {
+        "id" : "62"
+      }, {
+        "id" : "63"
+      }, {
+        "id" : "64"
+      }, {
+        "id" : "65"
+      }, {
+        "id" : "66"
+      }, {
+        "id" : "67"
+      }, {
+        "id" : "68"
+      }, {
+        "id" : "69"
+      }, {
+        "id" : "70"
+      }, {
+        "id" : "71"
+      }, {
+        "id" : "72"
+      }, {
+        "id" : "73"
+      }, {
+        "id" : "74"
+      }, {
+        "id" : "75"
+      } ],
+      "title" : "L3 — компоненты Go API"
+    } ],
+    "configuration" : {
+      "styles" : {
+        "elements" : [ {
+          "background" : "#0f766e",
+          "border" : "Solid",
+          "stroke" : "#064e3b",
+          "tag" : "Backend"
+        }, {
+          "background" : "#785c3d",
+          "tag" : "Broker"
+        }, {
+          "background" : "#496579",
+          "shape" : "Cylinder",
+          "tag" : "Database"
+        }, {
+          "background" : "#f5f7fa",
+          "color" : "#21354b",
+          "fontSize" : 22,
+          "stroke" : "#9aa8b7",
+          "tag" : "Deployment Node"
+        }, {
+          "background" : "#336699",
+          "color" : "#ffffff",
+          "tag" : "Element"
+        }, {
+          "background" : "#6b7280",
+          "tag" : "External"
+        }, {
+          "background" : "#e5e9ef",
+          "color" : "#21354b",
+          "fontSize" : 22,
+          "tag" : "Infrastructure Node"
+        }, {
+          "background" : "#17324d",
+          "shape" : "Person",
+          "tag" : "Person"
+        }, {
+          "background" : "#496579",
+          "shape" : "Cylinder",
+          "tag" : "Storage"
+        } ],
+        "relationships" : [ {
+          "color" : "#596579",
+          "tag" : "Relationship"
+        } ]
+      },
+      "terminology" : { }
+    },
+    "containerViews" : [ {
+      "automaticLayout" : {
+        "edgeSeparation" : 50,
+        "nodeSeparation" : 50,
+        "rankDirection" : "TopBottom",
+        "rankSeparation" : 100,
+        "vertices" : true
+      },
+      "description" : "Общие 12 контейнеров проекта; основной API выделен как центр операционной логики.",
+      "elements" : [ {
+        "id" : "1",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "2",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "3",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "4",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "5",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "6",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "8",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "9",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "19",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "20",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "21",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "22",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "23",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "24",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "25",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "26",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "27",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "28",
+        "x" : 0,
+        "y" : 0
+      } ],
+      "externalSoftwareSystemBoundariesVisible" : false,
+      "key" : "L2_Containers",
+      "name" : "Container View: Контроль грузовых перевозок",
+      "order" : 2,
+      "relationships" : [ {
+        "id" : "36"
+      }, {
+        "id" : "37"
+      }, {
+        "id" : "38"
+      }, {
+        "id" : "39"
+      }, {
+        "id" : "40"
+      }, {
+        "id" : "41"
+      }, {
+        "id" : "42"
+      }, {
+        "id" : "43"
+      }, {
+        "id" : "44"
+      }, {
+        "id" : "45"
+      }, {
+        "id" : "46"
+      }, {
+        "id" : "47"
+      }, {
+        "id" : "48"
+      }, {
+        "id" : "49"
+      }, {
+        "id" : "50"
+      }, {
+        "id" : "51"
+      }, {
+        "id" : "52"
+      }, {
+        "id" : "53"
+      }, {
+        "id" : "54"
+      }, {
+        "id" : "55"
+      }, {
+        "id" : "56"
+      }, {
+        "id" : "57"
+      }, {
+        "id" : "58"
+      }, {
+        "id" : "59"
+      } ],
+      "softwareSystemId" : "7",
+      "title" : "L2 — контейнеры общей системы — backend"
+    }, {
+      "automaticLayout" : {
+        "edgeSeparation" : 50,
+        "nodeSeparation" : 50,
+        "rankDirection" : "TopBottom",
+        "rankSeparation" : 100,
+        "vertices" : true
+      },
+      "description" : "Фокус на прикладной границе, операционной БД, событиях, RAG и внешней ТМС. Полный состав системы показан отдельно на L2_Containers.",
+      "elements" : [ {
+        "id" : "3",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "8",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "9",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "19",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "20",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "26",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "28",
+        "x" : 0,
+        "y" : 0
+      } ],
+      "externalSoftwareSystemBoundariesVisible" : false,
+      "key" : "L2_BackendFocus",
+      "name" : "Container View: Контроль грузовых перевозок",
+      "order" : 4,
+      "relationships" : [ {
+        "id" : "39"
+      }, {
+        "id" : "40"
+      }, {
+        "id" : "42"
+      }, {
+        "id" : "43"
+      }, {
+        "id" : "44"
+      }, {
+        "id" : "45"
+      }, {
+        "id" : "56"
+      } ],
+      "softwareSystemId" : "7",
+      "title" : "L2 — сегмент основного Go API"
+    } ],
+    "deploymentViews" : [ {
+      "automaticLayout" : {
+        "edgeSeparation" : 50,
+        "nodeSeparation" : 50,
+        "rankDirection" : "TopBottom",
+        "rankSeparation" : 100,
+        "vertices" : true
+      },
+      "elements" : [ {
+        "id" : "76",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "77",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "78",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "79",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "80",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "81",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "83",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "84",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "85",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "87",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "88",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "89",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "91",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "95",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "98",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "101",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "104",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "109",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "110",
+        "x" : 0,
+        "y" : 0
+      } ],
+      "environment" : "Prototype",
+      "key" : "Deployment_Backend",
+      "name" : "Deployment View: Контроль грузовых перевозок - Prototype",
+      "order" : 7,
+      "softwareSystemId" : "7",
+      "title" : "Прототип — backend и зависимости на одном стендовом узле"
+    } ],
+    "dynamicViews" : [ {
+      "automaticLayout" : {
+        "edgeSeparation" : 50,
+        "nodeSeparation" : 50,
+        "rankDirection" : "LeftRight",
+        "rankSeparation" : 100,
+        "vertices" : true
+      },
+      "elementId" : "9",
+      "elements" : [ {
+        "id" : "3",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "8",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "10",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "11",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "13",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "16",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "18",
+        "x" : 0,
+        "y" : 0
+      } ],
+      "externalBoundariesVisible" : false,
+      "key" : "Dynamic_TmsDecision",
+      "name" : "Dynamic View: Контроль грузовых перевозок - Основной API",
+      "order" : 6,
+      "relationships" : [ {
+        "description" : "Передаёт подтверждённое решение",
+        "id" : "60",
+        "order" : "1",
+        "response" : false
+      }, {
+        "description" : "Проверяет роль dispatcher и объект",
+        "id" : "61",
+        "order" : "2",
+        "response" : false
+      }, {
+        "description" : "Проверяет версию плана и параметры",
+        "id" : "63",
+        "order" : "3",
+        "response" : false
+      }, {
+        "description" : "Транзакционно сохраняет решение и созданную операцию",
+        "id" : "67",
+        "order" : "4",
+        "response" : false
+      }, {
+        "description" : "Передаёт зарегистрированную операцию",
+        "id" : "68",
+        "order" : "5",
+        "response" : false
+      }, {
+        "description" : "Отправляет запрос с ключом идемпотентности",
+        "id" : "72",
+        "order" : "6",
+        "response" : false
+      }, {
+        "description" : "Сохраняет полученный внешний статус и аудит",
+        "id" : "67",
+        "order" : "7",
+        "response" : false
+      }, {
+        "description" : "Запрашивает сохранённое состояние",
+        "id" : "63",
+        "order" : "8",
+        "response" : false
+      } ],
+      "title" : "Подтверждение решения и обмен с ТМС — успешная ветвь"
+    } ],
+    "systemContextViews" : [ {
+      "automaticLayout" : {
+        "edgeSeparation" : 50,
+        "nodeSeparation" : 50,
+        "rankDirection" : "LeftRight",
+        "rankSeparation" : 100,
+        "vertices" : true
+      },
+      "description" : "Два пользователя, четыре внешние системы и восемь связей. Внутренние контейнеры скрыты.",
+      "elements" : [ {
+        "id" : "1",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "2",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "3",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "4",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "5",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "6",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "7",
+        "x" : 0,
+        "y" : 0
+      } ],
+      "enterpriseBoundaryVisible" : true,
+      "key" : "L1_Context",
+      "name" : "System Context View: Контроль грузовых перевозок",
+      "order" : 1,
+      "relationships" : [ {
+        "id" : "29"
+      }, {
+        "id" : "30"
+      }, {
+        "id" : "31"
+      }, {
+        "id" : "32"
+      }, {
+        "id" : "33"
+      }, {
+        "id" : "34"
+      }, {
+        "id" : "35"
+      }, {
+        "id" : "36"
+      } ],
+      "softwareSystemId" : "7",
+      "title" : "L1 — системный контекст — backend"
+    } ],
+    "systemLandscapeViews" : [ {
+      "automaticLayout" : {
+        "edgeSeparation" : 50,
+        "nodeSeparation" : 50,
+        "rankDirection" : "LeftRight",
+        "rankSeparation" : 100,
+        "vertices" : true
+      },
+      "elements" : [ {
+        "id" : "1",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "2",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "3",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "4",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "5",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "6",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "7",
+        "x" : 0,
+        "y" : 0
+      } ],
+      "enterpriseBoundaryVisible" : true,
+      "key" : "L0_Landscape",
+      "name" : "System Landscape View",
+      "order" : 5,
+      "relationships" : [ {
+        "id" : "29"
+      }, {
+        "id" : "30"
+      }, {
+        "id" : "31"
+      }, {
+        "id" : "32"
+      }, {
+        "id" : "33"
+      }, {
+        "id" : "34"
+      }, {
+        "id" : "35"
+      }, {
+        "id" : "36"
+      } ],
+      "title" : "L0 — backend в окружении логистического оператора"
+    } ]
+  }
+}

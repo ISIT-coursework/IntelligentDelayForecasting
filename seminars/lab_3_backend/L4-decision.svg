@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1120" viewBox="0 0 1500 1120">
+<title>UML L4 Компонент решений и операций ТМС</title>
+<defs>
+  <marker id="arrow" markerWidth="11" markerHeight="11" refX="9" refY="5" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#344358" stroke-width="1.25"/>
+  </marker>
+  <marker id="realize" markerWidth="12" markerHeight="12" refX="10" refY="5" orient="auto">
+    <path d="M 1 1 L 10 5 L 1 9 Z" fill="#fff" stroke="#344358" stroke-width="1.1"/>
+  </marker>
+</defs>
+<rect width="1500" height="1120" fill="#fff"/>
+<g font-family="Arial, sans-serif" fill="#16223b">
+
+<text x="750" y="47" font-size="38" font-weight="700" text-anchor="middle">L4  Компонент решений и операций ТМС</text>
+<path d="M 510 212 H 239 V 455" fill="none" stroke="#344358" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M 990 212 H 1261 V 455" fill="none" stroke="#344358" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M 750 355 V 455" fill="none" stroke="#344358" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M 481 780 V 710 H 665 V 625" fill="none" stroke="#344358" stroke-width="3" marker-end="url(#realize)" stroke-dasharray="10 8"/>
+<path d="M 1019 780 V 710 H 835 V 625" fill="none" stroke="#344358" stroke-width="3" marker-end="url(#realize)" stroke-dasharray="10 8"/>
+<text x="258" y="323" font-size="25" font-weight="400" text-anchor="start">repo</text>
+<text x="782" y="408" font-size="25" font-weight="400" text-anchor="start">strategies</text>
+<text x="1280" y="323" font-size="25" font-weight="400" text-anchor="start">tms</text>
+<rect x="480" y="85" width="540" height="270" fill="white" stroke="#344358" stroke-width="2.5"/>
+<rect x="481.25" y="86.25" width="537.5" height="79" fill="#dceafa"/>
+<text x="750.0" y="114" font-size="24" font-weight="400" text-anchor="middle">«struct»</text>
+<text x="750.0" y="147" font-size="30" font-weight="700" text-anchor="middle">DecisionService</text>
+<path d="M480 166h540" stroke="#344358" stroke-width="2"/>
+<text x="496" y="201" font-size="24" font-weight="400" text-anchor="start">− repo: DecisionRepository</text>
+<text x="496" y="232" font-size="24" font-weight="400" text-anchor="start">− tms: TMSClient</text>
+<text x="496" y="263" font-size="24" font-weight="400" text-anchor="start">− strategies: map[ActionKind]ActionStrategy</text>
+<text x="496" y="294" font-size="24" font-weight="400" text-anchor="start">+ Confirm(ctx, actor, cmd): (Operation, error)</text>
+<text x="496" y="325" font-size="24" font-weight="400" text-anchor="start">+ Reconcile(ctx, id): (Operation, error)</text>
+<rect x="35" y="455" width="425" height="219" fill="white" stroke="#344358" stroke-width="2.5"/>
+<rect x="36.25" y="456.25" width="422.5" height="79" fill="#e8edf3"/>
+<text x="247.5" y="484" font-size="24" font-weight="400" text-anchor="middle">«interface»</text>
+<text x="247.5" y="517" font-size="30" font-weight="700" text-anchor="middle">DecisionRepository</text>
+<path d="M35 536h425" stroke="#344358" stroke-width="2"/>
+<text x="51" y="571" font-size="24" font-weight="400" text-anchor="start">+ Register(ctx, actorID, req)</text>
+<text x="51" y="602" font-size="24" font-weight="400" text-anchor="start">+ Load(ctx, operationID)</text>
+<text x="51" y="633" font-size="24" font-weight="400" text-anchor="start">+ SaveResult(ctx, operationID, result)</text>
+<rect x="504" y="455" width="492" height="170" fill="white" stroke="#344358" stroke-width="2.5"/>
+<rect x="505.25" y="456.25" width="489.5" height="79" fill="#e1eefb"/>
+<text x="750.0" y="484" font-size="24" font-weight="400" text-anchor="middle">«interface»</text>
+<text x="750.0" y="517" font-size="30" font-weight="700" text-anchor="middle">ActionStrategy</text>
+<path d="M504 536h492" stroke="#344358" stroke-width="2"/>
+<text x="520" y="571" font-size="24" font-weight="400" text-anchor="start">+ Prepare(cmd: DecisionCommand)</text>
+<text x="520" y="602" font-size="24" font-weight="400" text-anchor="start">   → (Request, error)</text>
+<rect x="1040" y="455" width="425" height="195" fill="white" stroke="#344358" stroke-width="2.5"/>
+<rect x="1041.25" y="456.25" width="422.5" height="79" fill="#e8edf3"/>
+<text x="1252.5" y="484" font-size="24" font-weight="400" text-anchor="middle">«interface»</text>
+<text x="1252.5" y="517" font-size="30" font-weight="700" text-anchor="middle">TMSClient</text>
+<path d="M1040 536h425" stroke="#344358" stroke-width="2"/>
+<text x="1056" y="571" font-size="24" font-weight="400" text-anchor="start">+ Submit(ctx, operationID, req)</text>
+<text x="1056" y="602" font-size="24" font-weight="400" text-anchor="start">+ Lookup(ctx, operationID)</text>
+<rect x="229" y="780" width="504" height="173" fill="white" stroke="#344358" stroke-width="2.5"/>
+<rect x="230.25" y="781.25" width="501.5" height="79" fill="#e6f3ed"/>
+<text x="481.0" y="809" font-size="24" font-weight="400" text-anchor="middle">«struct»</text>
+<text x="481.0" y="842" font-size="30" font-weight="700" text-anchor="middle">PlanChangeStrategy</text>
+<path d="M229 861h504" stroke="#344358" stroke-width="2"/>
+<text x="245" y="896" font-size="24" font-weight="400" text-anchor="start">+ Prepare(cmd): (Request, error)</text>
+<text x="245" y="927" font-size="24" font-weight="400" text-anchor="start">   Поле PlannedAt</text>
+<rect x="767" y="780" width="504" height="173" fill="white" stroke="#344358" stroke-width="2.5"/>
+<rect x="768.25" y="781.25" width="501.5" height="79" fill="#e6f3ed"/>
+<text x="1019.0" y="809" font-size="24" font-weight="400" text-anchor="middle">«struct»</text>
+<text x="1019.0" y="842" font-size="30" font-weight="700" text-anchor="middle">AcceptanceShiftStrategy</text>
+<path d="M767 861h504" stroke="#344358" stroke-width="2"/>
+<text x="783" y="896" font-size="24" font-weight="400" text-anchor="start">+ Prepare(cmd): (Request, error)</text>
+<text x="783" y="927" font-size="24" font-weight="400" text-anchor="start">   Поля SlotFrom и SlotTo</text>
+<path d="M 95 1028 H 220" fill="none" stroke="#344358" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="238" y="1037" font-size="26" font-weight="400" text-anchor="start">Ссылка на интерфейс, хранимая сервисом</text>
+<path d="M 95 1081 H 220" fill="none" stroke="#344358" stroke-width="3" marker-end="url(#realize)" stroke-dasharray="10 8"/>
+<text x="238" y="1090" font-size="26" font-weight="400" text-anchor="start">Реализация интерфейса стратегией</text>
+</g></svg>

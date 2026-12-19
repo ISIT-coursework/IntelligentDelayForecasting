@@ -1,0 +1,147 @@
+@startuml
+title <size:24>L3 — компоненты Go API</size>
+
+set separator none
+left to right direction
+skinparam ranksep 20
+skinparam nodesep 5
+hide stereotype
+
+<style>
+  root {
+    BackgroundColor: #ffffff;
+    FontColor: #444444;
+  }
+  // Element
+  .Element-RWxlbWVudA== {
+    BackgroundColor: #336699;
+    LineColor: #23476b;
+    LineStyle: 0;
+    LineThickness: 2;
+    FontColor: #ffffff;
+    FontSize: 24;
+    HorizontalAlignment: center;
+    Shadowing: 0;
+    MaximumWidth: 450;
+  }
+  // Element,Broker
+  .Element-RWxlbWVudCxCcm9rZXI= {
+    BackgroundColor: #785c3d;
+    LineColor: #54402a;
+    LineStyle: 0;
+    LineThickness: 2;
+    FontColor: #ffffff;
+    FontSize: 24;
+    HorizontalAlignment: center;
+    Shadowing: 0;
+    MaximumWidth: 450;
+  }
+  // Element,Database
+  .Element-RWxlbWVudCxEYXRhYmFzZQ== {
+    BackgroundColor: #496579;
+    LineColor: #334654;
+    LineStyle: 0;
+    LineThickness: 2;
+    FontColor: #ffffff;
+    FontSize: 24;
+    HorizontalAlignment: center;
+    Shadowing: 0;
+    MaximumWidth: 450;
+  }
+  // Element,External
+  .Element-RWxlbWVudCxFeHRlcm5hbA== {
+    BackgroundColor: #6b7280;
+    LineColor: #4a4f59;
+    LineStyle: 0;
+    LineThickness: 2;
+    FontColor: #ffffff;
+    FontSize: 24;
+    HorizontalAlignment: center;
+    Shadowing: 0;
+    MaximumWidth: 450;
+  }
+  // Element,Storage
+  .Element-RWxlbWVudCxTdG9yYWdl {
+    BackgroundColor: #496579;
+    LineColor: #334654;
+    LineStyle: 0;
+    LineThickness: 2;
+    FontColor: #ffffff;
+    FontSize: 24;
+    HorizontalAlignment: center;
+    Shadowing: 0;
+    MaximumWidth: 450;
+  }
+  // Relationship
+  .Relationship-UmVsYXRpb25zaGlw {
+    LineThickness: 2;
+    LineStyle: 10-10;
+    LineColor: #596579;
+    FontColor: #596579;
+    FontSize: 24;
+    MaximumWidth: 200;
+  }
+  // Контроль грузовых перевозок
+  .Boundary-0JrQvtC90YLRgNC+0LvRjCDQs9GA0YPQt9C+0LLRi9GFINC/0LXRgNC10LLQvtC30L7Qug== {
+    BackgroundColor: #ffffff;
+    LineColor: #23476b;
+    LineStyle: 0;
+    LineThickness: 2;
+    FontColor: #ffffff;
+    FontSize: 24;
+    HorizontalAlignment: center;
+    Shadowing: 0;
+  }
+  // Основной API
+  .Boundary-0J7RgdC90L7QstC90L7QuSBBUEk= {
+    BackgroundColor: #ffffff;
+    LineColor: #064e3b;
+    LineStyle: 0;
+    LineThickness: 2;
+    FontColor: #ffffff;
+    FontSize: 24;
+    HorizontalAlignment: center;
+    Shadowing: 0;
+  }
+</style>
+
+rectangle "==Система учёта перевозок — TMS\n<size:16>[Software System]</size>\n\nПредоставляет планы, точки и факты; принимает поддерживаемые запросы изменения плана и переноса приёмки." <<Element-RWxlbWVudCxFeHRlcm5hbA==>> as СистемаучётаперевозокTMS
+
+rectangle "Контроль грузовых перевозок\n<size:16>[Software System]</size>" <<Boundary-0JrQvtC90YLRgNC+0LvRjCDQs9GA0YPQt9C+0LLRi9GFINC/0LXRgNC10LLQvtC30L7Qug==>> {
+  rectangle "Основной API\n<size:16>[Container: Go, net/http]</size>" <<Boundary-0J7RgdC90L7QstC90L7QuSBBUEk=>> {
+    rectangle "==HTTP API\n<size:16>[Component: Go, net/http]</size>\n\nПринимает запросы интерфейса; проверяет структуру сообщений; возвращает статусы и ошибки." <<Element-RWxlbWVudA==>> as Контрольгрузовыхперевозок.ОсновнойAPI.HTTPAPI
+    rectangle "==Контроль доступа\n<size:16>[Component: Go]</size>\n\nПроверяет сеанс, роль dispatcher или analyst и область доступа к объекту." <<Element-RWxlbWVudA==>> as Контрольгрузовыхперевозок.ОсновнойAPI.Контрольдоступа
+    rectangle "==Контекст рейса\n<size:16>[Component: Go]</size>\n\nВерсии плана, посещения, снимки и приоритетные ситуации." <<Element-RWxlbWVudA==>> as Контрольгрузовыхперевозок.ОсновнойAPI.Контекстрейса
+    rectangle "==Решения и операции ТМС\n<size:16>[Component: Go]</size>\n\nПроверяет подтверждение и версию плана; регистрирует операцию и сопровождает её состояние." <<Element-RWxlbWVudA==>> as Контрольгрузовыхперевозок.ОсновнойAPI.РешенияиоперацииТМС
+    rectangle "==Версии регламентов\n<size:16>[Component: Go]</size>\n\nЗагрузка, проверка, публикация и применимость версий; постановка заданий индексации." <<Element-RWxlbWVudA==>> as Контрольгрузовыхперевозок.ОсновнойAPI.Версиирегламентов
+    rectangle "==Клиент RAG\n<size:16>[Component: Go, HTTP client]</size>\n\nПередаёт разрешённые версии и контекст; проверяет источники ответа." <<Element-RWxlbWVudA==>> as Контрольгрузовыхперевозок.ОсновнойAPI.КлиентRAG
+    rectangle "==Адаптер ТМС\n<size:16>[Component: Go, HTTP client]</size>\n\nПреобразует контракт; отправляет подтверждённые запросы; сверяет неизвестный исход." <<Element-RWxlbWVudA==>> as Контрольгрузовыхперевозок.ОсновнойAPI.АдаптерТМС
+    rectangle "==Outbox и обработка событий\n<size:16>[Component: Go, Kafka client]</size>\n\nПубликует зафиксированные задания; принимает прогнозы и статусы с контролем повторов." <<Element-RWxlbWVudA==>> as Контрольгрузовыхперевозок.ОсновнойAPI.Outboxиобработкасобытий
+    rectangle "==Репозиторий и транзакции\n<size:16>[Component: Go, SQL]</size>\n\nОперационные данные, решения, версии, аудит и outbox." <<Element-RWxlbWVudA==>> as Контрольгрузовыхперевозок.ОсновнойAPI.Репозиторийитранзакции
+  }
+
+  database "==Операционная база данных\n<size:16>[Container: PostgreSQL]</size>\n\nПользователи, рейсы и точки, снимки, прогнозы, версии документов, решения, запросы, аудит и outbox." <<Element-RWxlbWVudCxEYXRhYmFzZQ==>> as Контрольгрузовыхперевозок.Операционнаябазаданных
+  rectangle "==Брокер событий\n<size:16>[Container: Apache Kafka]</size>\n\nСобытия снимков рейсов, задания и результаты прогноза и индексации; развязывает API и фоновую обработку." <<Element-RWxlbWVudCxCcm9rZXI=>> as Контрольгрузовыхперевозок.Брокерсобытий
+  rectangle "==RAG-сервис\n<size:16>[Container: Python, FastAPI, Sentence Transformers]</size>\n\nПолучает разрешённый контекст от API, ищет фрагменты и запрашивает текстовый ответ с источниками у LLM." <<Element-RWxlbWVudA==>> as Контрольгрузовыхперевозок.RAGсервис
+  database "==Хранилище файлов и моделей\n<size:16>[Container: SeaweedFS, S3 API]</size>\n\nОригиналы регламентов, схемы признаков, модели и отчёты обучения; доступ через S3 API." <<Element-RWxlbWVudCxTdG9yYWdl>> as Контрольгрузовыхперевозок.Хранилищефайловимоделей
+  rectangle "==Веб-приложение\n<size:16>[Container: React, TypeScript]</size>\n\nРабочие представления диспетчера и аналитика: рейсы и точки, вопросы по регламентам, решения, документы и отчёты." <<Element-RWxlbWVudA==>> as Контрольгрузовыхперевозок.Вебприложение
+}
+
+Контрольгрузовыхперевозок.Вебприложение --> Контрольгрузовыхперевозок.ОсновнойAPI.HTTPAPI <<Relationship-UmVsYXRpb25zaGlw>> : "Вызывает прикладные операции\n<size:16>[HTTPS / JSON, multipart]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI.HTTPAPI --> Контрольгрузовыхперевозок.ОсновнойAPI.Контрольдоступа <<Relationship-UmVsYXRpb25zaGlw>> : "Проверяет роль и объект\n<size:16>[Go call]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI.HTTPAPI --> Контрольгрузовыхперевозок.ОсновнойAPI.Контекстрейса <<Relationship-UmVsYXRpb25zaGlw>> : "Читает контекст рейса\n<size:16>[Go call]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI.HTTPAPI --> Контрольгрузовыхперевозок.ОсновнойAPI.РешенияиоперацииТМС <<Relationship-UmVsYXRpb25zaGlw>> : "Подтверждает решение; читает состояние операции\n<size:16>[Go call]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI.HTTPAPI --> Контрольгрузовыхперевозок.ОсновнойAPI.Версиирегламентов <<Relationship-UmVsYXRpb25zaGlw>> : "Управляет версиями документов\n<size:16>[Go call]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI.HTTPAPI --> Контрольгрузовыхперевозок.ОсновнойAPI.КлиентRAG <<Relationship-UmVsYXRpb25zaGlw>> : "Запрашивает ответ по разрешённым источникам\n<size:16>[Go call]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI.Контекстрейса --> Контрольгрузовыхперевозок.ОсновнойAPI.Репозиторийитранзакции <<Relationship-UmVsYXRpb25zaGlw>> : "Читает и сохраняет рейсы и снимки\n<size:16>[Go call]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI.РешенияиоперацииТМС --> Контрольгрузовыхперевозок.ОсновнойAPI.Репозиторийитранзакции <<Relationship-UmVsYXRpb25zaGlw>> : "Сохраняет решение, операцию и аудит транзакционно\n<size:16>[Go call]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI.РешенияиоперацииТМС --> Контрольгрузовыхперевозок.ОсновнойAPI.АдаптерТМС <<Relationship-UmVsYXRpb25zaGlw>> : "Отправляет запрос; сверяет исход\n<size:16>[Go call]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI.Версиирегламентов --> Контрольгрузовыхперевозок.ОсновнойAPI.Репозиторийитранзакции <<Relationship-UmVsYXRpb25zaGlw>> : "Сохраняет метаданные, публикацию и outbox\n<size:16>[Go call]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI.Версиирегламентов --> Контрольгрузовыхперевозок.Хранилищефайловимоделей <<Relationship-UmVsYXRpb25zaGlw>> : "Сохраняет оригинал версии\n<size:16>[S3 API / HTTPS]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI.КлиентRAG --> Контрольгрузовыхперевозок.RAGсервис <<Relationship-UmVsYXRpb25zaGlw>> : "Передаёт вопрос и разрешённый контекст\n<size:16>[HTTP / JSON]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI.АдаптерТМС --> СистемаучётаперевозокTMS <<Relationship-UmVsYXRpb25zaGlw>> : "Передаёт request_id и ключ; проверяет внешний статус\n<size:16>[HTTPS / JSON]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI.Outboxиобработкасобытий --> Контрольгрузовыхперевозок.ОсновнойAPI.Репозиторийитранзакции <<Relationship-UmVsYXRpb25zaGlw>> : "Читает outbox; сохраняет результаты и обработанные события\n<size:16>[Go call]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI.Outboxиобработкасобытий --> Контрольгрузовыхперевозок.Брокерсобытий <<Relationship-UmVsYXRpb25zaGlw>> : "Публикует задания и читает результаты\n<size:16>[Kafka protocol / TCP]</size>"
+Контрольгрузовыхперевозок.ОсновнойAPI.Репозиторийитранзакции --> Контрольгрузовыхперевозок.Операционнаябазаданных <<Relationship-UmVsYXRpb25zaGlw>> : "Выполняет запросы и транзакции\n<size:16>[PostgreSQL wire protocol / TCP]</size>"
+
+@enduml
