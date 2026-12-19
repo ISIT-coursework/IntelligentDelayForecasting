@@ -1,6 +1,7 @@
 # core — спецификация для агентов-исполнителей
 
-Этот каталог — **нормативная** спецификация backend-монолита `core` (Go). Он написан для
+Этот каталог — **нормативная** спецификация backend-монолита `core` (Go) и веб-приложения диспетчера и
+аналитика (раздел [07-frontend/](07-frontend/README.md), код — `core/typescript`). Он написан для
 агентов и разработчиков, которые реализуют код. Документы для людей верхнего уровня —
 в [`../`](../README.md).
 
@@ -32,6 +33,7 @@
 | 8 | [04-infrastructure/](04-infrastructure/) | БД, outbox/inbox, фоновые задачи, безопасность |
 | 9 | [05-delivery/implementation-plan.md](05-delivery/implementation-plan.md) | Что делать и в каком порядке |
 | 10 | [04-infrastructure/tracing.md](04-infrastructure/tracing.md) → [06-telemetry-module/](06-telemetry-module/README.md) | Трассировка в core и модуль приоритизации телеметрии (ВКР) |
+| 11 | [07-frontend/](07-frontend/README.md) | Веб-приложение (`core/typescript`): стек, экраны, клиент API, тесты |
 
 ## Состав
 
@@ -75,12 +77,23 @@ agents/
 │   ├── implementation-plan.md      этапы и критерии готовности
 │   ├── traceability.md             требование → модуль → тест
 │   └── open-questions.md           нерешённые вопросы и временные допущения
-└── 06-telemetry-module/            модуль приоритизации и вытеснения телеметрии (ВКР)
-    ├── README.md                   границы, состав, раскладка core/telemetry, требования НИР
-    ├── processor-design.md         процессор priority: структуры, алгоритм, метрики
-    ├── rules-and-config.md         RuleSet, проверка, правила КГП, применение, ocb
-    ├── control-plane.md            telemetry-console: API, UI, хранилище
-    └── verification.md             тесты, бенчмарки, эксперимент С1–С4
+├── 06-telemetry-module/            модуль приоритизации и вытеснения телеметрии (ВКР)
+│   ├── README.md                   границы, состав, раскладка core/telemetry, требования НИР
+│   ├── processor-design.md         процессор priority: структуры, алгоритм, метрики
+│   ├── rules-and-config.md         RuleSet, проверка, правила КГП, применение, ocb
+│   ├── control-plane.md            telemetry-console: API, UI, хранилище
+│   └── verification.md             тесты, бенчмарки, эксперимент С1–С4
+└── 07-frontend/                    веб-приложение диспетчера и аналитика (core/typescript)
+    ├── README.md                   источники истины, золотые правила, DoD фронтенда
+    ├── decisions.md                стек и ADR F-xx
+    ├── workspace-layout.md         дерево core/typescript, скрипты, сборка, образы
+    ├── architecture.md             FSD, MobX, маршруты, опрос
+    ├── api-client.md               генерация из Swagger, рантайм, ошибки, файлы
+    ├── auth-and-access.md          сеанс, роли, 401/403/404
+    ├── screens.md                  каталог экранов
+    ├── ui-texts-and-states.md      тексты статусов и ошибок, форматы, доступность
+    ├── testing.md                  обязательные тесты фронтенда
+    └── implementation-plan.md      трек Ф
 ```
 
 ## Золотые правила
@@ -111,3 +124,5 @@ agents/
 - [ ] Новые параметры конфигурации — в `configs/config.example.yaml` и [runtime.md](01-system/runtime.md) (S-06).
 - [ ] Строка в [traceability.md](05-delivery/traceability.md) обновлена для покрытых требований.
 - [ ] Новые спаны, атрибуты и границы трассировок внесены в [tracing.md](04-infrastructure/tracing.md); тест со `SpanRecorder`.
+- [ ] Изменение контракта, видимое в интерфейсе, — `yarn api:generate` в `core/typescript` в том же PR; задачи фронтенда
+      закрываются по [DoD 07-frontend](07-frontend/README.md#определение-готовности-dod-для-задачи-фронтенда).

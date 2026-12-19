@@ -73,13 +73,20 @@ make -C core fmt
 
 Обязательные скрипты `package.json` и состав проверок — [ci.md](ci.md#4-требования-к-фронтенд-приложению).
 
+Одна конфигурация на весь workspace `core/typescript` (`eslint.config.js`, `prettier.config.js`).
+
 | Инструмент | Конфигурация |
 | --- | --- |
-| ESLint (flat config) | `typescript-eslint` `recommendedTypeChecked`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`; запрет `console` (кроме `warn`/`error`) |
+| ESLint (flat config) | `typescript-eslint` `recommendedTypeChecked`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y` (U-08); запрет `console` (кроме `warn`/`error`) |
+| ESLint: границы | `import-x/no-restricted-paths` — компоненты `ui` не вызывают клиент API; `libs/*` не импортируют `apps/*` |
+| ESLint: безопасность | `no-restricted-syntax` — запрет `dangerouslySetInnerHTML` и `eval`; тексты LLM и регламентов выводятся как текст ([07-frontend](../07-frontend/README.md), правило 5) |
+| ESLint: исчерпывающие switch | `@typescript-eslint/switch-exhaustiveness-check` — каждое значение enum из API обработано (аналог `exhaustive` в Go) |
 | Prettier | `prettier --check .`; конфигурация по умолчанию + `printWidth: 100` |
-| TypeScript | `strict: true`, `noUncheckedIndexedAccess: true`; проверка `tsc --noEmit` |
+| TypeScript | `strict: true`, `noUncheckedIndexedAccess: true`, `verbatimModuleSyntax: true`; проверка `tsc --noEmit` |
+| steiger | Слои и public API Feature-Sliced Design (`yarn fsd:lint`), рекомендованный набор правил без baseline |
 
-Клиент API генерируется из OpenAPI (`idf.swagger.json`, `telemetry.swagger.json`) и линтером не проверяется.
+Клиент API генерируется из OpenAPI (`idf.swagger.json`) в `libs/api/src/gen`, линтером и
+Prettier не проверяется; его актуальность проверяет `yarn api:check`.
 
 ## 6. Версии инструментов
 

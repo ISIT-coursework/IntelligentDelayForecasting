@@ -19,7 +19,7 @@ S-02 требует три отдельных набора автопровер�
 | Architecture | `internal/bootstrap/architecture_test.go` | `go/packages` | Матрица импорта из [layering.md](layering.md) | ✅ |
 | Access policy | `internal/platform/grpcserver/access_test.go` | реестр protoregistry | Каждый RPC имеет правило; REQUIRED ⇒ roles не пусто | ✅ |
 | E2E | `core/golang/test/e2e/...`, build tag `e2e` | docker compose стенд + симулятор ТМС (или `httptest`-фейк) + фейк ML/RAG | Сценарии ниже | позже |
-| Unit: фронтенд | `web/src/**/*.test.ts(x)`, `core/telemetry/console/web/src/**` | Vitest, Testing Library (jsdom), MSW | Состояния экранов и форм, отображение статусов (U-05, U-09), обработка ошибок API | ✅ |
+| Unit: фронтенд | `core/typescript/{apps,libs}/**/*.test.ts(x)` | Vitest, Testing Library (jsdom), MSW | Сценарии [07-frontend/testing.md](../07-frontend/testing.md): состояния экранов и форм, статусы (U-05, U-09), ошибки API | ✅ |
 | Unit: модуль телеметрии | `core/telemetry/**/*_test.go` | `consumertest`, `clock.Fake` | T-01…T-12 ([verification.md](../06-telemetry-module/verification.md)) | ✅ |
 
 ## Обязательные e2e-наборы
@@ -44,7 +44,7 @@ S-02 требует три отдельных набора автопровер�
 
 ## Что такое юнит-тест
 
-Юнит-тест (`make -C core test`, `npm test`) выполняется **без Docker, сети и внешних процессов** за секунды:
+Юнит-тест (`make -C core test`, `yarn test` в `core/typescript`) выполняется **без Docker, сети и внешних процессов** за секунды:
 PostgreSQL, Kafka, ТМС, ML и RAG заменены фейками портов или `httptest.Server`. Всё, что требует контейнеров,
 помечается build tag `integration` или `e2e` и в `make test` не попадает.
 
@@ -61,6 +61,7 @@ Go:
 - Компоненты тестируются через поведение (роль, текст), не через структуру DOM и не снимками.
 - Запросы к API — MSW-обработчики на типах из OpenAPI; реальные запросы в тестах запрещены.
 - Время — фейковые таймеры Vitest.
+- Полный список правил и обязательных сценариев — [07-frontend/testing.md](../07-frontend/testing.md).
 
 ## Правила
 
