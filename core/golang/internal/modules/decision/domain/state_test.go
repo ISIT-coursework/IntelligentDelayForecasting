@@ -8,6 +8,17 @@ func TestTransition(t *testing.T) {
 			t.Fatal(v, n)
 		}
 	}
+	// Сверка вернула операцию в PREPARED (404), затем пришёл обратный вызов ТМС — он применяется.
+	for _, to := range []string{"accepted", "pending", "confirmed", "rejected"} {
+		if n := Next("prepared", to, "tms_callback"); n != to {
+			t.Fatal("prepared", to, n)
+		}
+	}
+	for _, v := range [][2]string{{"unknown", "tms_callback"}, {"sending", "tms_callback"}, {"confirmed", "reconciliation"}, {"confirmed", "submit_response"}} {
+		if n := Next("prepared", v[0], v[1]); n != "prepared" {
+			t.Fatal("prepared", v, n)
+		}
+	}
 	for _, from := range []string{"confirmed", "rejected", "failed"} {
 		for _, to := range []string{"prepared", "sending", "accepted", "pending", "unknown", "confirmed", "rejected", "failed"} {
 			if Next(from, to, "tms_callback") != from {

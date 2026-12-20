@@ -125,6 +125,34 @@ func Digest(v any) ([]byte, error) {
 	return sum[:], nil
 }
 
+// PlanDigest — отпечаток плановых полей посещения. Статус, факты, идентификаторы и время подтверждения
+// слота не входят: они меняются без изменения плана. Время приводится к UTC.
+func (v Visit) PlanDigest() ([]byte, error) {
+	type window struct{ Start, End time.Time }
+	norm := func(w *Window) *window {
+		if w == nil {
+			return nil
+		}
+		return &window{w.Start.UTC(), w.End.UTC()}
+	}
+	type slot struct {
+		External string
+		Window   *window
+	}
+	var s *slot
+	if v.Slot != nil {
+		s = &slot{v.Slot.External, norm(&v.Slot.Window)}
+	}
+	return Digest(struct {
+		External, Code, Name, Point, Zone string
+		Seq                               int32
+		Location                          Location
+		Arrival                           time.Time
+		Window                            *window
+		Slot                              *slot
+	}{v.External, v.Recipient.Code, v.Recipient.Name, v.Recipient.Point, v.Arrival.Zone, v.Seq, v.Location, v.Arrival.UTC.UTC(), norm(v.Window), s})
+}
+
 func (p Plan) Hash() ([]byte, error) {
 	p.Event = ""
 	p.Revision = 0

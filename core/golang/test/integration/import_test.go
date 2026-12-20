@@ -144,4 +144,18 @@ func TestImport(t *testing.T) {
 		call("snapshots/"+sid, "", other.Token, 404)
 		return nil
 	}))
+	// Ревизия 4 убрала v2, ревизия 6 вернула: посещение снова PENDING; v1 (уже COMPLETED) не считается изменённым.
+	if v := call(path, batch(plan(0, "readd", 6, "Второй", 2)), key, 200); !strings.Contains(v, "ITEM_RESULT_UPDATED") {
+		t.Fatal(v)
+	}
+	var status string
+	check(t, pool.QueryRow(ctx, "SELECT status FROM trip_visits WHERE trip_id=$1 AND external_visit_id='v2'", id).Scan(&status))
+	if status != "pending" {
+		t.Fatal(status)
+	}
+	var envelope string
+	check(t, pool.QueryRow(ctx, "SELECT envelope::text FROM outbox_messages WHERE event_type='idf.events.v1.TripPlanAccepted' AND message_key=$1 ORDER BY created_at DESC,id DESC LIMIT 1", id).Scan(&envelope))
+	if !strings.Contains(envelope, "added_visit_ids") || strings.Contains(envelope, "changed_visit_ids") {
+		t.Fatal(envelope)
+	}
 }

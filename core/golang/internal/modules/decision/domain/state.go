@@ -70,6 +70,10 @@ func Next(from, to, source string) string {
 		if source == "system" && (to == "sending" || to == "failed") {
 			return to
 		}
+		// Обратный вызов доказывает, что ТМС получила запрос: сверка могла не найти его раньше (гонка с 404).
+		if source == "tms_callback" && (to == "accepted" || to == "pending" || to == "confirmed" || to == "rejected") {
+			return to
+		}
 		return from
 	}
 	if from != "sending" && source == "submit_response" {

@@ -3,6 +3,7 @@ package kafka
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
@@ -15,6 +16,7 @@ import (
 	events "github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/gen/go/idf/events/v1"
 	"github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/internal/platform/config"
 	"github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/internal/platform/inbox"
+	"github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/internal/platform/logger"
 	"github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/internal/platform/tracing"
 	"github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/internal/platform/tx"
 	"github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/internal/platform/xid"
@@ -51,6 +53,9 @@ func Consumer(cfg config.Config, manager tx.Manager, group, topic string) (*Cons
 	return g, nil
 }
 func (g *ConsumerGroup) Handle(eventType string, h Handler) { g.handlers[eventType] = h }
+
+// Run обрабатывает записи до отмены ctx или закрытия клиента. Временные сбои Kafka и PostgreSQL
+// не останавливают процесс: запись обрабатывается и подтверждается повторно с задержкой (D-28).
 func (g *ConsumerGroup) Run(ctx context.Context) error {
 	defer g.AllowRebalance()
 	for ctx.Err() == nil {
@@ -58,20 +63,62 @@ func (g *ConsumerGroup) Run(ctx context.Context) error {
 		if ctx.Err() != nil {
 			return nil
 		}
-		if err := batch.Err(); err != nil {
-			return err
-		}
-		for _, r := range batch.Records() {
-			if e := g.process(ctx, r); e != nil {
-				return e
+		var fatal error
+		failed := false
+		batch.EachError(func(_ string, _ int32, err error) {
+			if errors.Is(err, kgo.ErrClientClosed) {
+				fatal = err
+				return
 			}
-			if e := g.CommitRecords(ctx, r); e != nil {
-				return e
+			failed = true
+			logger.From(ctx).WarnContext(ctx, "Сбой чтения Kafka, повтор", "consumer", g.group, "error_type", fmt.Sprintf("%T", err))
+		})
+		if fatal != nil {
+			return fatal
+		}
+		records := batch.Records()
+		if failed && len(records) == 0 && !g.sleep(ctx, 0) {
+			return nil
+		}
+		for _, r := range records {
+			if !g.retry(ctx, "process", func() error { return g.process(ctx, r) }) ||
+				!g.retry(ctx, "commit", func() error { return g.CommitRecords(ctx, r) }) {
+				return nil
 			}
 		}
 		g.AllowRebalance()
 	}
 	return nil
+}
+
+// retry повторяет шаг до успеха; false — ctx отменён или клиент закрыт.
+func (g *ConsumerGroup) retry(ctx context.Context, step string, fn func() error) bool {
+	for i := 0; ; i++ {
+		err := fn()
+		if err == nil {
+			return true
+		}
+		if ctx.Err() != nil || errors.Is(err, kgo.ErrClientClosed) {
+			return false
+		}
+		logger.From(ctx).WarnContext(ctx, "Сбой потребителя Kafka, повтор", "consumer", g.group, "step", step, "attempt", i+1, "error_type", fmt.Sprintf("%T", err))
+		if !g.sleep(ctx, i) {
+			return false
+		}
+	}
+}
+
+func (g *ConsumerGroup) sleep(ctx context.Context, attempt int) bool {
+	d := time.Second
+	if len(g.backoff) > 0 {
+		d = g.backoff[min(attempt, len(g.backoff)-1)]
+	}
+	select {
+	case <-ctx.Done():
+		return false
+	case <-time.After(d):
+		return true
+	}
 }
 
 func (g *ConsumerGroup) process(ctx context.Context, r *kgo.Record) error {
@@ -118,14 +165,8 @@ func (g *ConsumerGroup) process(ctx context.Context, r *kgo.Record) error {
 					reason = "retries_exhausted"
 					break
 				}
-				d := time.Second
-				if len(g.backoff) > 0 {
-					d = g.backoff[min(i, len(g.backoff)-1)]
-				}
-				select {
-				case <-ctx.Done():
+				if !g.sleep(ctx, i) {
 					return ctx.Err()
-				case <-time.After(d):
 				}
 			}
 		}

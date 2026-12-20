@@ -28,7 +28,61 @@ import (
 	"github.com/ISIT-coursework/IntelligentDelayForecasting/core/golang/internal/platform/xid"
 )
 
+func cidrs(c config.Config, key string) ([]*net.IPNet, error) {
+	list := []*net.IPNet{}
+	for _, cidr := range c.Strings(key) {
+		_, network, err := net.ParseCIDR(cidr)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, network)
+	}
+	return list, nil
+}
+
+func trusts(list []*net.IPNet, ip string) bool {
+	parsed := net.ParseIP(ip)
+	for _, n := range list {
+		if parsed != nil && n.Contains(parsed) {
+			return true
+		}
+	}
+	return false
+}
+
+// clientIP — адрес клиента. X-Forwarded-For учитывается, только если запрос пришёл от доверенного прокси
+// (http.trusted_proxies); цепочка читается справа налево до первого недоверенного адреса.
+func clientIP(r *http.Request, proxies []*net.IPNet) string {
+	ip, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		ip = r.RemoteAddr
+	}
+	if !trusts(proxies, ip) {
+		return ip
+	}
+	hops := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
+	for i := len(hops) - 1; i >= 0; i-- {
+		hop := strings.TrimSpace(hops[i])
+		if net.ParseIP(hop) == nil {
+			break
+		}
+		ip = hop
+		if !trusts(proxies, hop) {
+			break
+		}
+	}
+	return ip
+}
+
 func New(ctx context.Context, c config.Config, conn *grpc.ClientConn, router chi.Router) error {
+	proxies, e := cidrs(c, "http.trusted_proxies")
+	if e != nil {
+		return e
+	}
+	trusted, e := cidrs(c, "tracing.trusted_parent_cidrs")
+	if e != nil {
+		return e
+	}
 	mux := runtime.NewServeMux(
 		runtime.WithMarshalerOption(runtime.MIMEWildcard, &runtime.HTTPBodyMarshaler{Marshaler: &runtime.JSONPb{MarshalOptions: protojson.MarshalOptions{UseProtoNames: true}, UnmarshalOptions: protojson.UnmarshalOptions{DiscardUnknown: false}}}),
 		runtime.WithIncomingHeaderMatcher(func(k string) (string, bool) {
@@ -36,7 +90,7 @@ func New(ctx context.Context, c config.Config, conn *grpc.ClientConn, router chi
 			return k, k == "x-request-id" || k == "idempotency-key"
 		}),
 		runtime.WithOutgoingHeaderMatcher(func(k string) (string, bool) { return "X-Request-ID", k == "x-request-id" }),
-		runtime.WithErrorHandler(errorHandler), runtime.WithRoutingErrorHandler(routeError), runtime.WithMetadata(traceMetadata),
+		runtime.WithErrorHandler(errorHandler), runtime.WithRoutingErrorHandler(routeError), runtime.WithMetadata(func(ctx context.Context, r *http.Request) metadata.MD { return traceMetadata(ctx, r, proxies) }),
 		runtime.WithForwardResponseOption(func(ctx context.Context, w http.ResponseWriter, _ proto.Message) error {
 			md, _ := runtime.ServerMetadataFromContext(ctx)
 			if h := md.HeaderMD.Get("content-disposition"); len(h) > 0 {
@@ -47,7 +101,7 @@ func New(ctx context.Context, c config.Config, conn *grpc.ClientConn, router chi
 			}
 			return nil
 		}))
-	if e := Register(ctx, mux, conn); e != nil {
+	if e = Register(ctx, mux, conn); e != nil {
 		return e
 	}
 	router.Get("/openapi/idf.swagger.json", func(w http.ResponseWriter, _ *http.Request) {
@@ -61,33 +115,20 @@ func New(ctx context.Context, c config.Config, conn *grpc.ClientConn, router chi
 		})
 		router.Handle("/swagger/*", http.StripPrefix("/swagger/", http.FileServerFS(swagger.FS)))
 	}
-	trusted := []*net.IPNet{}
-	for _, cidr := range c.Strings("tracing.trusted_parent_cidrs") {
-		_, network, err := net.ParseCIDR(cidr)
-		if err != nil {
-			return err
-		}
-		trusted = append(trusted, network)
-	}
 	router.Handle("/*", otelhttp.NewHandler(protect(c, mux), "HTTP", otelhttp.WithPublicEndpointFn(func(r *http.Request) bool {
 		host, _, _ := net.SplitHostPort(r.RemoteAddr)
-		for _, n := range trusted {
-			if n.Contains(net.ParseIP(host)) {
-				return false
-			}
-		}
-		return true
+		return !trusts(trusted, host)
 	})))
 	return nil
 }
 
-func traceMetadata(ctx context.Context, r *http.Request) metadata.MD {
+func traceMetadata(ctx context.Context, r *http.Request, proxies []*net.IPNet) metadata.MD {
 	span := trace.SpanFromContext(ctx)
 	if path, ok := runtime.HTTPPathPattern(ctx); ok {
 		span.SetName(r.Method + " " + path)
 		span.SetAttributes(attribute.String("http.route", path))
 	}
-	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
+	ip := clientIP(r, proxies)
 	headers := propagation.MapCarrier{}
 	propagation.TraceContext{}.Inject(ctx, headers)
 	headers["idf-client-ip"] = ip

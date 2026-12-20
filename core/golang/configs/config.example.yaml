@@ -10,6 +10,7 @@ http:
   write_timeout: 30s            # рекомендация до 15 с
   idle_timeout: 60s
   body_limit_bytes: 15728640    # 15 МиБ (10 МиБ файла в base64 + JSON)
+  trusted_proxies: []           # CIDR прокси, чей X-Forwarded-For задаёт IP клиента (лимит входа, аудит)
   cors:
     allowed_origins: ["http://localhost:3000"]
   request_timeouts:             # серверный дедлайн на RPC (переопределения)

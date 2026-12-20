@@ -1,9 +1,9 @@
 package postgres
 
 import (
+	"bytes"
 	"context"
 	"errors"
-	"reflect"
 	"slices"
 	"time"
 
@@ -151,8 +151,12 @@ RETURNING id,name,reception_point_code`, s.id(), r.Code, r.Name, r.Point, at).Sc
 		if e != nil {
 			return e
 		}
+		prev, found := before[v.External]
+		// Посещение, которое прошлая версия плана убрала (CANCELLED без факта отмены от ТМС), возвращается в PENDING.
 		e = q.QueryRow(ctx, `INSERT INTO trip_visits(id,trip_id,external_visit_id,recipient_id,sequence,status,updated_at)
-VALUES($1,$2,$3,$4,$5,'pending',$6) ON CONFLICT(trip_id,external_visit_id) DO UPDATE SET recipient_id=$4,sequence=$5,updated_at=$6 RETURNING id,status`, s.id(), id, v.External, r.ID, v.Seq, at).Scan(&v.ID, &v.Status)
+VALUES($1,$2,$3,$4,$5,'pending',$6) ON CONFLICT(trip_id,external_visit_id) DO UPDATE SET recipient_id=$4,sequence=$5,updated_at=$6,
+status=CASE WHEN NOT $7 AND trip_visits.status='cancelled' AND NOT EXISTS(SELECT FROM trip_visit_facts f WHERE f.visit_id=trip_visits.id AND f.type='cancelled') THEN 'pending' ELSE trip_visits.status END
+RETURNING id,status`, s.id(), id, v.External, r.ID, v.Seq, at, found).Scan(&v.ID, &v.Status)
 		if e != nil {
 			return e
 		}
@@ -162,10 +166,11 @@ VALUES($1,$2,$3,$4,$5,'pending',$6) ON CONFLICT(trip_id,external_visit_id) DO UP
 				return e
 			}
 		}
-		prev, found := before[v.External]
 		if !found {
 			event.AddedVisitIds = append(event.AddedVisitIds, v.ID)
-		} else if !reflect.DeepEqual(prev, *v) {
+		} else if changed, err := planChanged(prev, *v); err != nil {
+			return err
+		} else if changed {
 			event.ChangedVisitIds = append(event.ChangedVisitIds, v.ID)
 		}
 		delete(before, v.External)
@@ -179,6 +184,15 @@ VALUES($1,$2,$3,$4,$5,'pending',$6) ON CONFLICT(trip_id,external_visit_id) DO UP
 		}
 	}
 	return nil
+}
+
+func planChanged(prev, next domain.Visit) (bool, error) {
+	a, e := prev.PlanDigest()
+	if e != nil {
+		return false, e
+	}
+	b, e := next.PlanDigest()
+	return !bytes.Equal(a, b), e
 }
 
 func (s Store) Confirm(ctx context.Context, trip, visit string, v domain.Slot) error {

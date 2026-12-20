@@ -14,6 +14,7 @@ x-core: &core
     IDF_FORECAST__BRIDGE__BASE_URL: ${IDF_FORECAST__BRIDGE__BASE_URL:-http://prediction:8001}
     IDF_ADVISORY__RAG_BASE_URL: ${IDF_ADVISORY__RAG_BASE_URL:-http://rag:8000}
     IDF_TRACING__ENABLED: ${IDF_TRACING__ENABLED:-false}
+    IDF_HTTP__TRUSTED_PROXIES: 172.30.0.0/24   # сеть стенда: X-Forwarded-For принимается только от proxy
   depends_on:
     access: {condition: service_completed_successfully}
     topics: {condition: service_completed_successfully}
@@ -159,6 +160,10 @@ services:
     ports: ["127.0.0.1:3001:3000"]
     volumes: ["./otelcol/datasources.yaml:/etc/grafana/provisioning/datasources/prometheus.yaml:ro", grafanadata:/var/lib/grafana]
     depends_on: [prometheus]
+networks:
+  default:
+    ipam:
+      config: [{subnet: 172.30.0.0/24}]   # фиксированная подсеть: IDF_HTTP__TRUSTED_PROXIES
 volumes:
   pgdata:
   kafkadata:

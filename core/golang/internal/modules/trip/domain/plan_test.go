@@ -3,6 +3,7 @@ package domain
 import (
 	"bytes"
 	"testing"
+	"time"
 )
 
 func TestPlan(t *testing.T) {
@@ -41,5 +42,30 @@ func TestTransitions(t *testing.T) {
 		if Next(v[0], v[1]) != v[2] {
 			t.Fatal(v)
 		}
+	}
+}
+
+func TestPlanDigest(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC)
+	base := Visit{ID: "v1", External: "a", Seq: 1, Status: "pending", Recipient: Recipient{ID: "r1", Code: "R1"}, Arrival: Instant{UTC: at, Raw: "2026-01-01T12:00:00+03:00"}, Slot: &Slot{External: "S1", Window: Window{Start: at, End: at.Add(time.Hour)}, Confirmed: at}}
+	digest := func(v Visit) []byte {
+		b, e := v.PlanDigest()
+		if e != nil {
+			t.Fatal(e)
+		}
+		return b
+	}
+	same := base
+	same.Status = "arrived"
+	same.Slot = &Slot{External: "S1", Window: Window{Start: at.In(time.FixedZone("MSK", 3*3600)), End: at.Add(time.Hour)}, Confirmed: at.Add(time.Hour)}
+	same.Facts = []Fact{{ID: "f1", Type: "arrived"}}
+	if !bytes.Equal(digest(base), digest(same)) {
+		t.Fatal("статус, факты, время подтверждения слота и зона time.Time не меняют план")
+	}
+	moved := base
+	moved.Arrival.UTC = at.Add(time.Minute)
+	if bytes.Equal(digest(base), digest(moved)) {
+		t.Fatal("смена планового прибытия — изменение плана")
 	}
 }
