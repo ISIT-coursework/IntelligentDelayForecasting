@@ -81,6 +81,8 @@ http:
     allowed_origins: ["http://localhost:3000"]
   request_timeouts:             # серверный дедлайн на RPC (переопределения)
     default: 5s
+    "/idf.decision.v1.DecisionService/RecordDecision": 8s
+    "/idf.decision.v1.DecisionService/ReconcileOperation": 12s
     "/idf.advisory.v1.AdvisoryService/CreateRecommendation": 20s
     "/idf.advisory.v1.AdvisoryService/AskRegulations": 20s
     "/idf.integration.v1.TmsIntegrationService/PublishTripPlans": 120s
@@ -209,7 +211,7 @@ notification:
 workers:
   enabled: [outbox_relay, consumers, forecast_bridge, tms_dispatcher, tms_reconciler,
             snapshot_scheduler, prediction_expiry, situation_rescorer, index_watchdog,
-            session_cleanup, notification]
+            session_cleanup, retention, object_gc, notification]
 
 logger:
   level: info

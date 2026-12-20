@@ -31,6 +31,7 @@ CREATE TABLE outbox_messages (
   last_error      text
 );
 CREATE INDEX outbox_pending_idx ON outbox_messages (created_at) WHERE published_at IS NULL;
+CREATE INDEX outbox_key_idx ON outbox_messages(topic,message_key,created_at,id) WHERE published_at IS NULL;
 
 CREATE TABLE inbox_messages (
   consumer     text NOT NULL,
@@ -181,6 +182,7 @@ CREATE TABLE forecast_predictions (
   model_version text NOT NULL, model_sha256 text NOT NULL DEFAULT '', feature_set_version text NOT NULL,
   produced_at timestamptz NOT NULL, accepted_at timestamptz NOT NULL
 );
+CREATE UNIQUE INDEX forecast_predictions_request ON forecast_predictions(request_id);
 CREATE UNIQUE INDEX forecast_predictions_one_current ON forecast_predictions (visit_id) WHERE status = 'current';
 CREATE INDEX forecast_predictions_visit_idx ON forecast_predictions (visit_id, accepted_at DESC);
 
@@ -196,6 +198,8 @@ CREATE INDEX forecast_visit_state_trip_idx ON forecast_visit_state (trip_id);
 
 ```sql
 CREATE TABLE monitoring_situations (
+  recipient_code text NOT NULL DEFAULT '', recipient_name text NOT NULL DEFAULT '',
+  operation_state text NOT NULL DEFAULT '', operation_kind text NOT NULL DEFAULT '',
   id uuid PRIMARY KEY, trip_id uuid NOT NULL, external_trip_id text NOT NULL, visit_id uuid NOT NULL,
   visit_sequence int NOT NULL, desk_id uuid NOT NULL, recipient_id uuid NOT NULL,
   status text NOT NULL CHECK (status IN ('open','decided','closed')),
@@ -293,7 +297,7 @@ CREATE TABLE advisory_queries (
 
 ```sql
 CREATE TABLE decision_decisions (
-  id uuid PRIMARY KEY, situation_id uuid NOT NULL, trip_id uuid NOT NULL, visit_id uuid NOT NULL,
+  id uuid PRIMARY KEY, desk_id uuid NOT NULL, situation_id uuid NOT NULL, trip_id uuid NOT NULL, visit_id uuid NOT NULL,
   plan_version bigint NOT NULL,
   kind text NOT NULL CHECK (kind IN ('no_action','plan_change','reception_reschedule')),
   recommendation_id uuid, recommendation_outcome text NOT NULL CHECK (recommendation_outcome IN ('none','accepted','modified','rejected')),
@@ -302,6 +306,7 @@ CREATE TABLE decision_decisions (
   idempotency_key uuid NOT NULL, payload_sha256 bytea NOT NULL, operation_id uuid,
   UNIQUE (decided_by, idempotency_key)
 );
+CREATE INDEX decision_decisions_desk_idx ON decision_decisions (desk_id, decided_at DESC, id DESC);
 CREATE INDEX decision_decisions_situation_idx ON decision_decisions (situation_id, decided_at DESC);
 CREATE INDEX decision_decisions_trip_idx ON decision_decisions (trip_id, decided_at DESC);
 

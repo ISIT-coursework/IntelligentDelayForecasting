@@ -82,3 +82,26 @@ proto-check: proto-generate ## Сгенерированный код в git со
 		echo "Сгенерированный код устарел: выполните 'make -C core proto-generate' и закоммитьте результат."; \
 		exit 1; \
 	fi
+
+.PHONY: test-e2e-import test-integration
+test-e2e-import: ## Импорт 1000 рейсов и повторы на PostgreSQL 17.
+	cd $(GO_DIR) && go test -tags=e2e -count=1 -run '^TestImport$$' ./test/integration
+
+test-integration: ## Сервер, доступ, импорт и доставка событий в изолированных контейнерах.
+	cd $(GO_DIR) && go test -tags=integration -count=1 ./test/integration
+
+.PHONY: test-e2e-forecast
+test-e2e-forecast: ## Прогноз через Kafka и локальную имитацию ML.
+	cd $(GO_DIR) && go test -tags=e2e -count=1 -run '^TestForecast$$' ./test/integration
+
+.PHONY: test-e2e-tms
+test-e2e-tms: ## Решения диспетчера и сверка неизвестного исхода через имитацию ТМС.
+	cd $(GO_DIR) && go test -tags=e2e -count=1 -run '^TestTMS$$' ./test/integration
+
+.PHONY: test-docker test-real-ml
+test-docker: ## Запустить Go-тесты в Linux с детектором гонок, без сети на этапе тестов.
+	docker build --target builder -t idf-core:test $(GO_DIR)
+	docker run --rm --network none -v "$(CURDIR)/$(GO_DIR)/configs/config.example.yaml:/src/configs/config.example.yaml:ro" idf-core:test go test -race -count=1 ./...
+
+test-real-ml: ## Сравнить ответы ML и моста по двум примерам при запущенном prediction.
+	cd $(GO_DIR) && go test -tags realml -count=1 -run '^TestRealML$$' ./test/integration
