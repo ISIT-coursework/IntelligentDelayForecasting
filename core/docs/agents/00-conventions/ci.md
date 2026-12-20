@@ -1,8 +1,10 @@
 # CI: пайплайн проверок и сборки
 
 Файл: [`.github/workflows/ci.yml`](../../../../.github/workflows/ci.yml). Запускается на pull request в `main`,
-push в `main` и вручную — при изменениях в `core/**`, `web/**` или самом workflow. Диаграммы C4 проверяет
-отдельный `diagrams.yml`.
+push в `main` и вручную — при изменениях в `core/**` (фронтенд `core/typescript` входит сюда) или самом workflow.
+Диаграммы C4 проверяет отдельный `diagrams.yml`.
+
+После сборки задача `web-e2e` проверяет клавиатурные сценарии Chromium с MSW.
 
 ## 1. Стадии
 
@@ -10,7 +12,7 @@ push в `main` и вручную — при изменениях в `core/**`, `
 flowchart LR
   subgraph s1[Этап 1 · проверки, параллельно]
     be[backend<br/>контракты → линтеры Go → юнит-тесты Go]
-    fe[frontend ×2<br/>линтеры → юнит-тесты]
+    fe[frontend<br/>api:check → линтеры → юнит-тесты]
   end
   subgraph s2[Этап 2 · сборка]
     b[build ×4<br/>Docker-образы]
@@ -32,11 +34,14 @@ flowchart LR
 | backend | Линт и актуальность генерации | `make -C core proto-check` | Нарушение `buf lint`/формата или `gen/` не совпадает с proto |
 | backend | Линтеры Go | `make -C core go-lint` | Замечание golangci-lint ([linting.md](linting.md)) |
 | backend | Юнит-тесты Go | `make -C core test` | Упал тест; гонка данных (`-race`) |
-| frontend | Линтеры | `npm run lint && npm run typecheck` | ESLint, Prettier, ошибки типов |
-| frontend | Юнит-тесты | `npm test` | Упал тест |
+| frontend | Зависимости | `yarn install --immutable` | `yarn.lock` не соответствует `package.json` |
+| frontend | Актуальность клиента API | `yarn api:check` | Swagger изменился, а клиент в `libs/api/src/gen` не перегенерирован |
+| frontend | Линтеры | `yarn lint && yarn typecheck && yarn fsd:lint` | ESLint, Prettier, ошибки типов, границы слоёв FSD |
+| frontend | Юнит-тесты | `yarn test` | Упал тест |
 | build | Сборка образа | `docker build -f <Dockerfile> <context>` | Образ не собрался |
 
-Матрица `frontend` — `web` (приложение диспетчера и аналитика) и `core/telemetry/console/web` (консоль правил).
+Матрица `frontend` — `core/typescript` (веб-приложение диспетчера и аналитика) и `core/telemetry/console/web`
+(SPA консоли телеметрии — необязательный компонент ВКР, [control-plane.md](../06-telemetry-module/control-plane.md) §4).
 Матрица `build` — `core`, `otelcol-idf`, `telemetry-console`, `web`. Пока каталога приложения или Dockerfile нет,
 его шаги пропускаются с пометкой в журнале задачи — пайплайн остаётся зелёным и не требует правок, когда
 приложение появится.
@@ -54,25 +59,38 @@ make -C core tools
 make -C core lint test proto-check
 ```
 
-Для фронтенда в каталоге приложения: `npm ci && npm run lint && npm run typecheck && npm test`.
+Для фронтенда в `core/typescript`:
+
+```bash
+yarn install --immutable && yarn api:check && yarn lint && yarn typecheck && yarn fsd:lint && yarn test
+```
 
 ## 4. Требования к фронтенд-приложению
 
-Пайплайн подхватывает приложение без изменений, если в его каталоге есть:
+Фронтенд — Yarn-workspace `core/typescript` ([07-frontend/workspace-layout.md](../07-frontend/workspace-layout.md)).
+Задача CI работает без правок, если в корне workspace есть:
 
 | Файл / скрипт | Требование |
 | --- | --- |
-| `.nvmrc` | Версия Node.js (LTS, сейчас `26`) |
-| `package-lock.json` | Зафиксированные зависимости (`npm ci`) |
-| `npm run lint` | `eslint . && prettier --check .` |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | `vitest run` — юнит-тесты, без сети и без бэкенда |
-| `npm run build` | `vite build` → `dist/` (используется в Dockerfile) |
-| `Dockerfile` (для `web`) | Сборка `npm ci && npm run build`, итоговый образ — статические файлы за непривилегированным nginx |
+| `.nvmrc` | Версия Node.js (LTS, сейчас `26`); `actions/setup-node` с `cache: yarn` |
+| `.yarnrc.yml`, `.yarn/releases/*`, `yarn.lock` | Yarn 4 (`yarnPath`), зафиксированные зависимости (`yarn install --immutable`) |
+| `yarn api:check` | Сгенерированный клиент совпадает со Swagger |
+| `yarn lint` | `eslint . && prettier --check .` |
+| `yarn typecheck` | `tsc --noEmit` во всех пакетах |
+| `yarn fsd:lint` | `steiger` в приложениях |
+| `yarn test` | `vitest run` — юнит-тесты, без сети и без бэкенда |
+| `yarn build` | `vite build` всех приложений (используется в Dockerfile) |
+| `apps/web/Dockerfile` | Контекст `core/typescript`; `yarn workspaces focus @idf/web` → сборка → статические файлы за непривилегированным nginx |
 
 Юнит-тесты фронтенда: Vitest + Testing Library (jsdom), запросы к API подменяются MSW по типам, сгенерированным
 из OpenAPI. Тесты проверяют поведение компонентов и состояние интерфейса (например, текст состояния операции
-ТМС — U-05, причина отсутствия прогноза — U-09), а не вёрстку.
+ТМС — U-05, причина отсутствия прогноза — U-09), а не вёрстку. Обязательные сценарии —
+[07-frontend/testing.md](../07-frontend/testing.md).
+
+Конфигурация `ci.yml` после Ф0: фильтр путей без `web/**`; в матрице `frontend` элемент `web` заменяется на
+`core/typescript` с шагами Yarn (`cache: yarn`, `cache-dependency-path: core/typescript/yarn.lock`); в матрице `build`
+образ `web` — контекст `core/typescript`, файл `core/typescript/apps/web/Dockerfile`. Элемент консоли телеметрии
+не меняется.
 
 ## 5. Требования к Dockerfile Go-сервисов
 

@@ -46,10 +46,15 @@
 | S-06 Шаблон конфигурации | `config.example.yaml` | | ревью |
 | S-07 Демо-набор | `core import demo` | | ручная проверка |
 | S-08 Диагностика зависимостей | `/readyz` | | ручная проверка |
-| U-02, U-04 Карточка за 1 действие | `GetSituationCard` | | UI |
-| U-05 Состояние текстом | `OperationState` + текст в UI | | UI |
-| U-09 Причина отсутствия оценки | `VisitForecast.reason_*`, `TripAssessment.status`, `AnswerStatus` | | UI |
-| U-10 Фильтр по состоянию и получателю | `ListSituationsRequest` | | UI |
+| U-01 Время сценария диспетчера −20 % | Основной сценарий [screens.md](../07-frontend/screens.md) §0 | | [web · 07-acceptance.md](../../../typescript/docs/07-acceptance.md) |
+| U-02, U-04 Карточка за 1 действие; причина, риск, актуальность в 1 карточке | `GetSituationCard`; строка очереди — ссылка | | [web · queue.test.tsx](../../../typescript/apps/web/src/app/router/queue.test.tsx) |
+| U-03 Фрагмент за ≤ 2 действия | `Citation.text` в рекомендации | | [web · Answer.test.tsx](../../../typescript/apps/web/src/widgets/recommendation-panel/ui/Answer.test.tsx) |
+| U-05 Состояние текстом | `OperationState` + [ui-texts-and-states.md](../07-frontend/ui-texts-and-states.md) §1 | | [web · decision.test.tsx](../../../typescript/apps/web/src/app/router/decision.test.tsx) |
+| U-06 Пояснение у поля, значения сохраняются | `ErrorResponse.details.fields` → поля формы | | [web · decision.test.tsx](../../../typescript/apps/web/src/app/router/decision.test.tsx) |
+| U-07 Экран подтверждения | `features/record-decision`, шаг подтверждения | | [web · decision.test.tsx](../../../typescript/apps/web/src/app/router/decision.test.tsx) |
+| U-08 Сценарий с клавиатуры | `jsx-a11y`, ссылки и кнопки, видимый фокус | | [web · flows.spec.ts](../../../typescript/apps/web/e2e/flows.spec.ts) |
+| U-09 Причина отсутствия оценки | `VisitForecast.reason_*`, `TripAssessment.status`, `AnswerStatus` | | [web · queue.test.tsx](../../../typescript/apps/web/src/app/router/queue.test.tsx) |
+| U-10 Фильтр по состоянию и получателю | `ListSituationsRequest` | | [web · queue.test.tsx](../../../typescript/apps/web/src/app/router/queue.test.tsx) |
 | S-03 Сквозной идентификатор (трассировки) | `idf.correlation_id`, W3C Trace Context, span links (D-23) | `traceparent` в HTTP/gRPC/Kafka | tracing_test, propagation_test |
 | IM-10 Секреты вне телеметрии | запрещённые атрибуты, `attributes/redact` | | tracing/redaction_test |
 

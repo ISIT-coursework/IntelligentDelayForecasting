@@ -1,0 +1,52 @@
+{
+  "name": "@idf/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:mock": "VITE_API_MOCKS=true vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "fsd:lint": "steiger ./src",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@idf/api": "workspace:*",
+    "@mantine/charts": "9",
+    "@mantine/core": "9",
+    "@mantine/dates": "9",
+    "@mantine/form": "9",
+    "@mantine/hooks": "9",
+    "@mantine/modals": "9",
+    "@mantine/notifications": "9",
+    "dayjs": "*",
+    "lucide-react": "*",
+    "mobx": "6",
+    "mobx-react-lite": "4",
+    "postcss": "8",
+    "react": "19",
+    "react-dom": "19",
+    "react-is": "19",
+    "react-router": "7",
+    "recharts": "*"
+  },
+  "devDependencies": {
+    "@feature-sliced/steiger-plugin": "*",
+    "@playwright/test": "*",
+    "@testing-library/dom": "*",
+    "@testing-library/jest-dom": "*",
+    "@testing-library/react": "*",
+    "@testing-library/user-event": "*",
+    "@types/react": "19",
+    "@types/react-dom": "19",
+    "@vitejs/plugin-react": "*",
+    "jsdom": "*",
+    "msw": "2",
+    "postcss-preset-mantine": "*",
+    "postcss-simple-vars": "*",
+    "steiger": "*",
+    "vite": "8",
+    "vite-tsconfig-paths": "*"
+  }
+}

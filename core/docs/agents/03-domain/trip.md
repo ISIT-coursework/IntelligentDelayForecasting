@@ -126,6 +126,7 @@ as_of), content_sha256, created_at`. Содержимое хранится в `j
 
 - Доступ: `Principal.CanAccessDesk(trip.desk_id)`, иначе `trip_not_found`. `ListTrips` для диспетчера
   принудительно фильтрует `desk_id IN principal.DeskIDs`; явный `desk_id` вне списка → `desk_not_accessible`.
+- В ответах `Trip.visit_count` содержит число посещений текущей версии плана, включая список рейсов.
 - `GetTrip` — Trip + посещения текущей версии (join `trip_visits` и `trip_visit_plans` текущей версии) + последняя Position.
 - `GetSnapshot` — доступ через рейс снимка.
 

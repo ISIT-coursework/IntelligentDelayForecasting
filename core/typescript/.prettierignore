@@ -1,0 +1,7 @@
+.yarn
+**/dist
+libs/api/src/gen
+apps/web/public/mockServiceWorker.js
+docs
+README.md
+**/test-results

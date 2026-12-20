@@ -4,17 +4,17 @@
 #                                     frontend — линтеры и юнит-тесты каждого фронтенда
 #   Этап 2. Сборка (после этапа 1):  build    — Docker-образы; публикация в GHCR только из main
 #
-# Каждый шаг вызывает цель make или npm-скрипт: всё воспроизводится локально теми же командами.
+# Каждый шаг вызывает цель make или скрипт пакета: всё воспроизводится локально теми же командами.
 # Описание: core/docs/agents/00-conventions/ci.md
 name: CI
 
 on:
   pull_request:
     branches: [main]
-    paths: ["core/**", "web/**", ".github/workflows/ci.yml"]
+    paths: ["core/**", ".github/workflows/ci.yml"]
   push:
     branches: [main]
-    paths: ["core/**", "web/**", ".github/workflows/ci.yml"]
+    paths: ["core/**", ".github/workflows/ci.yml"]
   workflow_dispatch:
 
 permissions:
@@ -72,7 +72,7 @@ jobs:
       fail-fast: false
       matrix:
         app:
-          - web # веб-приложение диспетчера и аналитика
+          - core/typescript # веб-приложение диспетчера и аналитика
           - core/telemetry/console/web # интерфейс консоли правил телеметрии
     defaults:
       run:
@@ -97,20 +97,20 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version-file: ${{ matrix.app }}/.nvmrc
-          cache: npm
-          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+          cache: ${{ matrix.app == 'core/typescript' && 'yarn' || 'npm' }}
+          cache-dependency-path: ${{ matrix.app }}/${{ matrix.app == 'core/typescript' && 'yarn.lock' || 'package-lock.json' }}
 
-      - name: Зависимости
-        if: steps.app.outputs.present
-        run: npm ci
+      - name: Проверки веб-приложения
+        if: matrix.app == 'core/typescript'
+        run: |
+          yarn install --immutable
+          yarn api:check
+          yarn lint && yarn typecheck && yarn fsd:lint
+          yarn test
 
-      - name: Линтеры (ESLint, Prettier, TypeScript)
-        if: steps.app.outputs.present
-        run: npm run lint && npm run typecheck
-
-      - name: Юнит-тесты (Vitest)
-        if: steps.app.outputs.present
-        run: npm test
+      - name: Проверки консоли
+        if: steps.app.outputs.present && matrix.app != 'core/typescript'
+        run: npm ci && npm run lint && npm run typecheck && npm test
 
   # ── Этап 2 ─────────────────────────────────────────────────────────────────────
   build:
@@ -135,8 +135,8 @@ jobs:
             context: core/telemetry
             dockerfile: core/telemetry/deploy/docker/Dockerfile.console
           - image: web
-            context: web
-            dockerfile: web/Dockerfile
+            context: core/typescript
+            dockerfile: core/typescript/apps/web/Dockerfile
 
     steps:
       - name: Checkout
@@ -179,3 +179,22 @@ jobs:
             COMMIT=${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  web-e2e:
+    name: Сценарии диспетчера и аналитика
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: core/typescript
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: core/typescript/.nvmrc
+          cache: yarn
+          cache-dependency-path: core/typescript/yarn.lock
+      - run: yarn install --immutable
+      - run: yarn workspace @idf/web playwright install --with-deps chromium --only-shell
+      - run: yarn e2e

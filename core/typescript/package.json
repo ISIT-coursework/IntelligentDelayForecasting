@@ -1,0 +1,35 @@
+{
+  "name": "@idf/root",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "yarn workspace @idf/web dev",
+    "dev:mock": "yarn workspace @idf/web dev:mock",
+    "build": "yarn workspaces foreach -At run build",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write . && eslint . --fix",
+    "typecheck": "yarn workspaces foreach -Api run typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "fsd:lint": "yarn workspace @idf/web fsd:lint",
+    "api:generate": "yarn workspace @idf/api generate",
+    "api:check": "yarn workspace @idf/api generate --check",
+    "e2e": "yarn workspace @idf/web e2e"
+  },
+  "devDependencies": {
+    "@types/node": "26",
+    "eslint": "9",
+    "eslint-plugin-import-x": "*",
+    "eslint-plugin-jsx-a11y": "*",
+    "eslint-plugin-react-hooks": "*",
+    "prettier": "3",
+    "typescript": "5",
+    "typescript-eslint": "*",
+    "vitest": "4"
+  },
+  "packageManager": "yarn@4.19.0",
+  "workspaces": [
+    "apps/*",
+    "libs/*"
+  ]
+}

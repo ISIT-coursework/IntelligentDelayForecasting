@@ -6,7 +6,8 @@
 
 | Сервис | Образ | Экз. | Порт (внутр.) | Том |
 | --- | --- | --- | --- | --- |
-| `proxy` | caddy или nginx | 1 | 443 наружу → `core-api` (round-robin), `/grafana/`, `/telemetry/` | certs |
+| `proxy` | caddy или nginx | 1 | 443 наружу: `/v1/`, `/swagger/` → `core-api` (round-robin); `/` → `web`; `/grafana/`, `/telemetry/` | certs |
+| `web` | `web` (nginx-unprivileged со статикой SPA, `core/typescript/apps/web`) | 1 | 8080 → `/` | — |
 | `core-api` | `core` (multi-stage, distroless), `serve --role api` | 2 | 8080 HTTP, 9090 gRPC, 9100 metrics | — |
 | `core-worker` | тот же образ, `serve --role worker` | 1 | 8080 (только служебные маршруты), 9100 metrics | — |
 | `postgres` | postgres:17 (`wal_level=logical`, `max_connections=100`) | 1 | 5432 | `pgdata`, `/backup` (отдельный, PH-10) |
@@ -52,7 +53,7 @@ docker compose run --rm core-worker migrate up
 docker compose up -d clickhouse-otel
 docker compose exec clickhouse-otel clickhouse-client --queries-file /deploy/clickhouse-otel/init/001_otel.sql  # БД otel, otel_writer, grafana_reader
 docker compose up -d otelcol-gateway otelcol-agent telemetry-console prometheus grafana cadvisor
-docker compose up -d core-api core-worker prediction rag indexing peerdb tms-simulator proxy
+docker compose up -d core-api core-worker prediction rag indexing peerdb tms-simulator web proxy
 docker compose exec peerdb psql … -f /deploy/peerdb/mirror.sql
 docker compose exec clickhouse clickhouse-client --queries-file /deploy/clickhouse/init/001_views.sql
 docker compose run --rm core-worker import demo                # синтетический набор (S-07)

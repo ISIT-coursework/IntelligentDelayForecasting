@@ -32,6 +32,8 @@ core/
 │       ├── integration/v1/                    [есть]   TmsIntegrationService, TelematicsIntegrationService
 │       └── events/v1/                         [есть]   EventEnvelope и payload всех топиков
 ├── docs/                                      [есть]
+├── typescript/                                [есть]   фронтенд: Yarn-workspace apps/web, libs/api
+│                                                       (дерево — 07-frontend/workspace-layout.md)
 ├── deploy/                                    [создать]
 │   ├── docker-compose.yaml                    стенд H1: core, postgres, kafka, clickhouse, peerdb, seaweedfs, qdrant, ml, rag, tms-simulator
 │   ├── kafka/create-topics.sh
@@ -91,8 +93,9 @@ core/
         └── testdata/                                      фикстуры, демо-набор (S-07)
 ```
 
-Вне `core`: [`.github/workflows/ci.yml`](../../../../.github/workflows/ci.yml) — CI ([ci.md](../00-conventions/ci.md));
-`web/` — веб-приложение диспетчера и аналитика (React, TypeScript), подключается к CI по контракту ci.md §4.
+Вне `core`: [`.github/workflows/ci.yml`](../../../../.github/workflows/ci.yml) — CI ([ci.md](../00-conventions/ci.md)).
+Веб-приложение диспетчера и аналитика — `core/typescript`
+([07-frontend/workspace-layout.md](../07-frontend/workspace-layout.md)); подключаются к CI по контракту ci.md §4.
 
 Модуль приоритизации телеметрии — отдельный Go-модуль `core/telemetry` ([раскладка](../06-telemetry-module/README.md#5-раскладка-кода-coretelemetry-отдельный-go-модуль)):
 `go.mod` и `gen/` уже созданы, остальное — трек Т плана реализации.
