@@ -4,8 +4,7 @@
 push в `main` и вручную — при изменениях в `core/**` (фронтенд `core/typescript` входит сюда) или самом workflow.
 Диаграммы C4 проверяет отдельный `diagrams.yml`.
 
-> Сейчас задача `frontend` в `ci.yml` ещё описана под каталог `web/` и npm. Перевод на этот документ
-> (`core/typescript`, Yarn) — этап Ф0 ([07-frontend/implementation-plan.md](../07-frontend/implementation-plan.md), G-19).
+После сборки задача `web-e2e` проверяет клавиатурные сценарии Chromium с MSW.
 
 ## 1. Стадии
 
@@ -88,7 +87,7 @@ yarn install --immutable && yarn api:check && yarn lint && yarn typecheck && yar
 ТМС — U-05, причина отсутствия прогноза — U-09), а не вёрстку. Обязательные сценарии —
 [07-frontend/testing.md](../07-frontend/testing.md).
 
-Изменения `ci.yml` при переходе (Ф0): фильтр путей без `web/**`; в матрице `frontend` элемент `web` заменяется на
+Конфигурация `ci.yml` после Ф0: фильтр путей без `web/**`; в матрице `frontend` элемент `web` заменяется на
 `core/typescript` с шагами Yarn (`cache: yarn`, `cache-dependency-path: core/typescript/yarn.lock`); в матрице `build`
 образ `web` — контекст `core/typescript`, файл `core/typescript/apps/web/Dockerfile`. Элемент консоли телеметрии
 не меняется.

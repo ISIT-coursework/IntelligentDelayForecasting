@@ -688,9 +688,11 @@ type Trip struct {
 	// Номер текущей (последней принятой) версии плана.
 	CurrentPlanVersion int64 `protobuf:"varint,11,opt,name=current_plan_version,json=currentPlanVersion,proto3" json:"current_plan_version,omitempty"`
 	// Актуальность данных рейса (план, факты, телеметрия) — R-07.
-	Freshness     *v1.DataFreshness      `protobuf:"bytes,12,opt,name=freshness,proto3" json:"freshness,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Freshness *v1.DataFreshness      `protobuf:"bytes,12,opt,name=freshness,proto3" json:"freshness,omitempty"`
+	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	// Число посещений в текущей версии плана.
+	VisitCount    int32 `protobuf:"varint,15,opt,name=visit_count,json=visitCount,proto3" json:"visit_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -821,6 +823,13 @@ func (x *Trip) GetUpdatedAt() *timestamppb.Timestamp {
 		return x.UpdatedAt
 	}
 	return nil
+}
+
+func (x *Trip) GetVisitCount() int32 {
+	if x != nil {
+		return x.VisitCount
+	}
+	return 0
 }
 
 // Версия плана рейса — неизменяемая копия плана, полученная из ТМС (FR-01).
@@ -1147,7 +1156,7 @@ const file_idf_trip_v1_trip_proto_rawDesc = "" +
 	"\x04slot\x18\t \x01(\v2\x1a.idf.trip.v1.ConfirmedSlotB\x03\xe0A\x03R\x04slot\x125\n" +
 	"\x06status\x18\n" +
 	" \x01(\x0e2\x18.idf.trip.v1.VisitStatusB\x03\xe0A\x03R\x06status\x121\n" +
-	"\x05facts\x18\v \x03(\v2\x16.idf.trip.v1.VisitFactB\x03\xe0A\x03R\x05facts\"\xab\x05\n" +
+	"\x05facts\x18\v \x03(\v2\x16.idf.trip.v1.VisitFactB\x03\xe0A\x03R\x05facts\"\xd1\x05\n" +
 	"\x04Trip\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\tB\x03\xe0A\x03R\x02id\x12-\n" +
 	"\x10external_trip_id\x18\x02 \x01(\tB\x03\xe0A\x03R\x0eexternalTripId\x12\x1c\n" +
@@ -1167,7 +1176,9 @@ const file_idf_trip_v1_trip_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tcreatedAt\x12>\n" +
 	"\n" +
-	"updated_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tupdatedAt\"\xe5\x02\n" +
+	"updated_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tupdatedAt\x12$\n" +
+	"\vvisit_count\x18\x0f \x01(\x05B\x03\xe0A\x03R\n" +
+	"visitCount\"\xe5\x02\n" +
 	"\vPlanVersion\x12\x1c\n" +
 	"\atrip_id\x18\x01 \x01(\tB\x03\xe0A\x03R\x06tripId\x12\x1d\n" +
 	"\aversion\x18\x02 \x01(\x03B\x03\xe0A\x03R\aversion\x120\n" +

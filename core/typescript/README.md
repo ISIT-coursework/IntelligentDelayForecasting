@@ -21,6 +21,7 @@ proto-контрактов.
 | 4 | [docs/04-api-and-contracts.md](docs/04-api-and-contracts.md) | Откуда берутся типы API, ошибки, вход |
 | 5 | [docs/05-development.md](docs/05-development.md) | Установка, запуск, проверки, CI, сборка образа |
 | 6 | [docs/06-roadmap.md](docs/06-roadmap.md) | Этапы реализации и открытые вопросы |
+| 7 | [docs/07-acceptance.md](docs/07-acceptance.md) | Проверки в браузере и протокол U-01 |
 
 ## Где что лежит
 
@@ -34,7 +35,6 @@ core/typescript/
 └── package.json             Yarn-workspace: общие скрипты, линтеры, тесты
 ```
 
-Каталоги `apps/` и `libs/` создаются на первом этапе реализации ([docs/06-roadmap.md](docs/06-roadmap.md)).
 
 ## Быстрый старт
 

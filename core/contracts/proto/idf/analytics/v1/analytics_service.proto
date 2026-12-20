@@ -143,6 +143,14 @@ message GetPredictionQualityRequest {
     gte: 0
     lte: 1
   }];
+  string recipient_id = 4 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+  string desk_id = 5 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
 }
 
 message CalibrationBin {
@@ -179,6 +187,10 @@ message ListVisitRecordsRequest {
   ];
   idf.common.v1.PageRequest page = 2;
   string recipient_id = 3 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+  string desk_id = 4 [(validate.rules).string = {
     ignore_empty: true
     uuid: true
   }];

@@ -14,7 +14,7 @@ flowchart TB
 
 | Слой | Что лежит в КГП | Пример | Может импортировать |
 | --- | --- | --- | --- |
-| `app` | Точка входа, провайдеры (Mantine, сторы, уведомления), роутер, макеты, глобальные стили | `app/router/routes.tsx`, `app/providers/StoreProvider.tsx`, `app/layouts/WorkspaceLayout` | всё ниже |
+| `app` | Точка входа, провайдеры (Mantine, сторы, уведомления), роутер, макеты, глобальные стили | `app/router/routes.tsx`, `app/session/StoreProvider.tsx`, `app/layouts/WorkspaceLayout` | всё ниже |
 | `pages` | Экран маршрута: стор страницы и раскладка виджетов. Код, нужный одной странице | `pages/situation-card`, `pages/situations` | widgets, features, entities, shared |
 | `widgets` | Крупный блок, используемый на 2+ страницах или самостоятельный кусок экрана | `widgets/forecast-panel` (карточка ситуации и карточка рейса), `widgets/operations-panel` | features, entities, shared |
 | `features` | Действие пользователя с изменением данных: форма, подтверждение, вызов API, ошибки | `features/record-decision`, `features/publish-version`, `features/auth-by-login` | entities, shared |
@@ -36,7 +36,7 @@ flowchart TB
 - У слайсов `pages`, `widgets`, `features`, `entities` — `index.ts` с явными реэкспортами; `export *` НЕЛЬЗЯ.
   Снаружи слайса импорт только из `@/<слой>/<слайс>`.
 - `app` и `shared` состоят из сегментов без `index.ts` на верхнем уровне; точка входа — модуль
-  (`@/shared/lib/time`, `@/shared/ui/DateTimeText`).
+  через явные экспорты сегмента (`@/shared/lib`, `@/shared/ui`).
 - Папки `components`, `hooks`, `utils`, `helpers`, `types` на верхнем уровне слайса НЕЛЬЗЯ.
 
 ## 2. Импорты
@@ -85,7 +85,7 @@ flowchart TB
 
 | Стор | Где | Время жизни | Пример |
 | --- | --- | --- | --- |
-| Глобальный | `entities/session/model`, создаётся в `app/providers/StoreProvider` | Всё время работы приложения | `SessionStore`: пользователь, токен, роль, `time_zone` |
+| Глобальный | `entities/session/model`, создаётся в `app/session/StoreProvider` | Всё время работы приложения | `SessionStore`: пользователь, токен, роль, `time_zone` |
 | Стор страницы | `pages/<p>/model` | Монтирование страницы; `dispose()` при уходе | `SituationQueueStore`: фильтры из URL, список, курсор, опрос |
 | Стор действия | `features/<f>/model` | Открытая форма или диалог | `RecordDecisionModel`: поля, ошибки полей, `idempotency_key`, статус отправки |
 

@@ -59,7 +59,7 @@ class ApiError extends Error {
   status: number;            // HTTP-статус; 0 — сеть недоступна, отмена — AbortError, не ApiError
   code: string;              // error.code из ErrorResponse или network_error / bad_gateway / timeout
   message: string;           // error.message (на русском, от сервера) — показывается как есть
-  fields: FieldViolation[];  // details.fields: { field, code, description }
+  fields: FieldViolation[];  // details.fields: { field, code, message }
   metadata: Record<string, string>;
   requestId?: string;        // request_id тела или заголовок X-Request-ID
 }
@@ -90,8 +90,8 @@ class ApiError extends Error {
 - Фабрики данных на сгенерированных типах: `makeSituation(overrides)`, `makeSituationCard(…)`,
   `makeOperation({ state: 'OPERATION_STATE_UNKNOWN' })` — значения по умолчанию валидны по proto.
 - Обработчики: `handlers.situations.list(items)`, `handlers.situations.card(card)`,
-  `handlers.error('POST', '/v1/situations/:id/decisions', 409, 'plan_version_conflict', { current_plan_version: '8' })`.
-- Путь и метод обработчика берутся из Swagger (тип пути проверяется компилятором), чтобы смена маршрута в
+  `handlers.error('RecordDecision', 409, 'plan_version_conflict', { current_plan_version: '8' })`.
+- Путь и метод обработчика берутся из Swagger по типизированному operationId, чтобы смена маршрута в
   proto ломала тест, а не проходила незаметно.
 - Обработчик без совпадения → тест падает (`onUnhandledRequest: 'error'`).
 

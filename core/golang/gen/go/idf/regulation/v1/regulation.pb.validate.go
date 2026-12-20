@@ -1096,6 +1096,8 @@ func (m *RegulationIssue) validate(all bool) error {
 
 	// no validation rules for Resolution
 
+	// no validation rules for DocumentByVersion
+
 	if len(errors) > 0 {
 		return RegulationIssueMultiError(errors)
 	}

@@ -158,6 +158,8 @@ message Trip {
 
   google.protobuf.Timestamp created_at = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
   google.protobuf.Timestamp updated_at = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Число посещений в текущей версии плана.
+  int32 visit_count = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // Версия плана рейса — неизменяемая копия плана, полученная из ТМС (FR-01).

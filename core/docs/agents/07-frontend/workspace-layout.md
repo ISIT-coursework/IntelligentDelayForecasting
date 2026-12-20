@@ -31,7 +31,7 @@ core/typescript/                               [есть]   корень Yarn-wo
 │   │   ├── Dockerfile                         сборка → nginx (§6)
 │   │   ├── nginx.conf                         SPA fallback, CSP, кеширование
 │   │   └── src/                               слои FSD (architecture.md)
-│   │       ├── app/        providers/, router/, layouts/, styles/, index.tsx
+│   │       ├── app/        session/, router/, layouts/, styles/, index.tsx
 │   │       ├── pages/      login, situations, situation-card, trips, trip, regulations, regulation, …
 │   │       ├── widgets/    app-header, situation-summary, forecast-panel, recommendation-panel, operations-panel, …
 │   │       ├── features/   auth-by-login, record-decision, request-recommendation, reconcile-operation, …
@@ -69,10 +69,11 @@ core/typescript/                               [есть]   корень Yarn-wo
 | `format` | `prettier --write . && eslint . --fix` | Исправить формат |
 | `typecheck` | `yarn workspaces foreach -Ap run typecheck` | `tsc --noEmit` в каждом пакете |
 | `test` | `vitest run` | Юнит-тесты всех пакетов, без сети и бэкенда |
+| `e2e` | `yarn workspace @idf/web e2e` | Playwright с MSW после сборки |
 | `test:watch` | `vitest` | Режим наблюдения |
 | `fsd:lint` | `yarn workspace @idf/web fsd:lint` | `steiger ./src` в приложении |
 | `api:generate` | `yarn workspace @idf/api generate` | Перегенерировать клиент из Swagger |
-| `api:check` | `yarn api:generate && git diff --exit-code -- libs/api/src/gen` | Клиент совпадает со Swagger (аналог `make proto-check`) |
+| `api:check` | `yarn workspace @idf/api generate --check` | Сверка с генерацией в памяти, включая новые и удалённые файлы |
 
 ## 3. TypeScript
 

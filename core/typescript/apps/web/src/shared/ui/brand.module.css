@@ -1,0 +1,16 @@
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.brand strong {
+  font-size: 18px;
+  letter-spacing: 0.04em;
+}
+.brand span {
+  padding-left: 12px;
+  border-left: 1px solid currentColor;
+  opacity: 0.82;
+}

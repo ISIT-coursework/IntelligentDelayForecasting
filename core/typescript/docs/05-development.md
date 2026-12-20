@@ -78,3 +78,11 @@ docker build -f core/typescript/apps/web/Dockerfile core/typescript
 | Форматирование времени, чисел | `shared/lib` |
 
 Подробные правила — [agents/07-frontend/architecture.md](../../docs/agents/07-frontend/architecture.md).
+
+## Демо и приёмка
+
+Вход в режиме `yarn dev:mock` доступен под именами `dispatcher` и `analyst` с любым
+непустым паролем. Изменения демо-данных живут до перезагрузки вкладки.
+Для запуска в браузере см. [проверки Playwright](07-acceptance.md).
+`yarn api:check` создаёт файлы в памяти и сравнивает содержимое и перечень файлов.
+Команда не меняет рабочее дерево и обнаруживает расхождения до добавления файлов в Git.

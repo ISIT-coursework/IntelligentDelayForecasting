@@ -1,0 +1,147 @@
+:global(:root) {
+  --line: #dae0e8;
+  --subtle: #f5f7fa;
+  --gutter: clamp(16px, 2.2vw, 40px);
+}
+:global(body) {
+  --mantine-color-dimmed: #5c6b7e;
+  --mantine-color-placeholder: #68788c;
+  --mantine-color-default-border: #cdd5df;
+  --mantine-color-text: #1d2b3d;
+  background: #f4f6f9;
+  color: var(--mantine-color-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+:global(:focus-visible) {
+  outline: 2px solid #337bda !important;
+  outline-offset: 2px;
+}
+:global(a) {
+  color: var(--mantine-color-blue-8);
+  text-underline-offset: 3px;
+}
+:global(.mantine-Paper-root[data-with-border]) {
+  border-color: var(--line);
+}
+:global(.mantine-InputWrapper-label) {
+  color: #39495e;
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+:global(.mantine-Input-input) {
+  --input-height: 34px;
+}
+:global(.mantine-Button-root) {
+  --button-height-sm: 34px;
+  --button-padding-x-sm: 13px;
+}
+:global(.mantine-Modal-header) {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 18px;
+}
+:global(.mantine-Modal-title) {
+  font-size: 18px;
+  font-weight: 600;
+}
+:global(.mantine-Modal-body .mantine-Paper-root) {
+  background: var(--subtle);
+  padding: 14px;
+}
+:global(.mantine-Modal-body .mantine-Stack-root > .mantine-Button-root:last-child) {
+  align-self: flex-end;
+  margin-top: 6px;
+}
+:global(.mantine-Tabs-tab) {
+  font-weight: 500;
+  color: #526378;
+}
+:global(.mantine-Tabs-tab[data-active]) {
+  color: var(--mantine-color-blue-8);
+  font-weight: 600;
+}
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -100px;
+  background: white;
+  padding: 12px;
+  z-index: 500;
+}
+.skip:focus {
+  top: 8px;
+}
+.header {
+  background: #162e49;
+  color: white;
+}
+.header > div,
+.nav > div,
+.main {
+  max-width: 1680px;
+  margin: auto;
+  padding-inline: var(--gutter);
+}
+.header > div {
+  padding-block: 12px;
+}
+.header button:hover {
+  opacity: 0.8;
+}
+.nav {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.nav > div {
+  display: flex;
+  gap: clamp(14px, 1.7vw, 32px);
+  overflow: auto;
+}
+.nav a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  padding: 12px 0 10px;
+  color: #46566c;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+}
+.nav a[aria-current] {
+  color: var(--mantine-color-blue-8);
+  border-color: currentColor;
+  font-weight: 600;
+}
+.nav a:hover {
+  color: var(--mantine-color-blue-7);
+}
+.nav a:focus-visible {
+  outline-offset: -2px;
+}
+.main {
+  padding-block: 22px;
+  min-height: calc(100dvh - 146px);
+}
+@media (max-width: 1180px) {
+  .nav a svg {
+    display: none;
+  }
+}
+:global(.mantine-Table-th) {
+  background: #edf1f6;
+  font-weight: 600;
+  color: #45566c;
+  font-size: 12px;
+}
+:global(.mantine-Table-tr:target) {
+  background: #eff6ff;
+}
+:global(.mantine-Table-td) {
+  overflow-wrap: anywhere;
+}
+:global(.mantine-Drawer-title) {
+  font-size: 17px;
+  font-weight: 600;
+}
