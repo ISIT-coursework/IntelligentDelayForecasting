@@ -1,0 +1,10 @@
+*
+!go.mod
+!go.sum
+!cmd/
+!internal/
+!gen/
+!migrations/
+!configs/
+configs/*
+!configs/config.example.yaml

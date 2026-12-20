@@ -38,6 +38,7 @@ plan_version, kind, recommendation_id, outcome, parameters, rationale, basis_cit
 | UNKNOWN | сверка: найдено, статус X | состояние по X (ACCEPTED/PENDING/CONFIRMED/REJECTED) | RECONCILIATION |
 | UNKNOWN | сверка: 404 (не найдено) | PREPARED (можно отправлять снова) | RECONCILIATION |
 | UNKNOWN | callback со статусом X | состояние по X | TMS_CALLBACK |
+| PREPARED | callback со статусом X (ACCEPTED/PENDING/CONFIRMED/REJECTED) | состояние по X: ТМС получила запрос, сверка не нашла его из-за гонки | TMS_CALLBACK |
 | UNKNOWN | `reconcile_attempts ≥ reconcile_max_attempts` | UNKNOWN (остаётся; `next_attempt_at` = null, требуется ручная сверка) | SYSTEM |
 | CONFIRMED, REJECTED, FAILED | любое | без изменений (идемпотентно; расхождение → лог `Error`, метрика) | — |
 | PENDING | callback: accepted | без изменений (регресс статуса игнорируется) | — |
